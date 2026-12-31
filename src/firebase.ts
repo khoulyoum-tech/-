@@ -6,6 +6,7 @@ import {
   User,
   getAuth,
   getRedirectResult,
+  signInWithCredential,
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
@@ -28,6 +29,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { isNativeAndroidApp, signInWithGoogleNativeBridge } from './utils/nativeAndroidAdhan';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -44,6 +46,12 @@ facebookProvider.setCustomParameters({ display: 'popup' });
 const twitterProvider = new TwitterAuthProvider();
 
 export async function signInWithGoogle() {
+  if (isNativeAndroidApp()) {
+    const webClientId = firebaseConfig.oAuthClientId || '';
+    const nativeAccount = await signInWithGoogleNativeBridge(webClientId);
+    const credential = GoogleAuthProvider.credential(nativeAccount.idToken);
+    return signInWithCredential(auth, credential);
+  }
   return signInWithPopup(auth, googleProvider);
 }
 

@@ -633,7 +633,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       await signInWithGoogle();
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'تم إلغاء تسجيل الدخول');
+      const msg = err instanceof Error ? err.message : String(err || '');
+      if (msg.includes('GOOGLE_SIGNIN_CANCELLED') || msg.includes('popup-closed-by-user')) {
+        setErrorMessage('تم إلغاء تسجيل الدخول بحساب Google.');
+      } else if (msg.includes('GOOGLE_API_ERROR_10') || msg.includes('MISSING_ID_TOKEN')) {
+        setErrorMessage(
+          'لتفعيل الدخول المباشر بـ Google داخل التطبيق الرسمي، يجب إضافة معرّف التطبيق (com.maalem.adhkar) وبصمة SHA-1 من صفحة Releases في GitHub داخل إعدادات Firebase Console.'
+        );
+      } else if (msg.includes('NATIVE_GOOGLE_PLUGIN_UNAVAILABLE')) {
+        setErrorMessage(
+          'أنت تستخدم نسخة أندرويد قديمة لا تحتوي على تسجيل الدخول الأصلي بـ Google. حمّل أحدث نسخة APK من صفحة Releases.'
+        );
+      } else if (msg.includes('auth/unauthorized-domain')) {
+        setErrorMessage(
+          'هذا النطاق غير مصرح به في Firebase لتسجيل الدخول المنبثق (auth/unauthorized-domain). حمّل أحدث نسخة APK من GitHub أو ادخل عبر نسخة الويب في Chrome.'
+        );
+      } else {
+        setErrorMessage(msg || 'تم إلغاء تسجيل الدخول');
+      }
     }
   };
 
@@ -1367,7 +1384,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {errorMessage && (
               <div
-                className="rounded-xl p-3 text-xs leading-relaxed text-start"
+                className="rounded-xl p-3 text-xs leading-relaxed text-start space-y-2"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   border: '1px solid var(--accent-gold)',
@@ -1375,6 +1392,36 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 }}
               >
                 <p>{errorMessage}</p>
+                {(errorMessage.includes('SHA-1') ||
+                  errorMessage.includes('unauthorized-domain') ||
+                  errorMessage.includes('Releases')) && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <a
+                      href="https://github.com/khoulyoum-tech/-/releases"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white"
+                      style={{ backgroundColor: 'var(--accent-primary)' }}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>فتح صفحة الإصدار وبصمة SHA-1</span>
+                    </a>
+                    <a
+                      href="https://ais-pre-tgrkjd33giumrer44rsm67-313133823876.europe-west2.run.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border"
+                      style={{
+                        borderColor: 'var(--accent-gold)',
+                        color: 'var(--text-primary)',
+                        backgroundColor: 'var(--bg-surface-alt)',
+                      }}
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>فتح نسخة الويب في Chrome</span>
+                    </a>
+                  </div>
+                )}
               </div>
             )}
           </div>

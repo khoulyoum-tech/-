@@ -37,6 +37,12 @@ interface AdhanNativePluginInterface {
   openNotificationSettings: () => Promise<{ ok?: boolean }>;
   openBatterySettings: () => Promise<{ ok?: boolean }>;
   openExactAlarmSettings: () => Promise<{ ok?: boolean }>;
+  signInWithGoogleNative: (payload: { webClientId: string }) => Promise<{
+    idToken?: string;
+    email?: string;
+    displayName?: string;
+    photoUrl?: string;
+  }>;
 }
 
 declare global {
@@ -202,4 +208,26 @@ export async function openNativeExactAlarmSettings(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export async function signInWithGoogleNativeBridge(webClientId: string): Promise<{
+  idToken: string;
+  email: string;
+  displayName: string;
+  photoUrl: string;
+}> {
+  const plugin = getPlugin();
+  if (!plugin || typeof plugin.signInWithGoogleNative !== 'function') {
+    throw new Error('NATIVE_GOOGLE_PLUGIN_UNAVAILABLE');
+  }
+  const res = await plugin.signInWithGoogleNative({ webClientId });
+  if (!res?.idToken) {
+    throw new Error('MISSING_ID_TOKEN');
+  }
+  return {
+    idToken: res.idToken,
+    email: res.email || '',
+    displayName: res.displayName || '',
+    photoUrl: res.photoUrl || '',
+  };
 }

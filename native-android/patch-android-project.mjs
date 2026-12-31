@@ -91,6 +91,12 @@ if (!appGradle.includes('kotlinOptions')) {
     `android {\n    kotlinOptions {\n        jvmTarget = '17'\n    }${compileOptsBlock}`
   );
 }
+if (!appGradle.includes('play-services-auth')) {
+  appGradle = appGradle.replace(
+    /dependencies\s*\{/,
+    `dependencies {\n    implementation "com.google.android.gms:play-services-auth:21.2.0"`
+  );
+}
 if (!appGradle.includes('androidx.core:core-ktx')) {
   appGradle = appGradle.replace(
     /dependencies\s*\{/,

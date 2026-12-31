@@ -107,6 +107,14 @@ jobs:
           unzip -t adhkar-almuslim-android.apk | tail -n 5
           echo "=== SIGNATURE VERIFICATION ==="
           "$BUILD_TOOLS/apksigner" verify --verbose --min-sdk-version 24 adhkar-almuslim-android.apk
+          echo "=== KEYSTORE FINGERPRINTS (FOR FIREBASE GOOGLE SIGN-IN) ==="
+          SHA1=$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android -keypass android | grep -i "SHA1:" | head -n 1 | sed 's/.*SHA1:[[:space:]]*//')
+          SHA256=$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android -keypass android | grep -i "SHA256:" | head -n 1 | sed 's/.*SHA256:[[:space:]]*//')
+          echo "Package: com.maalem.adhkar"
+          echo "SHA-1: $SHA1"
+          echo "SHA-256: $SHA256"
+          echo "APK_SHA1=$SHA1" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$SHA256" >> "$GITHUB_ENV"
           echo "=== MANIFEST BADGING ==="
           "$BUILD_TOOLS/aapt2" dump badging adhkar-almuslim-android.apk | head -n 30
 
@@ -121,8 +129,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          NOTES=$(printf "تحميل مباشر لملف APK الرسمي (بدون فك ضغط).\n\nPackage Name: \`com.maalem.adhkar\`\nSHA-1: \`%s\`\nSHA-256: \`%s\`\n\nملاحظة لتفعيل تسجيل الدخول بـ Google داخل التطبيق: أضف تطبيق Android في Firebase Console بالمعرّف \`com.maalem.adhkar\` وبصمة SHA-1 أعلاه." "$APK_SHA1" "$APK_SHA256")
           gh release delete latest-apk --yes --cleanup-tag || true
           gh release create latest-apk adhkar-almuslim-android.apk \
             --title "أذكار المسلم - Android APK" \
-            --notes "تحميل مباشر لملف APK الرسمي (بدون فك ضغط)." \
+            --notes "$NOTES" \
             --latest

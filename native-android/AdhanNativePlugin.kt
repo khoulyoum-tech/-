@@ -1,6 +1,7 @@
 package com.maalem.adhkar
 
 import android.Manifest
+import android.app.Activity
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
@@ -8,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.activity.result.ActivityResult
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject
@@ -15,9 +17,13 @@ import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 
 @CapacitorPlugin(
     name = "AdhanNative",
@@ -227,6 +233,59 @@ class AdhanNativePlugin : Plugin() {
             call.resolve(JSObject().apply { put("ok", true) })
         } catch (e: Exception) {
             call.reject(e.message ?: "Cannot open exact alarm settings")
+        }
+    }
+
+    @PluginMethod
+    fun signInWithGoogleNative(call: PluginCall) {
+        val webClientId = call.getString("webClientId", "") ?: ""
+        if (webClientId.isBlank()) {
+            call.reject("MISSING_WEB_CLIENT_ID")
+            return
+        }
+        try {
+            val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(webClientId)
+                .requestEmail()
+                .build()
+            val client = GoogleSignIn.getClient(activity, gso)
+            client.signOut().addOnCompleteListener {
+                try {
+                    startActivityForResult(call, client.signInIntent, "handleGoogleSignInResult")
+                } catch (e: Exception) {
+                    call.reject(e.message ?: "GOOGLE_SIGNIN_LAUNCH_FAILED")
+                }
+            }
+        } catch (e: Exception) {
+            call.reject(e.message ?: "GOOGLE_SIGNIN_INIT_FAILED")
+        }
+    }
+
+    @ActivityCallback
+    private fun handleGoogleSignInResult(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        if (result.resultCode != Activity.RESULT_OK) {
+            call.reject("GOOGLE_SIGNIN_CANCELLED")
+            return
+        }
+        try {
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            val account = task.getResult(ApiException::class.java)
+            val idToken = account?.idToken
+            if (idToken.isNullOrBlank()) {
+                call.reject("MISSING_ID_TOKEN")
+                return
+            }
+            call.resolve(JSObject().apply {
+                put("idToken", idToken)
+                put("email", account.email ?: "")
+                put("displayName", account.displayName ?: "")
+                put("photoUrl", account.photoUrl?.toString() ?: "")
+            })
+        } catch (e: ApiException) {
+            call.reject("GOOGLE_API_ERROR_${e.statusCode}")
+        } catch (e: Exception) {
+            call.reject(e.message ?: "GOOGLE_SIGNIN_FAILED")
         }
     }
 }
