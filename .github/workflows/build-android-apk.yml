@@ -7,6 +7,9 @@ on:
       - main
       - master
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     name: Build Adhkar Al-Muslim APK
@@ -79,8 +82,33 @@ jobs:
           fi
           tail -n 20 gradle-build.log
 
-      - name: Rename APK output
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk adhkar-almuslim-android.apk
+      - name: Zipalign, sign (v1+v2+v3) and verify APK
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          KEYSTORE="$HOME/.android/debug.keystore"
+          if [ ! -f "$KEYSTORE" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          "$BUILD_TOOLS/zipalign" -p -f 4 android/app/build/outputs/apk/debug/app-debug.apk adhkar-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out adhkar-almuslim-android.apk \
+            adhkar-aligned.apk
+          echo "=== APK SIZE & SHA256 ==="
+          ls -lh adhkar-almuslim-android.apk
+          sha256sum adhkar-almuslim-android.apk
+          echo "=== ZIP INTEGRITY ==="
+          unzip -t adhkar-almuslim-android.apk | tail -n 5
+          echo "=== SIGNATURE VERIFICATION ==="
+          "$BUILD_TOOLS/apksigner" verify --verbose --min-sdk-version 24 adhkar-almuslim-android.apk
+          echo "=== MANIFEST BADGING ==="
+          "$BUILD_TOOLS/aapt2" dump badging adhkar-almuslim-android.apk | head -n 30
 
       - name: Upload downloadable APK artifact
         uses: actions/upload-artifact@v4
@@ -88,3 +116,13 @@ jobs:
           name: adhkar-almuslim-android-apk
           path: adhkar-almuslim-android.apk
           retention-days: 30
+
+      - name: Publish direct APK download on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-apk --yes --cleanup-tag || true
+          gh release create latest-apk adhkar-almuslim-android.apk \
+            --title "أذكار المسلم - Android APK" \
+            --notes "تحميل مباشر لملف APK الرسمي (بدون فك ضغط)." \
+            --latest

@@ -133,6 +133,15 @@ if (!gradleProps.includes('android.enableJetifier=')) {
 fs.writeFileSync(gradlePropsPath, gradleProps);
 console.log('Updated android/gradle.properties with 4GB JVM heap');
 
+// 5c. Ensure minSdkVersion is at least 24 (Android 7.0+) for modern PackageInstaller & STOP_FOREGROUND_REMOVE
+const varsGradlePath = path.join(ANDROID_DIR, 'variables.gradle');
+if (fs.existsSync(varsGradlePath)) {
+  let varsGradle = fs.readFileSync(varsGradlePath, 'utf8');
+  varsGradle = varsGradle.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
+  fs.writeFileSync(varsGradlePath, varsGradle);
+  console.log('Set minSdkVersion = 24 in android/variables.gradle');
+}
+
 // 6. Patch AndroidManifest.xml with exact Adhan permissions, service, and receivers
 const manifestPath = path.join(SRC_MAIN, 'AndroidManifest.xml');
 let manifest = fs.readFileSync(manifestPath, 'utf8');
@@ -157,7 +166,11 @@ const missingPerms = permissions
   .join('\n');
 
 if (missingPerms) {
-  manifest = manifest.replace('</manifest>', `\n${missingPerms}\n</manifest>`);
+  if (manifest.includes('<application')) {
+    manifest = manifest.replace('<application', `${missingPerms}\n\n    <application`);
+  } else {
+    manifest = manifest.replace('</manifest>', `\n${missingPerms}\n</manifest>`);
+  }
 }
 
 if (!manifest.includes('AdhanForegroundService')) {
