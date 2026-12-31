@@ -3,18 +3,22 @@ import { User } from 'firebase/auth';
 import {
   Activity,
   BookOpen,
+  Check,
   CheckCircle2,
   Coins,
+  Copy,
   Database,
   Download,
   Edit3,
   ExternalLink,
   Eye,
   EyeOff,
+  Globe,
   Heart,
   History,
   Layers,
   Link2,
+  LogOut,
   Megaphone,
   MessageSquare,
   Mic,
@@ -64,6 +68,7 @@ import {
 import {
   AccessRole,
   AppUpdateConfigRecord,
+  BACKEND_WEB_ORIGIN,
   BroadcastKind,
   BroadcastRecord,
   CommunityMessageRecord,
@@ -100,6 +105,7 @@ import {
   saveLiveSeatRoomConfig,
   savePlatformConfig,
   saveSectionToggles,
+  signOutFirebase,
   subscribeToAppUpdatesConfig,
   subscribeToBroadcasts,
   subscribeToCommunityMessages,
@@ -172,6 +178,19 @@ export const DeveloperPlatformView: React.FC<DeveloperPlatformViewProps> = ({
   const isSuperAdmin =
     isFounder || (hasPortalAccess && (devPerms.canManageMembers || devPerms.canManageStaff));
   const isStaff = hasPortalAccess;
+  const [pkgCopied, setPkgCopied] = useState(false);
+
+  const handleCopyPackageId = async () => {
+    try {
+      await navigator.clipboard.writeText('com.maalem.adhkar');
+      setPkgCopied(true);
+      window.setTimeout(() => setPkgCopied(false), 2500);
+    } catch {
+      // clipboard blocked in older webview
+      setPkgCopied(true);
+      window.setTimeout(() => setPkgCopied(false), 2500);
+    }
+  };
 
   const [platformCfg, setPlatformCfg] = useState<PlatformConfigRecord | null>(null);
   const [messages, setMessages] = useState<CommunityMessageRecord[]>([]);
@@ -1141,16 +1160,109 @@ export const DeveloperPlatformView: React.FC<DeveloperPlatformViewProps> = ({
               ? `هذا القسم خاص وحصري بحساب المطور المؤسس (${DEVELOPER_EMAIL}) والمطورين الفرعيين المعتمدين (الدرجة الأولى والثانية) بصلاحيات مخصصة.`
               : `This workspace is strictly restricted to ${DEVELOPER_EMAIL} and appointed Tier 1 / Tier 2 Sub-Developers.`}
           </p>
-          {!user && (
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="min-h-[44px] px-6 py-2.5 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-contrast)] text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            {!user ? (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="min-h-[44px] px-6 py-2.5 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-contrast)] text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <UserCheck className="w-4 h-4" />
+                <span>{language === 'ar' ? 'تسجيل الدخول بحساب المطور' : 'Developer Sign In'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void signOutFirebase()}
+                className="min-h-[44px] px-5 py-2.5 rounded-2xl border text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg-surface-alt)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <LogOut className="w-4 h-4" />
+                <span>
+                  {language === 'ar' ? 'تبديل الحساب والدخول بحساب المطور' : 'Switch to Developer Account'}
+                </span>
+              </button>
+            )}
+            <a
+              href={BACKEND_WEB_ORIGIN}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold inline-flex items-center gap-2"
+              style={{
+                backgroundColor: 'var(--bg-surface-alt)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
             >
-              <UserCheck className="w-4 h-4" />
-              <span>{language === 'ar' ? 'تسجيل الدخول بحساب المطور' : 'Developer Sign In'}</span>
-            </button>
-          )}
+              <Globe className="w-4 h-4" />
+              <span>{language === 'ar' ? 'فتح لوحة المطور في Chrome' : 'Open Web Console'}</span>
+            </a>
+          </div>
+
+          <div
+            className="mt-4 pt-4 border-t text-start space-y-3"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="space-y-0.5">
+                <div className="text-xs font-extrabold text-[var(--text-primary)]">
+                  {language === 'ar' ? 'أدوات تفعيل الدخول الرسمي لـ Android APK' : 'Android APK Auth Setup Tools'}
+                </div>
+                <div className="text-[11px] text-[var(--text-secondary)]">
+                  {language === 'ar'
+                    ? 'للدخول بحساب Google داخل التطبيق الرسمي، أضف معرّف الحزمة وبصمة SHA-1 في Firebase Console:'
+                    : 'To enable native Google Sign-In in the APK, add package ID and SHA-1 in Firebase Console:'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyPackageId()}
+                className="min-h-[34px] px-3 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: pkgCopied ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
+                  borderColor: pkgCopied ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                  color: pkgCopied ? 'var(--accent-primary)' : 'var(--text-primary)',
+                }}
+              >
+                {pkgCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span dir="ltr">{pkgCopied ? 'تم النسخ!' : 'com.maalem.adhkar'}</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <a
+                href="https://github.com/khoulyoum-tech/-/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[40px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                style={{
+                  backgroundColor: 'var(--bg-surface-alt)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span>{language === 'ar' ? 'جلب بصمة SHA-1 وأحدث APK' : 'Get SHA-1 & Latest APK'}</span>
+              </a>
+              <a
+                href="https://console.firebase.google.com/project/big-synthesis-1g33w/settings/general"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[40px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                style={{
+                  backgroundColor: 'var(--bg-surface-alt)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span>{language === 'ar' ? 'إعدادات Firebase Console' : 'Firebase Console Settings'}</span>
+              </a>
+            </div>
+          </div>
         </section>
       </div>
     );

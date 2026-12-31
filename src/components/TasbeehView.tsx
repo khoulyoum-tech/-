@@ -54,7 +54,7 @@ interface TasbeehViewProps {
   isDeveloper?: boolean;
 }
 
-const TARGET_OPTIONS = [33, 99, 100, 0];
+const TARGET_OPTIONS = [33, 99, 100, 500, 1000, 0];
 
 type RingBeadShape =
   | 'circle_33'
@@ -1682,32 +1682,80 @@ export const TasbeehView: React.FC<TasbeehViewProps> = ({
           </div>
         )}
 
-        {/* Target Switcher */}
-        <div className="mt-5 w-full max-w-sm mx-auto">
-          <div className="text-xs mb-1.5 font-medium" style={{ color: 'var(--text-muted)' }}>
-            {t.tasbeeh.targetLabel}
-          </div>
-          <div
-            className="grid grid-cols-4 gap-1.5 p-1.5 rounded-xl"
-            style={{ backgroundColor: 'var(--bg-surface-alt)' }}
-          >
-            {TARGET_OPTIONS.map((val) => {
-              const active = target === val;
-              return (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => onChangeTarget(val)}
-                  className="min-h-[38px] px-3 py-1 rounded-lg text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap transition-all duration-150"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-primary)' : 'transparent',
-                    color: active ? 'var(--accent-contrast)' : 'var(--text-secondary)',
-                  }}
+        {/* Target Progress & Switcher */}
+        <div className="mt-5 w-full max-w-md mx-auto space-y-2.5">
+          {target > 0 && (() => {
+            const completedRounds = Math.floor(count / target);
+            const currentInRound = count % target;
+            const displayInRound = currentInRound === 0 && count > 0 ? target : currentInRound;
+            const pct = Math.min(100, Math.round((displayInRound / target) * 100));
+            return (
+              <div
+                className="rounded-xl p-2.5 space-y-1.5 border"
+                style={{
+                  backgroundColor: 'var(--bg-surface-alt)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    {language === 'ar'
+                      ? `تقدّم الدورة: ${formatDigits(displayInRound)} / ${formatDigits(target)}`
+                      : language === 'fr'
+                        ? `Tour: ${formatDigits(displayInRound)} / ${formatDigits(target)}`
+                        : `Round: ${formatDigits(displayInRound)} / ${formatDigits(target)}`}
+                  </span>
+                  <span
+                    className="tabular-nums font-extrabold"
+                    style={{ color: completedRounds > 0 ? 'var(--accent-gold)' : 'var(--accent-primary)' }}
+                  >
+                    {language === 'ar'
+                      ? `${formatDigits(completedRounds)} دورات مكتملة`
+                      : `${formatDigits(completedRounds)}× · ${formatDigits(pct)}%`}
+                  </span>
+                </div>
+                <div
+                  className="h-2 w-full rounded-full overflow-hidden"
+                  style={{ backgroundColor: 'var(--bg-surface)' }}
                 >
-                  {val === 0 ? t.tasbeeh.openTarget : formatDigits(val)}
-                </button>
-              );
-            })}
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: displayInRound === target ? 'var(--accent-gold)' : 'var(--accent-primary)',
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
+
+          <div>
+            <div className="text-xs mb-1.5 font-medium" style={{ color: 'var(--text-muted)' }}>
+              {t.tasbeeh.targetLabel}
+            </div>
+            <div
+              className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 p-1.5 rounded-xl"
+              style={{ backgroundColor: 'var(--bg-surface-alt)' }}
+            >
+              {TARGET_OPTIONS.map((val) => {
+                const active = target === val;
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => onChangeTarget(val)}
+                    className="min-h-[36px] px-2 py-1 rounded-lg text-xs font-semibold tabular-nums whitespace-nowrap transition-all duration-150 cursor-pointer"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-primary)' : 'transparent',
+                      color: active ? 'var(--accent-contrast)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {val === 0 ? t.tasbeeh.openTarget : formatDigits(val)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

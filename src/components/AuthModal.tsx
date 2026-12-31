@@ -36,6 +36,7 @@ import {
   loadLocalRegisteredMember,
   recordLoginLog,
   registerMemberInServerDb,
+  resolveAppApiUrl,
   saveLocalRegisteredMember,
   signInWithFacebook,
   signInWithGoogle,
@@ -43,6 +44,7 @@ import {
   signOutFirebase,
   syncSubscriberRecord,
 } from '../firebase';
+import { isNativeAndroidApp } from '../utils/nativeAndroidAdhan';
 import { Language } from '../types';
 import { TASBEEH_PRESETS, formatDigits } from '../data/adhkar';
 
@@ -246,7 +248,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         fbLinkedProfile,
         savedAt: new Date().toISOString(),
       };
-      const res = await fetch(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`, {
+      const res = await fetch(resolveAppApiUrl(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ payload }),
@@ -401,7 +403,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (!isOpen) return;
     const spaceKey = user?.uid || cloudDeviceId;
     let cancelled = false;
-    void fetch(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`)
+    void fetch(resolveAppApiUrl(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`))
       .then((r) => (r.ok ? r.json() : null))
       .then((res: { ok?: boolean; exists?: boolean; sizeBytes?: number; updatedAt?: string | null } | null) => {
         if (cancelled) return;
@@ -439,7 +441,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         sectionOrder: localStorage.getItem('maalem_launcher_order_v1'),
         savedAt: new Date().toISOString(),
       };
-      const res = await fetch(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`, {
+      const res = await fetch(resolveAppApiUrl(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ payload }),
@@ -466,7 +468,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const spaceKey = user?.uid || cloudDeviceId;
     setCloudSpaceStatus((prev) => ({ ...prev, busy: true, message: null }));
     try {
-      const res = await fetch(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`);
+      const res = await fetch(resolveAppApiUrl(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`));
       const data = (await res.json()) as {
         ok?: boolean;
         exists?: boolean;
@@ -526,7 +528,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const spaceKey = user?.uid || cloudDeviceId;
     setCloudSpaceStatus((prev) => ({ ...prev, busy: true, message: null }));
     try {
-      await fetch(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`, { method: 'DELETE' });
+      await fetch(resolveAppApiUrl(`/api/db/cloud-space/${encodeURIComponent(spaceKey)}`), { method: 'DELETE' });
       setCloudSpaceStatus((prev) => ({
         ...prev,
         busy: false,
@@ -741,6 +743,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleSocialOAuthSignIn = async (provider: 'facebook' | 'twitter') => {
     setErrorMessage(null);
     if (provider === 'facebook') {
+      if (isNativeAndroidApp()) {
+        setFbNameInput((prev) => prev || fbLinkedProfile?.name || localMember?.displayName || displayName || '');
+        setFbHandleInput((prev) => prev || fbLinkedProfile?.handle || socialSubs.facebook.handle || '');
+        setFbConnectOpen(true);
+        setStatusMessage('داخل تطبيق أندرويد: أكمل اسمك أو رابط حساب فيسبوك أدناه لتسجيل الدخول وحفظ عضويتك فوراً بدون نافذة منبثقة.');
+        window.setTimeout(() => {
+          fbFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 60);
+        return;
+      }
       try {
         const cred = await signInWithFacebook();
         const resolvedName = cred.user.displayName || 'عضو فيسبوك';
@@ -782,6 +794,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
     }
     const targetId: SocialPlatformId = 'twitter_x';
+    if (isNativeAndroidApp()) {
+      setEditingPlatform(targetId);
+      setStatusMessage('داخل تطبيق أندرويد: أدخل معرّف حساب X في البطاقة أدناه للربط المباشر.');
+      return;
+    }
     try {
       const cred = await signInWithTwitter();
       const handle = cred.user.displayName || cred.user.email || 'متصل';
@@ -1369,6 +1386,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={async () => {
+                      if (isNativeAndroidApp()) {
+                        void handleFacebookInAppConfirm(undefined, true);
+                        return;
+                      }
                       try {
                         const cred = await signInWithFacebook();
                         const handle = cred.user.displayName || cred.user.email || 'متصل';

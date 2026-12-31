@@ -36,6 +36,13 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
 export const DEVELOPER_EMAIL = 'khoulyoum@gmail.com';
+export const BACKEND_WEB_ORIGIN = 'https://ais-pre-tgrkjd33giumrer44rsm67-313133823876.europe-west2.run.app';
+
+export function resolveAppApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return isNativeAndroidApp() ? `${BACKEND_WEB_ORIGIN}${normalized}` : normalized;
+}
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -2905,7 +2912,7 @@ export async function registerMemberInServerDb(payload: {
   };
 
   try {
-    const res = await fetch('/api/db/members/register', {
+    const res = await fetch(resolveAppApiUrl('/api/db/members/register'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -2989,7 +2996,7 @@ export interface BackendRoomFullState {
 
 export async function fetchBackendRoomState(roomId: string): Promise<BackendRoomFullState | null> {
   try {
-    const res = await fetch(`/api/db/rooms/${encodeURIComponent(roomId)}/state`);
+    const res = await fetch(resolveAppApiUrl(`/api/db/rooms/${encodeURIComponent(roomId)}/state`));
     if (!res.ok) return null;
     const data = (await res.json()) as { ok?: boolean; state?: BackendRoomFullState };
     return data.state || null;
@@ -3003,7 +3010,7 @@ export async function postBackendRoomAction(
   payload: Record<string, unknown>
 ): Promise<BackendRoomFullState | null> {
   try {
-    const res = await fetch(`/api/db/rooms/${encodeURIComponent(roomId)}/action`, {
+    const res = await fetch(resolveAppApiUrl(`/api/db/rooms/${encodeURIComponent(roomId)}/action`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

@@ -2129,6 +2129,115 @@ export const QuranView: React.FC<QuranViewProps> = ({
             })}
           </div>
 
+          {/* Mobile Quick Reading Toolbar */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-2xl border"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setIndexTab('juz');
+                setIndexOpen(true);
+              }}
+              className="min-h-[34px] px-2.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer border"
+              style={{
+                backgroundColor: 'var(--bg-surface-alt)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <span>{currentSurahMeta.nameAr}</span>
+              <span style={{ color: 'var(--text-muted)' }}>·</span>
+              <span className="tabular-nums" style={{ color: 'var(--accent-primary)' }}>
+                ج{formatDigits(currentJuz)} / ص{formatDigits(page)}
+              </span>
+            </button>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <div
+                className="inline-flex items-center rounded-xl border overflow-hidden"
+                style={{
+                  backgroundColor: 'var(--bg-surface-alt)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDimensionsConfig((prev) => ({
+                      ...prev,
+                      fontSizePx: Math.max(16, prev.fontSizePx - 2),
+                    }))
+                  }
+                  aria-label="تصغير الخط"
+                  className="min-w-[34px] min-h-[32px] px-2 text-xs font-black cursor-pointer hover:opacity-80"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  A-
+                </button>
+                <span
+                  className="px-1.5 text-[11px] font-bold tabular-nums border-x"
+                  style={{
+                    color: 'var(--text-secondary)',
+                    borderColor: 'var(--border-subtle)',
+                  }}
+                >
+                  {formatDigits(dimensionsConfig.fontSizePx)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDimensionsConfig((prev) => ({
+                      ...prev,
+                      fontSizePx: Math.min(44, prev.fontSizePx + 2),
+                    }))
+                  }
+                  aria-label="تكبير الخط"
+                  className="min-w-[34px] min-h-[32px] px-2 text-xs font-black cursor-pointer hover:opacity-80"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  A+
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleBookmarkPage}
+                className="min-h-[34px] px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                style={{
+                  backgroundColor: isCurrentPageBookmarked ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
+                  borderColor: isCurrentPageBookmarked ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                  color: isCurrentPageBookmarked ? 'var(--accent-primary)' : 'var(--text-primary)',
+                }}
+              >
+                {isCurrentPageBookmarked ? (
+                  <BookmarkCheck className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Bookmark className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{isCurrentPageBookmarked ? 'محفوظة' : 'حفظ'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setControlsExpanded((prev) => !prev)}
+                className="min-h-[34px] px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                style={{
+                  backgroundColor: controlsExpanded ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
+                  borderColor: controlsExpanded ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                  color: controlsExpanded ? 'var(--accent-contrast)' : 'var(--text-primary)',
+                }}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span>{controlsExpanded ? 'إخفاء' : 'الأدوات'}</span>
+              </button>
+            </div>
+          </div>
+
           {/* Direct Inline Control Studio Bar (Themes · Borders · Display/Fonts/Translation · Audio/Reciter) */}
           {controlsExpanded && (
             <section
