@@ -58,16 +58,22 @@ if (fs.existsSync(iconSrc)) {
 // 4. Patch root android/build.gradle to include Kotlin Gradle plugin classpath
 const rootGradlePath = path.join(ANDROID_DIR, 'build.gradle');
 let rootGradle = fs.readFileSync(rootGradlePath, 'utf8');
+if (!rootGradle.includes('ext.kotlin_version')) {
+  rootGradle = rootGradle.replace(
+    /buildscript\s*\{/,
+    `buildscript {\n    ext.kotlin_version = '1.9.24'`
+  );
+}
 if (!rootGradle.includes('kotlin-gradle-plugin')) {
   rootGradle = rootGradle.replace(
     /dependencies\s*\{/,
-    `dependencies {\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24'`
+    `dependencies {\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24"`
   );
-  fs.writeFileSync(rootGradlePath, rootGradle);
-  console.log('Patched android/build.gradle with kotlin-gradle-plugin:1.9.24');
 }
+fs.writeFileSync(rootGradlePath, rootGradle);
+console.log('Patched android/build.gradle with kotlin-gradle-plugin:1.9.24');
 
-// 5. Patch android/app/build.gradle to apply kotlin-android + JVM target 17 + core-ktx
+// 5. Patch android/app/build.gradle to apply kotlin-android + JVM target 17 + core-ktx + kotlin-bom
 const appGradlePath = path.join(APP_DIR, 'build.gradle');
 let appGradle = fs.readFileSync(appGradlePath, 'utf8');
 if (!appGradle.includes("apply plugin: 'kotlin-android'") && !appGradle.includes('kotlin-android')) {
@@ -77,19 +83,55 @@ if (!appGradle.includes("apply plugin: 'kotlin-android'") && !appGradle.includes
   );
 }
 if (!appGradle.includes('kotlinOptions')) {
+  const compileOptsBlock = appGradle.includes('compileOptions')
+    ? ''
+    : `\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }`;
   appGradle = appGradle.replace(
     /android\s*\{/,
-    `android {\n    kotlinOptions {\n        jvmTarget = '17'\n    }\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }`
+    `android {\n    kotlinOptions {\n        jvmTarget = '17'\n    }${compileOptsBlock}`
   );
 }
 if (!appGradle.includes('androidx.core:core-ktx')) {
   appGradle = appGradle.replace(
     /dependencies\s*\{/,
-    `dependencies {\n    implementation "androidx.core:core-ktx:1.13.1"`
+    `dependencies {\n    implementation platform("org.jetbrains.kotlin:kotlin-bom:1.9.24")\n    implementation "androidx.core:core-ktx:1.13.1"`
   );
 }
+if (!appGradle.includes('resolutionStrategy')) {
+  appGradle += `
+configurations.all {
+    resolutionStrategy {
+        force 'androidx.core:core:1.13.1'
+        force 'androidx.core:core-ktx:1.13.1'
+        force 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.24'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24'
+    }
+}
+`;
+}
 fs.writeFileSync(appGradlePath, appGradle);
-console.log('Patched android/app/build.gradle for Kotlin 17');
+console.log('Patched android/app/build.gradle for Kotlin 17 + kotlin-bom + core-ktx 1.13.1');
+
+// 5b. Ensure Gradle has enough heap memory and AndroidX enabled
+const gradlePropsPath = path.join(ANDROID_DIR, 'gradle.properties');
+let gradleProps = fs.existsSync(gradlePropsPath) ? fs.readFileSync(gradlePropsPath, 'utf8') : '';
+if (gradleProps.includes('org.gradle.jvmargs=')) {
+  gradleProps = gradleProps.replace(
+    /org\.gradle\.jvmargs=.*/,
+    'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8'
+  );
+} else {
+  gradleProps += '\norg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\n';
+}
+if (!gradleProps.includes('android.useAndroidX=')) {
+  gradleProps += 'android.useAndroidX=true\n';
+}
+if (!gradleProps.includes('android.enableJetifier=')) {
+  gradleProps += 'android.enableJetifier=true\n';
+}
+fs.writeFileSync(gradlePropsPath, gradleProps);
+console.log('Updated android/gradle.properties with 4GB JVM heap');
 
 // 6. Patch AndroidManifest.xml with exact Adhan permissions, service, and receivers
 const manifestPath = path.join(SRC_MAIN, 'AndroidManifest.xml');

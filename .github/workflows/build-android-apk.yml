@@ -67,7 +67,17 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          set +e
+          ./gradlew assembleDebug --no-daemon --stacktrace > gradle-build.log 2>&1
+          STATUS=$?
+          if [ $STATUS -ne 0 ]; then
+            echo "================ GRADLE ERROR SUMMARY ================"
+            grep -nE "FAILURE:|What went wrong:|> Task .* FAILED|Execution failed for task|Caused by:|e: file://|Duplicate class|Could not resolve|OutOfMemoryError|error:" gradle-build.log | tail -n 50
+            echo "================ LAST 20 LINES ================"
+            tail -n 20 gradle-build.log
+            exit $STATUS
+          fi
+          tail -n 20 gradle-build.log
 
       - name: Rename APK output
         run: cp android/app/build/outputs/apk/debug/app-debug.apk adhkar-almuslim-android.apk
