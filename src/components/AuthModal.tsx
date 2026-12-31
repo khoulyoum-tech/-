@@ -12,6 +12,7 @@ import {
   Check,
   CheckCircle2,
   Cloud,
+  Copy,
   Database,
   ExternalLink,
   Globe,
@@ -44,7 +45,7 @@ import {
   signOutFirebase,
   syncSubscriberRecord,
 } from '../firebase';
-import { isNativeAndroidApp } from '../utils/nativeAndroidAdhan';
+import { getNativeAdhanStatus, isNativeAndroidApp } from '../utils/nativeAndroidAdhan';
 import { Language } from '../types';
 import { TASBEEH_PRESETS, formatDigits } from '../data/adhkar';
 
@@ -163,6 +164,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [nativeSha1, setNativeSha1] = useState<string>('');
+  const [sha1Copied, setSha1Copied] = useState(false);
   const [authRoleTab, setAuthRoleTab] = useState<'subscriber' | 'developer'>('subscriber');
   const [socialSubs, setSocialSubs] = useState<Record<SocialPlatformId, StoredSocialSubState>>(
     () => loadSocialSubscriptions()
@@ -307,6 +310,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   useEffect(() => {
     if (isOpen && typeof window !== 'undefined' && window.scrollX !== 0) {
       window.scrollTo({ left: 0, top: window.scrollY, behavior: 'auto' });
+    }
+    if (isOpen && isNativeAndroidApp()) {
+      void getNativeAdhanStatus().then((st) => {
+        if (st?.appSha1) setNativeSha1(st.appSha1);
+      });
     }
   }, [isOpen]);
 
@@ -630,17 +638,44 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     },
   }[language];
 
+  const handleCopySha1 = async () => {
+    if (!nativeSha1) return;
+    try {
+      await navigator.clipboard.writeText(nativeSha1);
+    } catch {
+      // ignore clipboard errors
+    }
+    setSha1Copied(true);
+    window.setTimeout(() => setSha1Copied(false), 2500);
+  };
+
   const handleGoogleSignIn = async () => {
     setErrorMessage(null);
     try {
       await signInWithGoogle();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err || '');
-      if (msg.includes('GOOGLE_SIGNIN_CANCELLED') || msg.includes('popup-closed-by-user')) {
-        setErrorMessage('تم إلغاء تسجيل الدخول بحساب Google.');
-      } else if (msg.includes('GOOGLE_API_ERROR_10') || msg.includes('MISSING_ID_TOKEN')) {
+      const shaMatch = msg.match(/SHA1:([0-9A-F:]+)/i);
+      if (shaMatch?.[1]) {
+        setNativeSha1(shaMatch[1]);
+      }
+      if (msg.includes('GOOGLE_API_ERROR_10') || msg.includes('MISSING_ID_TOKEN')) {
         setErrorMessage(
-          'لتفعيل الدخول المباشر بـ Google داخل التطبيق الرسمي، يجب إضافة معرّف التطبيق (com.maalem.adhkar) وبصمة SHA-1 من صفحة Releases في GitHub داخل إعدادات Firebase Console.'
+          'رمز الخطأ (10): يجب إضافة معرّف التطبيق (com.maalem.adhkar) وبصمة SHA-1 الخاصة بهذا التثبيت داخل إعدادات Firebase Console لتفعيل دخول Google.'
+        );
+      } else if (msg.includes('GOOGLE_API_ERROR_12500')) {
+        setErrorMessage(
+          'رمز الخطأ (12500): تعذّر إكمال تسجيل الدخول بـ Google. تأكد من تفعيل مزوّد Google في Firebase Auth وإضافة بصمة SHA-1.'
+        );
+      } else if (msg.includes('GOOGLE_API_ERROR_7')) {
+        setErrorMessage(
+          'رمز الخطأ (7): لا يوجد اتصال مستقر بخدمات Google. تحقق من الإنترنت وحاول مجدداً.'
+        );
+      } else if (msg.includes('GOOGLE_SIGNIN_CANCELLED') || msg.includes('popup-closed-by-user')) {
+        setErrorMessage(
+          isNativeAndroidApp()
+            ? 'لم يكتمل تسجيل الدخول بـ Google (تم إغلاق النافذة أو رفض التوقيع بسبب SHA-1). إن لم تكن قد أضفت بصمة SHA-1 في Firebase Console بعد، انسخها وأضفها الآن.'
+            : 'تم إلغاء تسجيل الدخول بحساب Google.'
         );
       } else if (msg.includes('NATIVE_GOOGLE_PLUGIN_UNAVAILABLE')) {
         setErrorMessage(
@@ -651,7 +686,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           'هذا النطاق غير مصرح به في Firebase لتسجيل الدخول المنبثق (auth/unauthorized-domain). حمّل أحدث نسخة APK من GitHub أو ادخل عبر نسخة الويب في Chrome.'
         );
       } else {
-        setErrorMessage(msg || 'تم إلغاء تسجيل الدخول');
+        setErrorMessage(msg || 'تعذّر تسجيل الدخول بحساب Google');
       }
     }
   };
@@ -1033,32 +1068,76 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <p>{errorMessage}</p>
                 {(errorMessage.includes('SHA-1') ||
                   errorMessage.includes('unauthorized-domain') ||
-                  errorMessage.includes('Releases')) && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <a
-                      href="https://github.com/khoulyoum-tech/-/releases"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white"
-                      style={{ backgroundColor: 'var(--accent-primary)' }}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>فتح صفحة الإصدار وبصمة SHA-1</span>
-                    </a>
-                    <a
-                      href="https://ais-pre-tgrkjd33giumrer44rsm67-313133823876.europe-west2.run.app"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border"
-                      style={{
-                        borderColor: 'var(--accent-gold)',
-                        color: 'var(--text-primary)',
-                        backgroundColor: 'var(--bg-surface-alt)',
-                      }}
-                    >
-                      <Globe className="w-3.5 h-3.5" />
-                      <span>فتح نسخة الويب في Chrome</span>
-                    </a>
+                  errorMessage.includes('Releases') ||
+                  errorMessage.includes('12500') ||
+                  errorMessage.includes('رمز الخطأ')) && (
+                  <div className="space-y-2 pt-1">
+                    {nativeSha1 && (
+                      <div
+                        className="flex items-center justify-between gap-2 p-2 rounded-lg border"
+                        style={{
+                          backgroundColor: 'var(--bg-surface-alt)',
+                          borderColor: 'var(--border-subtle)',
+                        }}
+                      >
+                        <code
+                          dir="ltr"
+                          className="text-[10px] font-mono break-all select-all"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          {nativeSha1}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopySha1()}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold text-white cursor-pointer"
+                          style={{ backgroundColor: 'var(--accent-primary)' }}
+                        >
+                          {sha1Copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                          <span>{sha1Copied ? 'تم النسخ' : 'نسخ SHA-1'}</span>
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href="https://console.firebase.google.com/project/big-synthesis-1g33w/settings/general"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white"
+                        style={{ backgroundColor: 'var(--accent-primary)' }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>إعدادات Firebase Console</span>
+                      </a>
+                      <a
+                        href="https://github.com/khoulyoum-tech/-/releases"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border"
+                        style={{
+                          borderColor: 'var(--accent-gold)',
+                          color: 'var(--text-primary)',
+                          backgroundColor: 'var(--bg-surface-alt)',
+                        }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>صفحة Releases</span>
+                      </a>
+                      <a
+                        href="https://ais-pre-tgrkjd33giumrer44rsm67-313133823876.europe-west2.run.app"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border"
+                        style={{
+                          borderColor: 'var(--accent-gold)',
+                          color: 'var(--text-primary)',
+                          backgroundColor: 'var(--bg-surface-alt)',
+                        }}
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>فتح نسخة الويب في Chrome</span>
+                      </a>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1457,32 +1536,76 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <p>{errorMessage}</p>
                 {(errorMessage.includes('SHA-1') ||
                   errorMessage.includes('unauthorized-domain') ||
-                  errorMessage.includes('Releases')) && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <a
-                      href="https://github.com/khoulyoum-tech/-/releases"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white"
-                      style={{ backgroundColor: 'var(--accent-primary)' }}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>فتح صفحة الإصدار وبصمة SHA-1</span>
-                    </a>
-                    <a
-                      href="https://ais-pre-tgrkjd33giumrer44rsm67-313133823876.europe-west2.run.app"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border"
-                      style={{
-                        borderColor: 'var(--accent-gold)',
-                        color: 'var(--text-primary)',
-                        backgroundColor: 'var(--bg-surface-alt)',
-                      }}
-                    >
-                      <Globe className="w-3.5 h-3.5" />
-                      <span>فتح نسخة الويب في Chrome</span>
-                    </a>
+                  errorMessage.includes('Releases') ||
+                  errorMessage.includes('12500') ||
+                  errorMessage.includes('رمز الخطأ')) && (
+                  <div className="space-y-2 pt-1">
+                    {nativeSha1 && (
+                      <div
+                        className="flex items-center justify-between gap-2 p-2 rounded-lg border"
+                        style={{
+                          backgroundColor: 'var(--bg-surface-alt)',
+                          borderColor: 'var(--border-subtle)',
+                        }}
+                      >
+                        <code
+                          dir="ltr"
+                          className="text-[10px] font-mono break-all select-all"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          {nativeSha1}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopySha1()}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold text-white cursor-pointer"
+                          style={{ backgroundColor: 'var(--accent-primary)' }}
+                        >
+                          {sha1Copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                          <span>{sha1Copied ? 'تم النسخ' : 'نسخ SHA-1'}</span>
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href="https://console.firebase.google.com/project/big-synthesis-1g33w/settings/general"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white"
+                        style={{ backgroundColor: 'var(--accent-primary)' }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>إعدادات Firebase Console</span>
+                      </a>
+                      <a
+                        href="https://github.com/khoulyoum-tech/-/releases"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border"
+                        style={{
+                          borderColor: 'var(--accent-gold)',
+                          color: 'var(--text-primary)',
+                          backgroundColor: 'var(--bg-surface-alt)',
+                        }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>صفحة Releases</span>
+                      </a>
+                      <a
+                        href="https://ais-pre-tgrkjd33giumrer44rsm67-313133823876.europe-west2.run.app"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border"
+                        style={{
+                          borderColor: 'var(--accent-gold)',
+                          color: 'var(--text-primary)',
+                          backgroundColor: 'var(--bg-surface-alt)',
+                        }}
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>فتح نسخة الويب في Chrome</span>
+                      </a>
+                    </div>
                   </div>
                 )}
               </div>

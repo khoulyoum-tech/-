@@ -82,6 +82,12 @@ jobs:
           fi
           tail -n 20 gradle-build.log
 
+      - name: Restore cached Android signing keystore (keeps SHA-1 stable)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: adhkar-android-debug-keystore-v1
+
       - name: Zipalign, sign (v1+v2+v3) and verify APK
         run: |
           BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"

@@ -32,6 +32,7 @@ import com.getcapacitor.annotation.PermissionCallback
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
+import java.security.MessageDigest
 
 @CapacitorPlugin(
     name = "AdhanNative",
@@ -95,8 +96,35 @@ class AdhanNativePlugin : Plugin() {
             put("microphoneGranted", micGranted)
             put("cameraGranted", camGranted)
             put("gpsEnabled", gpsEnabled)
+            put("appSha1", getAppSha1())
             put("scheduledCount", AdhanAlarmScheduler.getScheduledCount(ctx))
             put("defaultMuezzinName", prefs.getString(AdhanAlarmScheduler.KEY_MUEZZIN_NAME, "") ?: "")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getAppSha1(): String {
+        return try {
+            val pm = context.packageManager
+            val certBytes: ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                val signingInfo = info.signingInfo
+                val sigs = if (signingInfo != null && signingInfo.hasMultipleSigners()) {
+                    signingInfo.apkContentsSigners
+                } else {
+                    signingInfo?.signingCertificateHistory
+                }
+                sigs?.firstOrNull()?.toByteArray()
+            } else {
+                val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+                info.signatures?.firstOrNull()?.toByteArray()
+            }
+            if (certBytes == null) return ""
+            val md = MessageDigest.getInstance("SHA-1")
+            val digest = md.digest(certBytes)
+            digest.joinToString(":") { "%02X".format(it) }
+        } catch (_: Exception) {
+            ""
         }
     }
 
@@ -301,16 +329,17 @@ class AdhanNativePlugin : Plugin() {
     @ActivityCallback
     private fun handleGoogleSignInResult(call: PluginCall?, result: ActivityResult) {
         if (call == null) return
-        if (result.resultCode != Activity.RESULT_OK) {
-            call.reject("GOOGLE_SIGNIN_CANCELLED")
+        val data = result.data
+        if (data == null) {
+            call.reject("GOOGLE_SIGNIN_CANCELLED|CODE:${result.resultCode}")
             return
         }
         try {
-            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            val task = GoogleSignIn.getSignedInAccountFromIntent(data)
             val account = task.getResult(ApiException::class.java)
             val idToken = account?.idToken
             if (idToken.isNullOrBlank()) {
-                call.reject("MISSING_ID_TOKEN")
+                call.reject("MISSING_ID_TOKEN|SHA1:${getAppSha1()}")
                 return
             }
             call.resolve(JSObject().apply {
@@ -320,9 +349,18 @@ class AdhanNativePlugin : Plugin() {
                 put("photoUrl", account.photoUrl?.toString() ?: "")
             })
         } catch (e: ApiException) {
-            call.reject("GOOGLE_API_ERROR_${e.statusCode}")
+            // 12501 = GoogleSignInStatusCodes.SIGN_IN_CANCELLED (user really closed the picker)
+            if (e.statusCode == 12501) {
+                call.reject("GOOGLE_SIGNIN_CANCELLED")
+            } else {
+                call.reject("GOOGLE_API_ERROR_${e.statusCode}|SHA1:${getAppSha1()}")
+            }
         } catch (e: Exception) {
-            call.reject(e.message ?: "GOOGLE_SIGNIN_FAILED")
+            if (result.resultCode != Activity.RESULT_OK) {
+                call.reject("GOOGLE_SIGNIN_CANCELLED")
+            } else {
+                call.reject(e.message ?: "GOOGLE_SIGNIN_FAILED")
+            }
         }
     }
 

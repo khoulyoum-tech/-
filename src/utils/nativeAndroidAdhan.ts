@@ -10,6 +10,7 @@ export interface NativeAdhanStatus {
   microphoneGranted?: boolean;
   cameraGranted?: boolean;
   gpsEnabled?: boolean;
+  appSha1?: string;
   scheduledCount: number;
   defaultMuezzinName?: string;
 }
@@ -99,6 +100,7 @@ export async function getNativeAdhanStatus(): Promise<NativeAdhanStatus | null> 
       microphoneGranted: Boolean(res.microphoneGranted),
       cameraGranted: Boolean(res.cameraGranted),
       gpsEnabled: Boolean(res.gpsEnabled),
+      appSha1: res.appSha1 || '',
       scheduledCount: Number(res.scheduledCount || 0),
       defaultMuezzinName: res.defaultMuezzinName,
     };
