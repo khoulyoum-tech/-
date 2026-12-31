@@ -1013,11 +1013,12 @@ export const MushafManuscriptPageFrame: React.FC<{
             onClickSurah ? 'cursor-pointer hover:brightness-95 active:scale-95 transition-transform' : ''
           }`}
           style={{
-            backgroundColor: frameConfig?.surahBoxBgColor || (isNight ? '#1E242D' : '#FBF7EE'),
-            color: frameConfig?.surahBoxTextColor || (isNight ? '#FDE68A' : '#3E2C1E'),
-            border: `1px solid ${frameConfig?.surahBoxBorderColor || `${frameGold}AA`}`,
+            backgroundColor: frameConfig?.surahBoxBgColor || (isNight ? '#1E242D' : '#FFFFFF'),
+            color: frameConfig?.surahBoxTextColor || (isNight ? '#FDE68A' : '#1E293B'),
+            border: `1.5px solid ${frameConfig?.surahBoxBorderColor || `${frameGold}CC`}`,
             fontSize: `${Math.round(11 * surahPillScale)}px`,
             lineHeight: 1.35,
+            boxShadow: isNight ? undefined : '0 1px 4px rgba(15, 23, 42, 0.08)',
           }}
           title={onClickSurah ? 'اختر السورة' : undefined}
         >

@@ -2498,7 +2498,8 @@ export const DeveloperPlatformView: React.FC<DeveloperPlatformViewProps> = ({
                       <div className="text-[11px] text-[var(--text-secondary)] truncate">
                         {sub.email} · {language === 'ar' ? 'أذكار:' : 'Dhikr:'} {sub.totalDhikr} ·{' '}
                         {language === 'ar' ? 'صفحات:' : 'Pages:'} {sub.quranPages} ·{' '}
-                        {language === 'ar' ? 'العملات:' : 'Coins:'} {sub.coins} ·{' '}
+                        {language === 'ar' ? 'الكوينز:' : 'Coins:'} <strong>{sub.coins ?? 0}</strong> ·{' '}
+                        {language === 'ar' ? 'الرصيد:' : 'Cash:'} <strong>{sub.cashBalance ?? 0} د.ج</strong> ·{' '}
                         {language === 'ar' ? 'دخول:' : 'Logins:'} {sub.loginCount}
                       </div>
                     </div>
@@ -2508,29 +2509,44 @@ export const DeveloperPlatformView: React.FC<DeveloperPlatformViewProps> = ({
                         type="button"
                         onClick={() =>
                           updateSubscriberStatusOrRole(sub.uid, {
-                            coins: (sub.coins ?? 100) + 25,
-                            lastActivityLabel: 'تنقيط المطور: +25 عملة',
+                            coins: (sub.coins ?? 100) + 100,
+                            lastActivityLabel: 'منحة المطور: +100 كوينز',
                           })
                         }
-                        className="min-h-[34px] px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-600 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                        title={language === 'ar' ? 'تنقيط +25 عملة' : 'Score +25 coins'}
+                        className="min-h-[34px] px-2 py-1 rounded-xl bg-amber-500/20 border border-amber-500/45 text-amber-700 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                        title={language === 'ar' ? 'منح +100 كوينز' : 'Grant +100 coins'}
                       >
                         <Coins className="w-3 h-3" />
-                        <span>+25</span>
+                        <span>+100</span>
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           updateSubscriberStatusOrRole(sub.uid, {
-                            coins: (sub.coins ?? 100) + 100,
-                            lastActivityLabel: 'تنقيط المطور: +100 عملة',
+                            coins: (sub.coins ?? 100) + 500,
+                            lastActivityLabel: 'منحة المطور: +500 كوينز',
                           })
                         }
-                        className="min-h-[34px] px-2 py-1 rounded-xl bg-amber-500/20 border border-amber-500/45 text-amber-700 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                        title={language === 'ar' ? 'تنقيط +100 عملة' : 'Score +100 coins'}
+                        className="min-h-[34px] px-2 py-1 rounded-xl bg-amber-500/25 border border-amber-500/50 text-amber-800 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                        title={language === 'ar' ? 'منح +500 كوينز' : 'Grant +500 coins'}
                       >
                         <Coins className="w-3 h-3" />
-                        <span>+100</span>
+                        <span>+500</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const prevCash = sub.cashBalance ?? 0;
+                          updateSubscriberStatusOrRole(sub.uid, {
+                            coins: (sub.coins ?? 100) + 1000,
+                            cashBalance: prevCash + 1000,
+                            lastActivityLabel: 'منحة المطور: +1000 د.ج و +1000 كوينز',
+                          });
+                        }}
+                        className="min-h-[34px] px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                        title={language === 'ar' ? 'منح +1000 د.ج مال و +1000 كوينز' : 'Grant +1000 DZD & coins'}
+                      >
+                        <span>+1000 د.ج</span>
                       </button>
                       <button
                         type="button"
@@ -2541,9 +2557,9 @@ export const DeveloperPlatformView: React.FC<DeveloperPlatformViewProps> = ({
                           })
                         }
                         className="min-h-[34px] px-2 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                        title={language === 'ar' ? 'مضاعفة كوينز المشترك ×2' : 'Multiply coins x2'}
+                        title={language === 'ar' ? 'مضاعفة كوينز ×2' : 'Multiply coins x2'}
                       >
-                        <span>×2 مضاعفة</span>
+                        <span>×2 كوينز</span>
                       </button>
                       <select
                         value={sub.role}
@@ -2555,7 +2571,7 @@ export const DeveloperPlatformView: React.FC<DeveloperPlatformViewProps> = ({
                         className="min-h-[36px] px-2 py-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] font-semibold text-[var(--text-primary)]"
                       >
                         <option value="subscriber">{language === 'ar' ? 'مشترك' : 'Subscriber'}</option>
-                        <option value="editor">{language === 'ar' ? 'محرر' : 'Editor'}</option>
+                        <option value="editor">{language === 'ar' ? 'عضو / محرر' : 'Member / Editor'}</option>
                         <option value="moderator">{language === 'ar' ? 'مشرف' : 'Moderator'}</option>
                         <option value="super_admin">{language === 'ar' ? 'مشرف عام' : 'Super Admin'}</option>
                       </select>

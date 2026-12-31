@@ -1012,6 +1012,134 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     country: 'أطفال ورسوم',
     isHealthy: true,
   },
+  // وثائقيات كبرى: الجزيرة 360 + المجد الوثائقية + ناشيونال جيوغرافيك
+  {
+    id: 'tv-doc-aljazeera-360',
+    name: 'الجزيرة 360 (Al Jazeera 360 — وثائقيات وبرامج)',
+    category: 'documentary',
+    streamType: 'embed',
+    streamUrl: 'yt-resolve://Al+Jazeera+360+%D8%A7%D9%84%D8%AC%D8%B2%D9%8A%D8%B1%D8%A9+360',
+    officialUrl: 'https://www.aljazeera360.com',
+    country: 'قطر · وثائقية عالمية',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-doc-almajd-doc',
+    name: 'قناة المجد الوثائقية (Al-Majd Documentary)',
+    category: 'documentary',
+    streamType: 'embed',
+    streamUrl: 'yt-resolve://%D9%82%D9%86%D8%A7%D8%A9+%D8%A7%D9%84%D9%85%D8%AC%D8%AF+%D8%A7%D9%84%D9%88%D8%AB%D8%A7%D8%A6%D9%82%D9%8A%D8%A9+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
+    officialUrl: 'https://www.almajdtv.com',
+    country: 'إسلامية وثائقية',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-doc-natgeo-wild',
+    name: 'ناشيونال جيوغرافيك وايلد (Nat Geo Wild — عالم الحيوان)',
+    category: 'documentary',
+    streamType: 'embed',
+    streamUrl: 'yt-resolve://National+Geographic+Wild+documentary+live',
+    officialUrl: 'https://www.nationalgeographic.com/tv',
+    country: 'وثائقية · أمريكا/عالمي',
+    isHealthy: true,
+  },
+  // قنوات فرنسية وبريطانية وأمريكية رسمية مفتوحة 24/7
+  {
+    id: 'tv-fr-france24-fr',
+    name: 'فرانس 24 الفرنسية المباشرة (France 24 FR HD)',
+    category: 'news',
+    streamType: 'hls',
+    streamUrl: 'https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master.m3u8',
+    fallbackUrl: 'yt-resolve://France+24+en+direct+fr',
+    officialUrl: 'https://www.france24.com/fr/',
+    country: 'فرنسا · أوروبا',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-fr-france24-ar',
+    name: 'فرانس 24 العربية المباشرة (France 24 AR HD)',
+    category: 'news',
+    streamType: 'hls',
+    streamUrl: 'https://live.france24.com/hls/live/2037222/F24_AR_HI_HLS/master.m3u8',
+    fallbackUrl: 'yt-resolve://France+24+Arabic+live',
+    officialUrl: 'https://www.france24.com/ar/',
+    country: 'فرنسا · أوروبا',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-en-france24-en',
+    name: 'France 24 English Live HD',
+    category: 'news',
+    streamType: 'hls',
+    streamUrl: 'https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master.m3u8',
+    fallbackUrl: 'yt-resolve://France+24+English+live',
+    officialUrl: 'https://www.france24.com/en/',
+    country: 'فرنسا · بريطانيا · عالمي',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-en-dw-en',
+    name: 'DW English HD (الألمانية الدولية)',
+    category: 'documentary',
+    streamType: 'hls',
+    streamUrl: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8',
+    officialUrl: 'https://www.dw.com/en/',
+    country: 'أوروبا · عالمي',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-en-euronews-en',
+    name: 'Euronews English / FR المباشرة',
+    category: 'news',
+    streamType: 'hls',
+    streamUrl: 'https://euronews-euronews-world-1-au.samsung.wurl.tv/playlist.m3u8',
+    fallbackUrl: 'yt-resolve://Euronews+English+live',
+    officialUrl: 'https://www.euronews.com/',
+    country: 'أوروبا · عالمي',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-us-abc-news',
+    name: 'ABC News Live (أمريكا مباشرة HD)',
+    category: 'news',
+    streamType: 'hls',
+    streamUrl: 'https://content.uplynk.com/channel/3324f2467c414329b3b0cc5cd987b6be.m3u8',
+    fallbackUrl: 'yt-resolve://ABC+News+Live+US',
+    officialUrl: 'https://abcnews.go.com/Live',
+    country: 'أمريكا · عالمي',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-us-cbs-news',
+    name: 'CBS News 24/7 (أمريكا مباشرة)',
+    category: 'news',
+    streamType: 'hls',
+    streamUrl: 'https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d562deeca/master.m3u8',
+    fallbackUrl: 'yt-resolve://CBS+News+live',
+    officialUrl: 'https://www.cbsnews.com/live/',
+    country: 'أمريكا · عالمي',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-uk-sky-news',
+    name: 'Sky News UK Live (بريطانيا مباشرة)',
+    category: 'news',
+    streamType: 'embed',
+    streamUrl: 'yt-resolve://Sky+News+Live+UK',
+    officialUrl: 'https://news.sky.com/watch-live',
+    country: 'بريطانيا · أوروبا',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-tr-trt-world',
+    name: 'TRT World English Live HD',
+    category: 'news',
+    streamType: 'hls',
+    streamUrl: 'https://tv-trtworld.medya.trt.com.tr/master.m3u8',
+    officialUrl: 'https://www.trtworld.com/live',
+    country: 'تركيا · عالمي',
+    isHealthy: true,
+  },
 ];
 
 const DEFAULT_RADIO_STATIONS: RadioStationDto[] = [
@@ -1496,20 +1624,109 @@ export const MediaLiveChannelsView: React.FC<MediaLiveChannelsViewProps> = ({
   const fetchChannels = useCallback(async (forceRefresh = false) => {
     setChannelsLoading(true);
     try {
-      const res = await fetch(forceRefresh ? '/api/media/channels?refresh=1' : '/api/media/channels');
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        channels?: LiveTvChannelDto[];
-        lastSyncedAt?: string;
-      };
-      if (Array.isArray(data.channels) && data.channels.length > 0) {
-        const cleaned = data.channels.filter((ch) => !isBlockedIsraeliChannel(ch));
-        setChannels(cleaned.length > 0 ? cleaned : DEFAULT_CURATED_CHANNELS);
-        setStreamErrorId(null);
+      let loaded: LiveTvChannelDto[] = [];
+      try {
+        const res = await fetch(forceRefresh ? '/api/media/channels?refresh=1' : '/api/media/channels');
+        if (res.ok) {
+          const data = (await res.json()) as {
+            channels?: LiveTvChannelDto[];
+            lastSyncedAt?: string;
+          };
+          if (Array.isArray(data.channels)) {
+            loaded = data.channels.filter((ch) => !isBlockedIsraeliChannel(ch));
+          }
+          if (data.lastSyncedAt) setChannelsLastSynced(data.lastSyncedAt);
+        }
+      } catch {
+        // Proceed to client-side public IPTV fallback
       }
-      if (data.lastSyncedAt) setChannelsLastSynced(data.lastSyncedAt);
-    } catch {
-      // Keep curated list cleanly
+
+      // Direct public HTTPS fallback so 1000+ free-to-air channels always load even inside standalone APKs
+      if (loaded.length < 250) {
+        try {
+          const [streamsRes, metaRes] = await Promise.all([
+            fetch('https://iptv-org.github.io/api/streams.json'),
+            fetch('https://iptv-org.github.io/api/channels.json'),
+          ]);
+          if (streamsRes.ok) {
+            const streams = (await streamsRes.json()) as Array<{ channel?: string; url?: string }>;
+            const metaList = metaRes.ok
+              ? ((await metaRes.json()) as Array<{ id?: string; name?: string; country?: string; categories?: string[]; website?: string }>)
+              : [];
+            const metaMap = new Map<string, { name: string; country: string; categories: string[]; website: string }>();
+            for (const m of metaList) {
+              if (!m?.id) continue;
+              metaMap.set(m.id.toLowerCase(), {
+                name: m.name || m.id,
+                country: m.country || 'عالمية',
+                categories: Array.isArray(m.categories) ? m.categories : [],
+                website: m.website || 'https://iptv-org.github.io',
+              });
+            }
+            const seen = new Set<string>(loaded.map((c) => c.id));
+            const extra: LiveTvChannelDto[] = [];
+            for (const s of streams) {
+              if (extra.length >= 1100) break;
+              const u = (s.url || '').trim();
+              const cid = (s.channel || '').toLowerCase();
+              if (!u.startsWith('https://') || !u.includes('.m3u8')) continue;
+              if (!cid || cid.endsWith('.il')) continue;
+              const id = `iptv-direct-${cid.replace(/[^a-z0-9_-]/g, '')}`;
+              if (seen.has(id)) continue;
+              const meta = metaMap.get(cid);
+              const cats = meta?.categories || [];
+              const mappedCat: LiveTvChannelDto['category'] = cats.includes('religious')
+                ? 'islamic'
+                : cats.includes('documentary') || cats.includes('science') || cats.includes('education')
+                  ? 'documentary'
+                  : cats.includes('sports')
+                    ? 'sports'
+                    : cats.includes('kids') || cats.includes('animation')
+                      ? 'kids'
+                      : meta?.country === 'DZ'
+                        ? 'algeria'
+                        : 'news';
+              const cCode = meta?.country || '';
+              const entry: LiveTvChannelDto = {
+                id,
+                name: meta?.name || cid.replace(/\.[a-z]{2}$/i, '').slice(0, 42),
+                category: mappedCat,
+                streamType: 'hls',
+                streamUrl: u,
+                officialUrl: meta?.website || 'https://iptv-org.github.io',
+                country:
+                  cCode === 'DZ' ? 'الجزائر' :
+                  cCode === 'FR' ? 'فرنسا · أوروبا' :
+                  cCode === 'GB' || cCode === 'UK' ? 'بريطانيا · أوروبا' :
+                  cCode === 'US' ? 'أمريكا · عالمي' :
+                  cCode === 'SA' ? 'السعودية' :
+                  cCode === 'EG' ? 'مصر' :
+                  cCode === 'MA' ? 'المغرب' :
+                  cCode === 'TN' ? 'تونس' :
+                  cCode === 'QA' ? 'قطر' :
+                  cCode === 'AE' ? 'الإمارات' : 'عالمية',
+                isHealthy: true,
+              };
+              if (isBlockedIsraeliChannel(entry)) continue;
+              seen.add(id);
+              extra.push(entry);
+            }
+            loaded = [...loaded, ...extra];
+            setChannelsLastSynced(new Date().toISOString());
+          }
+        } catch {
+          // keep curated + partial list
+        }
+      }
+
+      // Always keep curated flagship Algeria, Docs, Islamic, FR/UK/US channels at the front
+      const curatedIds = new Set(DEFAULT_CURATED_CHANNELS.map((c) => c.id));
+      const finalMerged = [
+        ...DEFAULT_CURATED_CHANNELS,
+        ...loaded.filter((c) => !curatedIds.has(c.id)),
+      ];
+      setChannels(finalMerged);
+      setStreamErrorId(null);
     } finally {
       setChannelsLoading(false);
     }

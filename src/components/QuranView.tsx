@@ -587,7 +587,8 @@ export const QuranView: React.FC<QuranViewProps> = ({
 
   // Modals / Panels
   const [indexOpen, setIndexOpen] = useState(false);
-  const [indexTab, setIndexTab] = useState<'surahs' | 'juz' | 'bookmarks'>('surahs');
+  const [indexTab, setIndexTab] = useState<'surahs' | 'juz' | 'pages' | 'bookmarks'>('surahs');
+  const [pageJumpInput, setPageJumpInput] = useState<string>('');
   const [indexFilter, setIndexFilter] = useState('');
   const [styleOpen, setStyleOpen] = useState(false);
   const [selectedAyah, setSelectedAyah] = useState<PageAyah | null>(null);
@@ -1579,7 +1580,8 @@ export const QuranView: React.FC<QuranViewProps> = ({
             setIndexOpen(true);
           }}
           onClickPageNumber={() => {
-            setIndexTab('surahs');
+            setPageJumpInput(String(pNum));
+            setIndexTab('pages');
             setIndexOpen(true);
           }}
           onPrevPage={() => goToPage(page - (dualPage ? 2 : 1), false)}
@@ -3690,18 +3692,18 @@ export const QuranView: React.FC<QuranViewProps> = ({
             >
               <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
                 <div className="flex gap-1.5">
-                  {(['surahs', 'juz', 'bookmarks'] as const).map((t) => (
+                  {(['surahs', 'juz', 'pages', 'bookmarks'] as const).map((t) => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => setIndexTab(t)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                       style={{
                         backgroundColor: indexTab === t ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
                         color: indexTab === t ? 'var(--accent-contrast)' : 'var(--text-secondary)',
                       }}
                     >
-                      {t === 'surahs' ? 'السور (114)' : t === 'juz' ? 'الأجزاء (30)' : `العلامات (${formatDigits(bookmarks.length)})`}
+                      {t === 'surahs' ? 'السور (114)' : t === 'juz' ? 'الأجزاء (30)' : t === 'pages' ? 'الصفحة (604)' : `العلامات (${formatDigits(bookmarks.length)})`}
                     </button>
                   ))}
                 </div>
@@ -3757,6 +3759,65 @@ export const QuranView: React.FC<QuranViewProps> = ({
                       <span className="text-xs opacity-70 tabular-nums">صفحة {formatDigits(startPg)}</span>
                     </button>
                   ))}
+                {indexTab === 'pages' && (
+                  <div className="space-y-4">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const num = Math.max(1, Math.min(604, parseInt(pageJumpInput, 10) || page));
+                        goToPage(num);
+                        setIndexOpen(false);
+                        setSuiteTab('mushaf');
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="number"
+                        min={1}
+                        max={604}
+                        value={pageJumpInput}
+                        onChange={(e) => setPageJumpInput(e.target.value)}
+                        placeholder="أدخل رقم الصفحة (1 - 604)"
+                        className="flex-1 min-h-[42px] px-3.5 rounded-xl border text-sm font-bold tabular-nums outline-none"
+                        style={{
+                          backgroundColor: 'var(--bg-surface-alt)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-primary)',
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        className="min-h-[42px] px-4 rounded-xl text-xs font-bold cursor-pointer"
+                        style={{ backgroundColor: 'var(--accent-primary)', color: 'var(--accent-contrast)' }}
+                      >
+                        انتقال
+                      </button>
+                    </form>
+                    <div className="grid grid-cols-6 sm:grid-cols-8 gap-1.5 max-h-[52dvh] overflow-y-auto">
+                      {Array.from({ length: 604 }, (_, i) => i + 1).map((pNo) => {
+                        const isCur = pNo === page;
+                        return (
+                          <button
+                            key={pNo}
+                            type="button"
+                            onClick={() => {
+                              goToPage(pNo);
+                              setIndexOpen(false);
+                              setSuiteTab('mushaf');
+                            }}
+                            className="min-h-[36px] rounded-xl text-xs font-bold tabular-nums cursor-pointer"
+                            style={{
+                              backgroundColor: isCur ? 'var(--accent-gold)' : 'var(--bg-surface-alt)',
+                              color: isCur ? '#0F172A' : 'var(--text-primary)',
+                            }}
+                          >
+                            {formatDigits(pNo)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 {indexTab === 'bookmarks' &&
                   (bookmarks.length === 0 ? (
                     <p className="text-xs text-center py-8 opacity-70">لا توجد علامات مرجعية محفوظة بعد.</p>

@@ -259,6 +259,7 @@ export interface SubscriberRecord {
   totalDhikr: number;
   quranPages: number;
   coins: number;
+  cashBalance?: number;
   loginCount: number;
   lastLoginAt?: unknown;
   lastActivityLabel: string;
@@ -1161,7 +1162,13 @@ export function subscribeToMySubscriberRecord(
 
 export async function updateSubscriberStatusOrRole(
   uid: string,
-  updates: { status?: SubscriberStatus; role?: AccessRole; coins?: number; lastActivityLabel?: string }
+  updates: {
+    status?: SubscriberStatus;
+    role?: AccessRole;
+    coins?: number;
+    cashBalance?: number;
+    lastActivityLabel?: string;
+  }
 ): Promise<void> {
   try {
     const cleanUpdates: Record<string, unknown> = {
@@ -1170,6 +1177,9 @@ export async function updateSubscriberStatusOrRole(
     };
     if (typeof updates.coins === 'number') {
       cleanUpdates.coins = Math.min(10000000, Math.max(0, Math.floor(updates.coins)));
+    }
+    if (typeof updates.cashBalance === 'number') {
+      cleanUpdates.cashBalance = Math.min(100000000, Math.max(0, Math.floor(updates.cashBalance)));
     }
     await updateDoc(doc(db, 'subscribers', uid), cleanUpdates);
   } catch (err) {

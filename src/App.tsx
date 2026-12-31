@@ -22,6 +22,7 @@ import {
   Library,
   Lightbulb,
   Maximize2,
+  Minimize2,
   Moon,
   Palette,
   Radio,
@@ -262,6 +263,8 @@ import {
 import { AdvancedCalculatorView } from './components/AdvancedCalculatorView';
 import { SmartUtilitiesView } from './components/SmartUtilitiesView';
 import { ArabicLiteratureView } from './components/ArabicLiteratureView';
+import { BeAPoetStudio } from './components/BeAPoetStudio';
+import { CommunityWritingsView } from './components/CommunityWritingsView';
 import { FatwasAndBookletsView } from './components/FatwasAndBookletsView';
 import { ReligiousSeriesView } from './components/ReligiousSeriesView';
 import { DocumentaryFilmsView } from './components/DocumentaryFilmsView';
@@ -559,6 +562,48 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
   const [launcherOpen, setLauncherOpen] = useState(false);
+  const [poetryHubTab, setPoetryHubTab] = useState<'diwan' | 'poet' | 'writings'>('poet');
+  const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('zad_display_fullscreen_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    const bridge = (window as unknown as { ZadDisplayBridge?: { setFullscreen?: (enable: boolean) => void } }).ZadDisplayBridge;
+    try {
+      bridge?.setFullscreen?.(isAppFullscreen);
+    } catch {
+      // ignore native bridge error
+    }
+  }, [isAppFullscreen]);
+  const toggleAppFullscreen = useCallback(() => {
+    setIsAppFullscreen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('zad_display_fullscreen_v1', next ? '1' : '0');
+      } catch {
+        // ignore storage error
+      }
+      const bridge = (window as unknown as { ZadDisplayBridge?: { setFullscreen?: (enable: boolean) => void } }).ZadDisplayBridge;
+      try {
+        bridge?.setFullscreen?.(next);
+      } catch {
+        // ignore native bridge error
+      }
+      try {
+        if (next && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+          void document.documentElement.requestFullscreen();
+        } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+          void document.exitFullscreen();
+        }
+      } catch {
+        // browser fullscreen may be blocked inside iframe
+      }
+      return next;
+    });
+  }, []);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [firebaseMember, setFirebaseMember] = useState<User | null>(auth.currentUser);
   const [localMember, setLocalMember] = useState<LocalRegisteredMember | null>(() => loadLocalRegisteredMember());
@@ -3469,6 +3514,43 @@ export default function App() {
               </span>
             </button>
 
+            {/* Fullscreen / Windowed display toggle (Web + Native Android ZadDisplayBridge) */}
+            <button
+              type="button"
+              onClick={toggleAppFullscreen}
+              aria-label={isAppFullscreen ? 'وضع النافذة العادية' : 'ملء الشاشة'}
+              title={
+                isAppFullscreen
+                  ? language === 'ar'
+                    ? 'الخروج من ملء الشاشة'
+                    : language === 'fr'
+                      ? 'Mode fenêtré'
+                      : 'Windowed mode'
+                  : language === 'ar'
+                    ? 'تفعيل ملء الشاشة'
+                    : language === 'fr'
+                      ? 'Plein écran'
+                      : 'Fullscreen'
+              }
+              className="min-h-[34px] sm:min-h-[42px] px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
+              style={{
+                backgroundColor: isAppFullscreen ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
+                color: isAppFullscreen ? 'var(--accent-primary)' : 'var(--text-primary)',
+                border: `1px solid ${isAppFullscreen ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
+              }}
+            >
+              {isAppFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              <span className="hidden md:inline">
+                {isAppFullscreen
+                  ? language === 'ar'
+                    ? 'نافذة'
+                    : 'Window'
+                  : language === 'ar'
+                    ? 'ملء الشاشة'
+                    : 'Full'}
+              </span>
+            </button>
+
             {/* Strictly ONE Settings shortcut across the entire app */}
             <button
               type="button"
@@ -4767,7 +4849,12 @@ export default function App() {
               />
             )}
             {activeToolId === 'anasheed' && <AnasheedView language={language} />}
-            {activeToolId === 'news' && <NewsAndPapersView language={language} />}
+            {activeToolId === 'news' && (
+              <NewsAndPapersView
+                language={language}
+                defaultAuthor={effectiveMemberUser?.displayName || undefined}
+              />
+            )}
             {activeToolId === 'currency' && <CurrencyConverterView language={language} />}
             {activeToolId === 'herbal' && <HerbalMedicineView language={language} />}
             {activeToolId === 'prophetic_medicine' && <PropheticMedicineView language={language} />}
@@ -4899,7 +4986,39 @@ export default function App() {
             {activeToolId === 'arabic_dictionary' && <ArabicDictionaryView language={language} />}
             {activeToolId === 'habit_builder' && <HabitBuilderView language={language} />}
             {activeToolId === 'science_unit_converter' && <ScienceUnitConverterView language={language} />}
-            {activeToolId === 'arabic_poetry' && <ArabicLiteratureView language={language} />}
+            {activeToolId === 'arabic_poetry' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'poet' as const, label: language === 'ar' ? 'كن شاعراً' : 'Be a Poet' },
+                    { id: 'writings' as const, label: language === 'ar' ? 'مشاركة الكتابات' : 'Writings' },
+                    { id: 'diwan' as const, label: language === 'ar' ? 'ديوان الشعر والأدب' : 'Anthology' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setPoetryHubTab(tab.id)}
+                      className="min-h-[42px] px-2.5 py-2 rounded-2xl text-xs sm:text-sm font-bold border transition-all"
+                      style={{
+                        backgroundColor: poetryHubTab === tab.id ? 'var(--accent-primary)' : 'var(--bg-surface)',
+                        color: poetryHubTab === tab.id ? 'var(--accent-contrast)' : 'var(--text-primary)',
+                        borderColor: poetryHubTab === tab.id ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                {poetryHubTab === 'poet' && <BeAPoetStudio language={language} />}
+                {poetryHubTab === 'writings' && (
+                  <CommunityWritingsView
+                    language={language}
+                    defaultAuthor={effectiveMemberUser?.displayName || undefined}
+                  />
+                )}
+                {poetryHubTab === 'diwan' && <ArabicLiteratureView language={language} />}
+              </div>
+            )}
             {activeToolId === 'public_services' && <PublicServicesHubView language={language} />}
             {activeToolId === 'khatma_planner' && <KhatmaPlannerView language={language} />}
             {activeToolId === 'fiqh_encyclopedia' && <FiqhEncyclopediaView language={language} />}

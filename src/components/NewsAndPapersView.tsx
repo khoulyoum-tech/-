@@ -1,17 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ExternalLink,
+  Feather,
   Globe,
   Newspaper,
+  PenLine,
   Radio,
   RefreshCw,
-  Search,
   Zap,
 } from 'lucide-react';
 import { Language } from '../types';
 import { formatDigits } from '../data/adhkar';
 import { filterCleanHeadlines } from '../utils/contentFilters';
 import { ShareActionButton } from './ShareActionButton';
+import { BeAPoetStudio } from './BeAPoetStudio';
+import { CommunityWritingsView } from './CommunityWritingsView';
+import { ImeSafeSearchInput } from './ImeSafeSearchInput';
 
 interface NewsHeadlineDto {
   id: string;
@@ -86,10 +90,30 @@ const NEWSPAPERS_CATALOG: NewspaperEntry[] = [
   { id: 'np-bloomberg', name: 'بلومبرغ (Bloomberg)', region: 'world', worldGroup: 'economy_tech', country: 'أسواق المال', tagline: 'متابعة الأسهم والسلع وأخبار الشركات', url: 'https://www.bloomberg.com/' },
   { id: 'np-techcrunch', name: 'تيك كرانش (TechCrunch)', region: 'world', worldGroup: 'economy_tech', country: 'تقنية عالمية', tagline: 'الذكاء الاصطناعي والابتكار والشركات الناشئة', url: 'https://techcrunch.com/' },
   { id: 'np-nature', name: 'نيتشر العلمية (Nature)', region: 'world', worldGroup: 'economy_tech', country: 'علوم وأبحاث', tagline: 'أحدث الاكتشافات العلمية والطبية والفضائية', url: 'https://www.nature.com/' },
+  // Magazines (المجلات الوطنية والعربية والعالمية)
+  { id: 'mg-el-djeich', name: 'مجلة الجيش الجزائرية', region: 'algeria', country: 'مجلة وطنية · الجزائر', tagline: 'مجلة عسكرية وثقافية وتاريخية شهرية', url: 'https://www.mdn.dz/' },
+  { id: 'mg-echorouk-arabi', name: 'مجلة الشروق العربي', region: 'algeria', country: 'مجلة وطنية · الجزائر', tagline: 'الأسرة، المجتمع، الثقافة، والتقارير المصورة', url: 'https://www.echoroukonline.com/' },
+  { id: 'mg-el-mawaheb', name: 'مجلة الوعي والشباب الجزائرية', region: 'algeria', country: 'مجلة ثقافية · الجزائر', tagline: 'قضايا الشباب والتعليم والهوية الوطنية', url: 'https://www.aps.dz/ar/culture' },
+  { id: 'mg-natgeo-ar', name: 'مجلة ناشيونال جيوغرافيك العربية', region: 'arab', country: 'مجلة علمية · عربية', tagline: 'الطبيعة، الفضاء، الاستكشاف، والتاريخ المصوّر', url: 'https://natgeomag.com/' },
+  { id: 'mg-alarabi', name: 'مجلة العربي الكويتية', region: 'arab', country: 'مجلة ثقافية · الكويت', tagline: 'أعرق مجلة ثقافية وأدبية وفكرية عربية منذ 1958', url: 'https://www.alarabi.info/' },
+  { id: 'mg-alfaisal', name: 'مجلة الفيصل الثقافية', region: 'arab', country: 'مجلة فكرية · السعودية', tagline: 'الفكر، الأدب، الفلسفة، والدراسات المعاصرة', url: 'https://www.alfaisalmag.com/' },
+  { id: 'mg-qafilah', name: 'مجلة القافلة', region: 'arab', country: 'مجلة ثقافية · السعودية', tagline: 'مقالات أدبية وعلمية وتقارير حضارية متميزة', url: 'https://qafilah.com/' },
+  { id: 'mg-almawqif', name: 'مجلة المعرفة العلمية', region: 'arab', country: 'مجلة علمية · عربية', tagline: 'أبحاث ودراسات معرفية وتراثية محكّمة', url: 'https://www.marefa.org/' },
+  { id: 'mg-forbes-me', name: 'فوربس الشرق الأوسط (Forbes ME)', region: 'arab', country: 'مجلة اقتصاد · عربية', tagline: 'ريادة الأعمال والشركات والابتكار العربي', url: 'https://www.forbesmiddleeast.com/' },
+  { id: 'mg-time', name: 'مجلة تايم العالمية (TIME)', region: 'world', worldGroup: 'americas', country: 'مجلة عالمية · أمريكا', tagline: 'أهم الأحداث والشخصيات والتحليلات الدولية', url: 'https://time.com/' },
+  { id: 'mg-natgeo-en', name: 'National Geographic Magazine', region: 'world', worldGroup: 'americas', country: 'مجلة علمية · أمريكا', tagline: 'استكشاف الطبيعة والحضارات والعلوم العالمية', url: 'https://www.nationalgeographic.com/magazine' },
+  { id: 'mg-sciam', name: 'Scientific American', region: 'world', worldGroup: 'economy_tech', country: 'مجلة علمية · عالمية', tagline: 'الفيزياء، الطب، الذكاء الاصطناعي، والمستقبل', url: 'https://www.scientificamerican.com/' },
+  { id: 'mg-lmd', name: 'Le Monde Diplomatique', region: 'world', worldGroup: 'europe', country: 'مجلة فرنسية · أوروبا', tagline: 'تحليلات جيوسياسية وفكرية شهرية عميقة', url: 'https://www.monde-diplomatique.fr/' },
+  { id: 'mg-sciences-avenir', name: 'Sciences et Avenir', region: 'world', worldGroup: 'europe', country: 'مجلة علمية · فرنسا', tagline: 'أخبار العلوم والصحة والتكنولوجيا بالفرنسية', url: 'https://www.sciencesetavenir.fr/' },
+  { id: 'mg-wired', name: 'WIRED Technology', region: 'world', worldGroup: 'economy_tech', country: 'مجلة تقنية · عالمية', tagline: 'الثورة الرقمية والذكاء الاصطناعي والابتكار', url: 'https://www.wired.com/' },
+  { id: 'mg-hbr-ar', name: 'هارفارد بزنس ريفيو العربية (HBR)', region: 'arab', country: 'مجلة إدارة · عربية', tagline: 'القيادة، الإدارة، والتطوير المهني', url: 'https://hbrarabic.com/' },
 ];
 
-export const NewsAndPapersView: React.FC<{ language: Language }> = ({ language }) => {
-  const [viewMode, setViewMode] = useState<'breaking' | 'papers'>('papers');
+export const NewsAndPapersView: React.FC<{ language: Language; defaultAuthor?: string }> = ({
+  language,
+  defaultAuthor,
+}) => {
+  const [viewMode, setViewMode] = useState<'breaking' | 'papers' | 'poet' | 'writings'>('papers');
   const [regionFilter, setRegionFilter] = useState<'all' | 'algeria' | 'arab' | 'world' | 'europe' | 'americas' | 'economy_tech'>('all');
   const [query, setQuery] = useState('');
   const [headlines, setHeadlines] = useState<NewsHeadlineDto[]>([]);
@@ -207,46 +231,72 @@ export const NewsAndPapersView: React.FC<{ language: Language }> = ({ language }
             </button>
           </div>
 
-          {/* Dedicated Breaking News vs Newspapers Switch */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* Dedicated Breaking News, Newspapers/Magazines, Be a Poet & Writings Switch */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => setViewMode('breaking')}
-              className="min-h-[44px] px-4 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
+              className="min-h-[44px] px-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5"
               style={{
                 backgroundColor: viewMode === 'breaking' ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
                 color: viewMode === 'breaking' ? 'var(--accent-contrast)' : 'var(--text-primary)',
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <Radio className="w-4 h-4" />
-              <span>شريط الأخبار العاجلة ({formatDigits(headlines.length)})</span>
+              <Radio className="w-4 h-4 shrink-0" />
+              <span>الأخبار العاجلة ({formatDigits(headlines.length)})</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('papers')}
-              className="min-h-[44px] px-4 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
+              className="min-h-[44px] px-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5"
               style={{
                 backgroundColor: viewMode === 'papers' ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
                 color: viewMode === 'papers' ? 'var(--accent-contrast)' : 'var(--text-primary)',
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <Globe className="w-4 h-4" />
-              <span>الجرائد والصحف ({formatDigits(NEWSPAPERS_CATALOG.length)})</span>
+              <Globe className="w-4 h-4 shrink-0" />
+              <span>الجرائد والمجلات ({formatDigits(NEWSPAPERS_CATALOG.length)})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('poet')}
+              className="min-h-[44px] px-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5"
+              style={{
+                backgroundColor: viewMode === 'poet' ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
+                color: viewMode === 'poet' ? 'var(--accent-contrast)' : 'var(--text-primary)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <Feather className="w-4 h-4 shrink-0" />
+              <span>{language === 'ar' ? 'كن شاعراً' : 'Be a Poet'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('writings')}
+              className="min-h-[44px] px-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5"
+              style={{
+                backgroundColor: viewMode === 'writings' ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
+                color: viewMode === 'writings' ? 'var(--accent-contrast)' : 'var(--text-primary)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <PenLine className="w-4 h-4 shrink-0" />
+              <span>{language === 'ar' ? 'مشاركة الكتابات' : 'Writings'}</span>
             </button>
           </div>
 
           {/* Filters */}
+          {(viewMode === 'breaking' || viewMode === 'papers') && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-            <div className="md:col-span-5 relative">
-              <Search className="w-4 h-4 text-[var(--text-muted)] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-              <input
-                type="search"
+            <div className="md:col-span-5">
+              <ImeSafeSearchInput
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="ابحث في العناوين أو الصحف..."
-                className="w-full min-h-[40px] ps-10 pe-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-xs sm:text-sm text-[var(--text-primary)] outline-none"
+                onValueChange={setQuery}
+                isRtl={language === 'ar'}
+                placeholder="ابحث في العناوين أو الصحف والمجلات..."
+                inputClassName="min-h-[40px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-xs sm:text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="md:col-span-7 flex flex-wrap gap-2">
@@ -275,10 +325,11 @@ export const NewsAndPapersView: React.FC<{ language: Language }> = ({ language }
               ))}
             </div>
           </div>
+          )}
         </div>
       </section>
 
-      {viewMode === 'breaking' ? (
+      {viewMode === 'breaking' && (
         <div className="space-y-3">
           {filteredHeadlines.map((hl) => (
             <div
@@ -314,7 +365,9 @@ export const NewsAndPapersView: React.FC<{ language: Language }> = ({ language }
             </div>
           ))}
         </div>
-      ) : (
+      )}
+
+      {viewMode === 'papers' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {filteredPapers.map((p) => (
             <div
@@ -347,6 +400,11 @@ export const NewsAndPapersView: React.FC<{ language: Language }> = ({ language }
             </div>
           ))}
         </div>
+      )}
+
+      {viewMode === 'poet' && <BeAPoetStudio language={language} />}
+      {viewMode === 'writings' && (
+        <CommunityWritingsView language={language} defaultAuthor={defaultAuthor} />
       )}
     </div>
   );

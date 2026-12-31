@@ -29,6 +29,7 @@ import {
 import { KidsSectionTab, KidsStory, Language } from '../types';
 import { YouTubeEmbedPlayer } from './YouTubeEmbedPlayer';
 import { KidsFocusGamesLab } from './KidsFocusGamesLab';
+import { KidsDrawingCalligraphyStudio } from './KidsDrawingCalligraphyStudio';
 import {
   KIDS_FUNDAMENTALS,
   KIDS_GOLDEN_TIPS,
@@ -1341,6 +1342,11 @@ export const KidsCornerView: React.FC<KidsCornerViewProps> = ({ language }) => {
           </div>
         );
       })()}
+
+      {/* Always-accessible Interactive Drawing, Coloring Book & Arabic Calligraphy Studio */}
+      <div className="pt-2">
+        <KidsDrawingCalligraphyStudio language={language} />
+      </div>
     </section>
   );
 };

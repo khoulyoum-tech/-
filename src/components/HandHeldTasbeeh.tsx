@@ -812,10 +812,35 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
               d="M206 442 C202 396 206 346 218 308 L314 316 C322 356 320 404 314 442 Z"
               fill="url(#ht-palm)"
             />
+            {/* Refined embroidered cuff sleeve edge for realistic elegance */}
+            <path
+              d="M202 414 C236 404 282 406 318 418 L316 444 L204 444 Z"
+              fill="#F8FAFC"
+              fillOpacity="0.92"
+              stroke={activePreset.metalColor}
+              strokeWidth="2"
+            />
+            <path
+              d="M205 422 C238 412 280 414 315 426"
+              fill="none"
+              stroke={activePreset.metalColor}
+              strokeWidth="1.2"
+              strokeDasharray="4 4"
+              opacity="0.7"
+            />
             {/* Main cupped palm mass */}
             <path
               d="M174 282 C156 244 160 198 184 176 C214 152 268 158 292 184 C316 210 326 268 314 326 L214 326 C198 312 182 298 174 282 Z"
               fill="url(#ht-palm)"
+            />
+            {/* Soft dorsal/lateral rim highlight for realistic 3D hand volume */}
+            <path
+              d="M276 186 C300 212 312 262 302 314"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="5"
+              strokeOpacity="0.16"
+              strokeLinecap="round"
             />
             {/* Soft palm crease lines */}
             <path

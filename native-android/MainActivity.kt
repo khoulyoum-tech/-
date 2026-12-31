@@ -1,9 +1,15 @@
 package com.maalem.adhkar
 
 import android.annotation.SuppressLint
+import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
+import androidx.activity.OnBackPressedCallback
+import androidx.core.view.WindowCompat
 import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
@@ -28,9 +34,65 @@ class MainActivity : BridgeActivity() {
                     allowFileAccess = true
                     allowContentAccess = true
                 }
+                addJavascriptInterface(FullscreenJsBridge(), "ZadDisplayBridge")
             }
         } catch (_: Exception) {
             // Keep default bridge WebView settings if customization fails
+        }
+
+        // Single-step hardware/gesture back navigation inside the WebView/SPA history
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val wv = bridge?.webView
+                if (wv != null && wv.canGoBack()) {
+                    wv.goBack()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                }
+            }
+        })
+    }
+
+    private fun applyFullscreenMode(enable: Boolean) {
+        runOnUiThread {
+            try {
+                WindowCompat.setDecorFitsSystemWindows(window, !enable)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val controller = window.insetsController
+                    if (controller != null) {
+                        if (enable) {
+                            controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                            controller.systemBarsBehavior =
+                                WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        } else {
+                            controller.show(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                        }
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    window.decorView.systemUiVisibility = if (enable) {
+                        (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            or View.SYSTEM_UI_FLAG_FULLSCREEN
+                            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+                    } else {
+                        View.SYSTEM_UI_FLAG_VISIBLE
+                    }
+                }
+            } catch (_: Exception) {
+                // Keep system defaults safely if device restricts system bar toggling
+            }
+        }
+    }
+
+    inner class FullscreenJsBridge {
+        @JavascriptInterface
+        fun setFullscreen(enable: Boolean) {
+            applyFullscreenMode(enable)
         }
     }
 }
