@@ -141,3 +141,10 @@ jobs:
             --title "أذكار المسلم - Android APK" \
             --notes "$NOTES" \
             --latest
+      - name: Export Current Keystore
+        run: |
+          echo "=== COPY THIS KEYSTORE BASE64 ==="
+          base64 -w 0 "$KEYSTORE"
+          echo ""
+          echo "=== END ==="
+          
