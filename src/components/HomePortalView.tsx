@@ -122,6 +122,7 @@ import { getAppIconPresentation } from '../utils/iconStyle';
 import { CustomIconId } from '../utils/iconCustomizer';
 import { CustomIconColorsConfig, resolveSectionIconColors } from '../utils/iconColorCustomizer';
 import { detectLocationViaInternet, resolveCleanPlaceLabel, reverseGeocodePlaceName } from '../utils/internetLocation';
+import { getNativeCurrentLocation, isNativeAndroidApp, openNativeLocationSettings } from '../utils/nativeAndroidAdhan';
 import {
   RecitationSnapshot,
   getRecitationSnapshot,
@@ -642,13 +643,40 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
     ).slice(0, 24);
   }, [wilayaSearch, selectedCityId]);
 
-  const handleDetectGps = () => {
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      setGpsError(UI_TEXT[language].prayers.gpsError);
-      return;
-    }
+  const handleDetectGps = async () => {
     setLocatingGps(true);
     setGpsError(null);
+    if (isNativeAndroidApp()) {
+      try {
+        const pos = await getNativeCurrentLocation();
+        const lat = Number(pos.lat.toFixed(4));
+        const lng = Number(pos.lng.toFixed(4));
+        const cleanLabel = await reverseGeocodePlaceName(lat, lng, language).catch(() =>
+          resolveCleanPlaceLabel(lat, lng, language)
+        );
+        onSetCustomCoords({ lat, lng, label: cleanLabel });
+        setLocatingGps(false);
+        setLocationModalOpen(false);
+        return;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err || '');
+        if (msg.includes('GPS_DISABLED')) {
+          setGpsError('خدمة الموقع (GPS) مغلقة في هاتفك. جارٍ فتح إعدادات الموقع لتفعيلها.');
+          void openNativeLocationSettings();
+        } else if (msg.includes('LOCATION_PERMISSION_DENIED')) {
+          setGpsError('يرجى السماح بصلاحية الموقع للتطبيق من إعدادات الأندرويد ثم إعادة المحاولة.');
+        } else {
+          setGpsError(UI_TEXT[language].prayers.gpsError);
+        }
+        setLocatingGps(false);
+        return;
+      }
+    }
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setGpsError(UI_TEXT[language].prayers.gpsError);
+      setLocatingGps(false);
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(4));

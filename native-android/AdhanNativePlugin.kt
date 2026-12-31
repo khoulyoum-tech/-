@@ -1,12 +1,20 @@
 package com.maalem.adhkar
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.result.ActivityResult
@@ -31,6 +39,21 @@ import com.google.android.gms.common.api.ApiException
         Permission(
             alias = "notifications",
             strings = [Manifest.permission.POST_NOTIFICATIONS]
+        ),
+        Permission(
+            alias = "location",
+            strings = [
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ]
+        ),
+        Permission(
+            alias = "microphone",
+            strings = [Manifest.permission.RECORD_AUDIO]
+        ),
+        Permission(
+            alias = "camera",
+            strings = [Manifest.permission.CAMERA]
         )
     ]
 )
@@ -52,12 +75,26 @@ class AdhanNativePlugin : Plugin() {
             true
         }
         val prefs = ctx.getSharedPreferences(AdhanAlarmScheduler.PREFS_NAME, Context.MODE_PRIVATE)
+        val fineGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val micGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val camGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val gpsEnabled = try {
+            lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        } catch (_: Exception) {
+            false
+        }
         return JSObject().apply {
             put("isNative", true)
             put("packageName", ctx.packageName)
             put("notificationsEnabled", notifEnabled)
             put("exactAlarmAllowed", exactAllowed)
             put("batteryUnrestricted", batteryUnrestricted)
+            put("locationGranted", fineGranted || coarseGranted)
+            put("microphoneGranted", micGranted)
+            put("cameraGranted", camGranted)
+            put("gpsEnabled", gpsEnabled)
             put("scheduledCount", AdhanAlarmScheduler.getScheduledCount(ctx))
             put("defaultMuezzinName", prefs.getString(AdhanAlarmScheduler.KEY_MUEZZIN_NAME, "") ?: "")
         }
@@ -286,6 +323,175 @@ class AdhanNativePlugin : Plugin() {
             call.reject("GOOGLE_API_ERROR_${e.statusCode}")
         } catch (e: Exception) {
             call.reject(e.message ?: "GOOGLE_SIGNIN_FAILED")
+        }
+    }
+
+    @PluginMethod
+    fun requestAllPermissions(call: PluginCall) {
+        val needed = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            getPermissionState("notifications") != PermissionState.GRANTED
+        ) {
+            needed.add("notifications")
+        }
+        if (getPermissionState("location") != PermissionState.GRANTED) {
+            needed.add("location")
+        }
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            needed.add("microphone")
+        }
+        if (getPermissionState("camera") != PermissionState.GRANTED) {
+            needed.add("camera")
+        }
+        if (needed.isEmpty()) {
+            call.resolve(buildStatusObject())
+            return
+        }
+        requestPermissionForAliases(needed.toTypedArray(), call, "allPermsCallback")
+    }
+
+    @PermissionCallback
+    private fun allPermsCallback(call: PluginCall) {
+        call.resolve(buildStatusObject())
+    }
+
+    @PluginMethod
+    fun getCurrentLocation(call: PluginCall) {
+        val ctx = context
+        val fineGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) {
+            requestPermissionForAlias("location", call, "locationPermCallback")
+            return
+        }
+        fetchLocationInternal(call)
+    }
+
+    @PermissionCallback
+    private fun locationPermCallback(call: PluginCall) {
+        val ctx = context
+        val fineGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) {
+            call.reject("LOCATION_PERMISSION_DENIED")
+            return
+        }
+        fetchLocationInternal(call)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun fetchLocationInternal(call: PluginCall) {
+        val ctx = context
+        val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val gpsOn = try { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) } catch (_: Exception) { false }
+        val netOn = try { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) } catch (_: Exception) { false }
+
+        if (!gpsOn && !netOn) {
+            call.reject("GPS_DISABLED")
+            return
+        }
+
+        // Fast check: recent lastKnownLocation (< 10 minutes old)
+        val now = System.currentTimeMillis()
+        var bestLast: Location? = null
+        for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)) {
+            try {
+                val loc = lm.getLastKnownLocation(provider)
+                if (loc != null && (now - loc.time) < 10 * 60 * 1000L) {
+                    if (bestLast == null || loc.accuracy < bestLast.accuracy) {
+                        bestLast = loc
+                    }
+                }
+            } catch (_: Exception) {
+                // Ignore provider errors
+            }
+        }
+        if (bestLast != null) {
+            call.resolve(JSObject().apply {
+                put("lat", bestLast.latitude)
+                put("lng", bestLast.longitude)
+                put("accuracy", bestLast.accuracy.toDouble())
+                put("altitude", if (bestLast.hasAltitude()) bestLast.altitude else JSObject.NULL)
+            })
+            return
+        }
+
+        val targetProvider = if (gpsOn) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+        var finished = false
+        val handler = Handler(Looper.getMainLooper())
+
+        fun resolveOnce(loc: Location?) {
+            if (finished) return
+            finished = true
+            if (loc != null) {
+                call.resolve(JSObject().apply {
+                    put("lat", loc.latitude)
+                    put("lng", loc.longitude)
+                    put("accuracy", loc.accuracy.toDouble())
+                    put("altitude", if (loc.hasAltitude()) loc.altitude else JSObject.NULL)
+                })
+            } else {
+                call.reject("LOCATION_UNAVAILABLE")
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                lm.getCurrentLocation(targetProvider, null, ctx.mainExecutor) { loc ->
+                    resolveOnce(loc)
+                }
+                handler.postDelayed({
+                    if (!finished && netOn && targetProvider != LocationManager.NETWORK_PROVIDER) {
+                        try {
+                            lm.getCurrentLocation(LocationManager.NETWORK_PROVIDER, null, ctx.mainExecutor) { loc ->
+                                resolveOnce(loc)
+                            }
+                        } catch (_: Exception) {
+                            resolveOnce(null)
+                        }
+                    } else if (!finished) {
+                        resolveOnce(null)
+                    }
+                }, 6000L)
+                return
+            } catch (_: Exception) {
+                // Fall back to legacy requestSingleUpdate below
+            }
+        }
+
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                try { lm.removeUpdates(this) } catch (_: Exception) {}
+                resolveOnce(location)
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+        }
+
+        try {
+            @Suppress("DEPRECATION")
+            lm.requestSingleUpdate(targetProvider, listener, Looper.getMainLooper())
+            handler.postDelayed({
+                try { lm.removeUpdates(listener) } catch (_: Exception) {}
+                resolveOnce(null)
+            }, 9000L)
+        } catch (e: Exception) {
+            call.reject(e.message ?: "LOCATION_UNAVAILABLE")
+        }
+    }
+
+    @PluginMethod
+    fun openLocationSettings(call: PluginCall) {
+        try {
+            val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            call.resolve(JSObject().apply { put("ok", true) })
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Cannot open location settings")
         }
     }
 }

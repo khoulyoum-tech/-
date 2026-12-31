@@ -40,6 +40,7 @@ import {
   openNativeBatterySettings,
   openNativeExactAlarmSettings,
   openNativeNotificationSettings,
+  requestAllNativePermissions,
   requestNativeAdhanPermissions,
   scheduleNativeAdhanAlarms,
   testNativeAdhanNow,
@@ -215,9 +216,9 @@ export const AdhanPhoneSetupModal: React.FC<AdhanPhoneSetupModalProps> = ({
     setBgAppEnabled(true);
     window.dispatchEvent(new CustomEvent('maalem-bg-adhan-changed', { detail: { enabled: true } }));
 
-    // Real native Android path (Capacitor APK): request OS notification permission & schedule 7-day AlarmManager alarms
+    // Real native Android path (Capacitor APK): request OS permissions (notifications, location, mic, camera) & schedule 7-day AlarmManager alarms
     if (isNativeAndroidApp()) {
-      const st = await requestNativeAdhanPermissions();
+      const st = (await requestAllNativePermissions()) ?? (await requestNativeAdhanPermissions());
       if (st) {
         setNativeStatus(st);
         setNotifPerm(st.notificationsEnabled ? 'granted' : 'denied');

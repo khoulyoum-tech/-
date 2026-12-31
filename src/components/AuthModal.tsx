@@ -1004,6 +1004,48 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <span>{language === 'fr' ? 'Changer vers le compte Développeur' : 'تسجيل الخروج والتبديل لحساب المطوّر'}</span>
               </button>
             )}
+            {errorMessage && (
+              <div
+                className="rounded-xl p-3 text-xs leading-relaxed text-start space-y-2"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  border: '1px solid var(--accent-gold)',
+                  color: 'var(--accent-gold)',
+                }}
+              >
+                <p>{errorMessage}</p>
+                {(errorMessage.includes('SHA-1') ||
+                  errorMessage.includes('unauthorized-domain') ||
+                  errorMessage.includes('Releases')) && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <a
+                      href="https://github.com/khoulyoum-tech/-/releases"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white"
+                      style={{ backgroundColor: 'var(--accent-primary)' }}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>فتح صفحة الإصدار وبصمة SHA-1</span>
+                    </a>
+                    <a
+                      href="https://ais-pre-tgrkjd33giumrer44rsm67-313133823876.europe-west2.run.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border"
+                      style={{
+                        borderColor: 'var(--accent-gold)',
+                        color: 'var(--text-primary)',
+                        backgroundColor: 'var(--bg-surface-alt)',
+                      }}
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>فتح نسخة الويب في Chrome</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         ) : !user ? (
           <div

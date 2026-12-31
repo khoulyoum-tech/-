@@ -1133,7 +1133,7 @@ export const AppLauncherModal: React.FC<AppLauncherModalProps> = ({
   if (!isOpen) return null;
 
   const isRtl = language === 'ar';
-  const { group1, group2, group3 } = getLauncherGroups(hasDeveloperPortalAccess(accessRole));
+  const { group1, group2, group3 } = getLauncherGroups(true);
   const hiddenSet = new Set(sectionLayout.hiddenIds);
   const devDisabledSet = new Set(disabledSectionIds);
 

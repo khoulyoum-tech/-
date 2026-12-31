@@ -41,18 +41,36 @@ fs.mkdirSync(valuesDir, { recursive: true });
 fs.copyFileSync(path.join(NATIVE_DIR, 'strings.xml'), path.join(valuesDir, 'strings.xml'));
 console.log('Updated res/values/strings.xml');
 
-// 3. Copy app icon into mipmap folders as fallback if ImageMagick isn't present
+// 3. Copy Zad Al-Muslim app icon into mipmap folders + fix adaptive icon XML so it is never cropped
 const iconSrc = path.join(ROOT, 'public', 'pwa-512x512.png');
+const iconMaskableSrc = path.join(ROOT, 'public', 'pwa-maskable-512x512.png');
+const fgSrc = fs.existsSync(iconMaskableSrc) ? iconMaskableSrc : iconSrc;
 if (fs.existsSync(iconSrc)) {
   for (const density of ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi']) {
     const dir = path.join(SRC_MAIN, 'res', density);
     if (fs.existsSync(dir)) {
       fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher.png'));
       fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher_round.png'));
-      fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher_foreground.png'));
+      fs.copyFileSync(fgSrc, path.join(dir, 'ic_launcher_foreground.png'));
     }
   }
-  console.log('Copied launcher icons from public/pwa-512x512.png');
+  const anyDpiDir = path.join(SRC_MAIN, 'res', 'mipmap-anydpi-v26');
+  fs.mkdirSync(anyDpiDir, { recursive: true });
+  const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+`;
+  fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher.xml'), adaptiveIconXml);
+  fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher_round.xml'), adaptiveIconXml);
+
+  const colorsPath = path.join(valuesDir, 'ic_launcher_background.xml');
+  fs.writeFileSync(
+    colorsPath,
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A4E55</color>\n</resources>\n`
+  );
+  console.log('Applied Zad Al-Muslim launcher icons & adaptive icon XML');
 }
 
 // 4. Patch root android/build.gradle to include Kotlin Gradle plugin classpath
@@ -154,6 +172,13 @@ let manifest = fs.readFileSync(manifestPath, 'utf8');
 
 const permissions = [
   'android.permission.INTERNET',
+  'android.permission.ACCESS_FINE_LOCATION',
+  'android.permission.ACCESS_COARSE_LOCATION',
+  'android.permission.RECORD_AUDIO',
+  'android.permission.MODIFY_AUDIO_SETTINGS',
+  'android.permission.CAMERA',
+  'android.permission.READ_MEDIA_IMAGES',
+  'android.permission.READ_MEDIA_AUDIO',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.SCHEDULE_EXACT_ALARM',
   'android.permission.USE_EXACT_ALARM',
@@ -166,10 +191,17 @@ const permissions = [
   'android.permission.USE_FULL_SCREEN_INTENT',
 ];
 
-const missingPerms = permissions
+const missingPermsList = permissions
   .filter((perm) => !manifest.includes(`"${perm}"`))
-  .map((perm) => `    <uses-permission android:name="${perm}" />`)
-  .join('\n');
+  .map((perm) => `    <uses-permission android:name="${perm}" />`);
+
+if (!manifest.includes('"android.permission.READ_EXTERNAL_STORAGE"')) {
+  missingPermsList.push(
+    '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />'
+  );
+}
+
+const missingPerms = missingPermsList.join('\n');
 
 if (missingPerms) {
   if (manifest.includes('<application')) {

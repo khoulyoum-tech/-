@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { Compass, Gauge, Loader2, LocateFixed, MapPin, Mountain, RefreshCw, Thermometer } from 'lucide-react';
 import { Language } from '../types';
 import { formatDigits } from '../data/adhkar';
+import { getNativeCurrentLocation, isNativeAndroidApp } from '../utils/nativeAndroidAdhan';
 
 interface AltimeterViewProps {
   language: Language;
@@ -156,9 +157,27 @@ export const AltimeterView: React.FC<AltimeterViewProps> = ({
     mapRef.current?.invalidateSize({ pan: false });
   }, [coords]);
 
-  const handleUseGps = () => {
-    if (!('geolocation' in navigator)) return;
+  const handleUseGps = async () => {
     setLoading(true);
+    if (isNativeAndroidApp()) {
+      try {
+        const pos = await getNativeCurrentLocation();
+        const next: [number, number] = [pos.lat, pos.lng];
+        setCoords(next);
+        setLabel(language === 'ar' ? 'موقعي الحالي عبر GPS' : 'My GPS Location');
+        setGpsHardwareAltM(pos.altitude !== null ? Math.round(pos.altitude) : null);
+        setGpsAccuracyM(Math.round(pos.accuracy || 0));
+        void fetchElevation(next[0], next[1]);
+        return;
+      } catch {
+        setLoading(false);
+        return;
+      }
+    }
+    if (!('geolocation' in navigator)) {
+      setLoading(false);
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const next: [number, number] = [pos.coords.latitude, pos.coords.longitude];

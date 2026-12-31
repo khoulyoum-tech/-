@@ -6,6 +6,10 @@ export interface NativeAdhanStatus {
   notificationsEnabled: boolean;
   exactAlarmAllowed: boolean;
   batteryUnrestricted: boolean;
+  locationGranted?: boolean;
+  microphoneGranted?: boolean;
+  cameraGranted?: boolean;
+  gpsEnabled?: boolean;
   scheduledCount: number;
   defaultMuezzinName?: string;
 }
@@ -37,6 +41,14 @@ interface AdhanNativePluginInterface {
   openNotificationSettings: () => Promise<{ ok?: boolean }>;
   openBatterySettings: () => Promise<{ ok?: boolean }>;
   openExactAlarmSettings: () => Promise<{ ok?: boolean }>;
+  openLocationSettings?: () => Promise<{ ok?: boolean }>;
+  requestAllPermissions?: () => Promise<Partial<NativeAdhanStatus>>;
+  getCurrentLocation?: () => Promise<{
+    lat?: number;
+    lng?: number;
+    accuracy?: number;
+    altitude?: number | null;
+  }>;
   signInWithGoogleNative: (payload: { webClientId: string }) => Promise<{
     idToken?: string;
     email?: string;
@@ -83,6 +95,10 @@ export async function getNativeAdhanStatus(): Promise<NativeAdhanStatus | null> 
       notificationsEnabled: Boolean(res.notificationsEnabled),
       exactAlarmAllowed: Boolean(res.exactAlarmAllowed),
       batteryUnrestricted: Boolean(res.batteryUnrestricted),
+      locationGranted: Boolean(res.locationGranted),
+      microphoneGranted: Boolean(res.microphoneGranted),
+      cameraGranted: Boolean(res.cameraGranted),
+      gpsEnabled: Boolean(res.gpsEnabled),
       scheduledCount: Number(res.scheduledCount || 0),
       defaultMuezzinName: res.defaultMuezzinName,
     };
@@ -230,4 +246,48 @@ export async function signInWithGoogleNativeBridge(webClientId: string): Promise
     displayName: res.displayName || '',
     photoUrl: res.photoUrl || '',
   };
+}
+
+export async function requestAllNativePermissions(): Promise<NativeAdhanStatus | null> {
+  const plugin = getPlugin();
+  if (!plugin || typeof plugin.requestAllPermissions !== 'function') return null;
+  try {
+    await plugin.requestAllPermissions();
+    return await getNativeAdhanStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function getNativeCurrentLocation(): Promise<{
+  lat: number;
+  lng: number;
+  accuracy: number;
+  altitude: number | null;
+}> {
+  const plugin = getPlugin();
+  if (!plugin || typeof plugin.getCurrentLocation !== 'function') {
+    throw new Error('NATIVE_LOCATION_UNAVAILABLE');
+  }
+  const res = await plugin.getCurrentLocation();
+  if (typeof res?.lat !== 'number' || typeof res?.lng !== 'number') {
+    throw new Error('LOCATION_UNAVAILABLE');
+  }
+  return {
+    lat: res.lat,
+    lng: res.lng,
+    accuracy: Number(res.accuracy || 0),
+    altitude: typeof res.altitude === 'number' ? res.altitude : null,
+  };
+}
+
+export async function openNativeLocationSettings(): Promise<boolean> {
+  const plugin = getPlugin();
+  if (!plugin || typeof plugin.openLocationSettings !== 'function') return false;
+  try {
+    await plugin.openLocationSettings();
+    return true;
+  } catch {
+    return false;
+  }
 }
