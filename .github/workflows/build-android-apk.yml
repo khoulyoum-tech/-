@@ -1,0 +1,73 @@
+name: Build Official Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-android:
+    name: Build Adhkar Al-Muslim APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Install Capacitor Android tooling (build-time)
+        run: npm install --no-save --legacy-peer-deps @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0
+
+      - name: Build production web bundle
+        run: npm run build
+
+      - name: Initialize native Android project
+        run: |
+          rm -rf android
+          npx cap add android
+
+      - name: Download bundled offline Makkah Adhan MP3
+        run: |
+          mkdir -p android/app/src/main/res/raw
+          curl -fSL "https://archive.org/download/Islamic_Tape-34_uP_bY_mUSLEm/010_uP_bY_mUSLEm.Ettounssi.mp3" -o android/app/src/main/res/raw/adhan_default.mp3
+          ls -lh android/app/src/main/res/raw/adhan_default.mp3
+
+      - name: Apply Kotlin native Adhan module & permissions
+        run: node native-android/patch-android-project.mjs
+
+      - name: Sync Capacitor assets
+        run: npx cap sync android
+
+      - name: Compile official Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Rename APK output
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk adhkar-almuslim-android.apk
+
+      - name: Upload downloadable APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adhkar-almuslim-android-apk
+          path: adhkar-almuslim-android.apk
+          retention-days: 30

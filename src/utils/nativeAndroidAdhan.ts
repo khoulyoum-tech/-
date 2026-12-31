@@ -1,0 +1,205 @@
+import { PrayerNameKey } from '../types';
+
+export interface NativeAdhanStatus {
+  isNative: boolean;
+  packageName: string;
+  notificationsEnabled: boolean;
+  exactAlarmAllowed: boolean;
+  batteryUnrestricted: boolean;
+  scheduledCount: number;
+  defaultMuezzinName?: string;
+}
+
+export interface NativeAdhanSchedulePayload {
+  timings: Record<PrayerNameKey, string>;
+  enabledPrayers?: Partial<Record<Exclude<PrayerNameKey, 'Sunrise'>, boolean>>;
+  cityLabel?: string;
+  muezzinName?: string;
+  audioUrl?: string;
+  isEnabled?: boolean;
+}
+
+interface AdhanNativePluginInterface {
+  getStatus: () => Promise<Partial<NativeAdhanStatus>>;
+  requestPermissions: () => Promise<Partial<NativeAdhanStatus>>;
+  scheduleAlarms: (payload: {
+    timingsJson: string;
+    enabledPrayersJson: string;
+    cityLabel: string;
+    muezzinName: string;
+    audioUrl: string;
+    isEnabled: boolean;
+  }) => Promise<{ scheduledCount?: number; ok?: boolean }>;
+  cancelAllAlarms: () => Promise<{ ok?: boolean }>;
+  stopAdhan: () => Promise<{ ok?: boolean }>;
+  testAdhanNow: (payload: { muezzinName: string; audioUrl: string; cityLabel: string }) => Promise<{ ok?: boolean }>;
+  openAppSettings: () => Promise<{ ok?: boolean }>;
+  openNotificationSettings: () => Promise<{ ok?: boolean }>;
+  openBatterySettings: () => Promise<{ ok?: boolean }>;
+  openExactAlarmSettings: () => Promise<{ ok?: boolean }>;
+}
+
+declare global {
+  interface Window {
+    Capacitor?: {
+      isNativePlatform?: () => boolean;
+      getPlatform?: () => string;
+      Plugins?: {
+        AdhanNative?: AdhanNativePluginInterface;
+      };
+    };
+  }
+}
+
+function getPlugin(): AdhanNativePluginInterface | null {
+  if (typeof window === 'undefined') return null;
+  return window.Capacitor?.Plugins?.AdhanNative ?? null;
+}
+
+export function isNativeAndroidApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = window.Capacitor;
+  if (!cap) return false;
+  if (typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) {
+    return typeof cap.getPlatform === 'function' ? cap.getPlatform() === 'android' : Boolean(getPlugin());
+  }
+  return Boolean(getPlugin());
+}
+
+export async function getNativeAdhanStatus(): Promise<NativeAdhanStatus | null> {
+  const plugin = getPlugin();
+  if (!plugin) return null;
+  try {
+    const res = await plugin.getStatus();
+    return {
+      isNative: true,
+      packageName: res.packageName || 'com.maalem.adhkar',
+      notificationsEnabled: Boolean(res.notificationsEnabled),
+      exactAlarmAllowed: Boolean(res.exactAlarmAllowed),
+      batteryUnrestricted: Boolean(res.batteryUnrestricted),
+      scheduledCount: Number(res.scheduledCount || 0),
+      defaultMuezzinName: res.defaultMuezzinName,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function requestNativeAdhanPermissions(): Promise<NativeAdhanStatus | null> {
+  const plugin = getPlugin();
+  if (!plugin) return null;
+  try {
+    await plugin.requestPermissions();
+    return await getNativeAdhanStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function scheduleNativeAdhanAlarms(
+  payload: NativeAdhanSchedulePayload
+): Promise<{ ok: boolean; scheduledCount: number }> {
+  const plugin = getPlugin();
+  if (!plugin) return { ok: false, scheduledCount: 0 };
+  try {
+    const res = await plugin.scheduleAlarms({
+      timingsJson: JSON.stringify(payload.timings),
+      enabledPrayersJson: JSON.stringify(payload.enabledPrayers || {}),
+      cityLabel: payload.cityLabel || 'الجزائر',
+      muezzinName: payload.muezzinName || 'المؤذن الافتراضي',
+      audioUrl: payload.audioUrl || '',
+      isEnabled: payload.isEnabled !== false,
+    });
+    return {
+      ok: Boolean(res.ok ?? true),
+      scheduledCount: Number(res.scheduledCount || 0),
+    };
+  } catch {
+    return { ok: false, scheduledCount: 0 };
+  }
+}
+
+export async function cancelNativeAdhanAlarms(): Promise<boolean> {
+  const plugin = getPlugin();
+  if (!plugin) return false;
+  try {
+    const res = await plugin.cancelAllAlarms();
+    return Boolean(res.ok ?? true);
+  } catch {
+    return false;
+  }
+}
+
+export async function stopNativeAdhan(): Promise<boolean> {
+  const plugin = getPlugin();
+  if (!plugin) return false;
+  try {
+    const res = await plugin.stopAdhan();
+    return Boolean(res.ok ?? true);
+  } catch {
+    return false;
+  }
+}
+
+export async function testNativeAdhanNow(opts: {
+  muezzinName?: string;
+  audioUrl?: string;
+  cityLabel?: string;
+}): Promise<boolean> {
+  const plugin = getPlugin();
+  if (!plugin) return false;
+  try {
+    const res = await plugin.testAdhanNow({
+      muezzinName: opts.muezzinName || 'المؤذن الافتراضي',
+      audioUrl: opts.audioUrl || '',
+      cityLabel: opts.cityLabel || 'الجزائر',
+    });
+    return Boolean(res.ok ?? true);
+  } catch {
+    return false;
+  }
+}
+
+export async function openNativeAppSettings(): Promise<boolean> {
+  const plugin = getPlugin();
+  if (!plugin) return false;
+  try {
+    await plugin.openAppSettings();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openNativeNotificationSettings(): Promise<boolean> {
+  const plugin = getPlugin();
+  if (!plugin) return false;
+  try {
+    await plugin.openNotificationSettings();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openNativeBatterySettings(): Promise<boolean> {
+  const plugin = getPlugin();
+  if (!plugin) return false;
+  try {
+    await plugin.openBatterySettings();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openNativeExactAlarmSettings(): Promise<boolean> {
+  const plugin = getPlugin();
+  if (!plugin) return false;
+  try {
+    await plugin.openExactAlarmSettings();
+    return true;
+  } catch {
+    return false;
+  }
+}

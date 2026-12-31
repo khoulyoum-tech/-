@@ -1,0 +1,2220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isDeveloper() {
+      return isVerifiedUser() && request.auth.token.email == 'khoulyoum@gmail.com';
+    }
+
+    function isModeratorOrEditor() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email));
+    }
+
+    function isDeveloperOrModerator() {
+      return isDeveloper() || isModeratorOrEditor();
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.role == 'super_admin';
+    }
+
+    function isSubDeveloper() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email))
+        && (
+          get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.role == 'tier1_developer'
+          || get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.role == 'tier2_developer'
+        );
+    }
+
+    function hasSubDevPerm(permKey) {
+      return isSubDeveloper()
+        && ('permissions' in get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data)
+        && (permKey in get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.permissions)
+        && get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.permissions[permKey] == true;
+    }
+
+    function isModeratorOnly() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email))
+        && (
+          get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.role == 'moderator'
+          || get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.role == 'super_admin'
+          || get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.role == 'tier1_developer'
+          || get(/databases/$(database)/documents/moderator_emails/$(request.auth.token.email)).data.role == 'tier2_developer'
+        );
+    }
+
+    function isActiveSubscriber() {
+      return !exists(/databases/$(database)/documents/subscribers/$(request.auth.uid))
+        || get(/databases/$(database)/documents/subscribers/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isRoomStaff(roomId) {
+      return isDeveloperOrModerator()
+        || (
+          isVerifiedUser()
+          && exists(/databases/$(database)/documents/live_seat_rooms/$(roomId))
+          && ('assistantUid' in get(/databases/$(database)/documents/live_seat_rooms/$(roomId)).data)
+          && get(/databases/$(database)/documents/live_seat_rooms/$(roomId)).data.assistantUid == request.auth.uid
+        );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidThreadId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailKey(emailKey) {
+      return emailKey is string
+        && emailKey.size() >= 3
+        && emailKey.size() <= 120
+        && emailKey.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'displayName',
+          'city',
+          'totalDhikr',
+          'todayDhikr',
+          'favoritePhrase',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'city',
+          'totalDhikr',
+          'todayDhikr',
+          'favoritePhrase',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 2
+        && data.displayName.size() <= 60
+        && data.city is string
+        && data.city.size() >= 2
+        && data.city.size() <= 50
+        && data.totalDhikr is int
+        && data.totalDhikr >= 0
+        && data.totalDhikr <= 100000000
+        && data.todayDhikr is int
+        && data.todayDhikr >= 0
+        && data.todayDhikr <= 1000000
+        && data.favoritePhrase is string
+        && data.favoritePhrase.size() >= 1
+        && data.favoritePhrase.size() <= 120
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateStats(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'quranPagesTotal',
+          'preferredRiwayah',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'quranPagesTotal',
+          'preferredRiwayah',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.quranPagesTotal is int
+        && data.quranPagesTotal >= 0
+        && data.quranPagesTotal <= 100000
+        && data.preferredRiwayah is string
+        && data.preferredRiwayah.size() <= 10
+        && (data.preferredRiwayah == 'hafs' || data.preferredRiwayah == 'warsh')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'status',
+          'totalDhikr',
+          'quranPages',
+          'joinedAt',
+          'lastSeenAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'status',
+          'totalDhikr',
+          'quranPages',
+          'coins',
+          'loginCount',
+          'lastLoginAt',
+          'lastActivityLabel',
+          'joinedAt',
+          'lastSeenAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && isValidEmailKey(data.email)
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.role is string
+        && data.role.size() <= 20
+        && (data.role == 'subscriber' || data.role == 'editor' || data.role == 'moderator' || data.role == 'super_admin' || data.role == 'tier2_developer' || data.role == 'tier1_developer' || data.role == 'developer')
+        && data.status is string
+        && data.status.size() <= 20
+        && (data.status == 'active' || data.status == 'muted' || data.status == 'suspended')
+        && data.totalDhikr is int
+        && data.totalDhikr >= 0
+        && data.totalDhikr <= 100000000
+        && data.quranPages is int
+        && data.quranPages >= 0
+        && data.quranPages <= 100000
+        && (!('coins' in data) || (data.coins is int && data.coins >= 0 && data.coins <= 10000000))
+        && (!('loginCount' in data) || (data.loginCount is int && data.loginCount >= 1 && data.loginCount <= 1000000))
+        && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
+        && (!('lastActivityLabel' in data) || (data.lastActivityLabel is string && data.lastActivityLabel.size() <= 120))
+        && data.joinedAt is timestamp
+        && data.lastSeenAt is timestamp;
+    }
+
+    function isValidLoginLog(data, logId) {
+      return data.keys().hasAll([
+          'id',
+          'uid',
+          'email',
+          'displayName',
+          'role',
+          'portalMode',
+          'activityLabel',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'uid',
+          'email',
+          'displayName',
+          'role',
+          'portalMode',
+          'activityLabel',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == logId
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidEmailKey(data.email)
+        && data.email == request.auth.token.email
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.role is string
+        && (data.role == 'subscriber' || data.role == 'editor' || data.role == 'moderator' || data.role == 'super_admin' || data.role == 'tier2_developer' || data.role == 'tier1_developer' || data.role == 'developer')
+        && data.portalMode is string
+        && (data.portalMode == 'subscriber' || data.portalMode == 'developer')
+        && data.activityLabel is string
+        && data.activityLabel.size() >= 1
+        && data.activityLabel.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFeatureFlags(data, configId) {
+      return configId == 'feature_flags'
+        && data.keys().hasAll([
+          'configKey',
+          'liveRoomsEnabled',
+          'competitionsEnabled',
+          'jobsEnabled',
+          'weatherRadarEnabled',
+          'radioTvEnabled',
+          'gamesEnabled',
+          'kidsEnabled',
+          'directChatEnabled',
+          'maintenanceBanner',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'configKey',
+          'liveRoomsEnabled',
+          'competitionsEnabled',
+          'jobsEnabled',
+          'weatherRadarEnabled',
+          'radioTvEnabled',
+          'gamesEnabled',
+          'kidsEnabled',
+          'directChatEnabled',
+          'maintenanceBanner',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.configKey == 'feature_flags'
+        && data.liveRoomsEnabled is bool
+        && data.competitionsEnabled is bool
+        && data.jobsEnabled is bool
+        && data.weatherRadarEnabled is bool
+        && data.radioTvEnabled is bool
+        && data.gamesEnabled is bool
+        && data.kidsEnabled is bool
+        && data.directChatEnabled is bool
+        && data.maintenanceBanner is string
+        && data.maintenanceBanner.size() <= 240
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppUpdatesConfig(data, configId) {
+      return configId == 'app_updates'
+        && data.keys().hasAll([
+          'configKey',
+          'version',
+          'headline',
+          'notes',
+          'forceRefresh',
+          'isActive',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'configKey',
+          'version',
+          'headline',
+          'notes',
+          'downloadUrl',
+          'packageFileName',
+          'packageSizeLabel',
+          'forceRefresh',
+          'isActive',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.configKey == 'app_updates'
+        && data.version is string
+        && data.version.size() >= 1
+        && data.version.size() <= 40
+        && data.headline is string
+        && data.headline.size() >= 1
+        && data.headline.size() <= 140
+        && data.notes is string
+        && data.notes.size() <= 600
+        && (!('downloadUrl' in data) || (data.downloadUrl is string && data.downloadUrl.size() <= 1000))
+        && (!('packageFileName' in data) || (data.packageFileName is string && data.packageFileName.size() <= 160))
+        && (!('packageSizeLabel' in data) || (data.packageSizeLabel is string && data.packageSizeLabel.size() <= 60))
+        && data.forceRefresh is bool
+        && data.isActive is bool
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDedicationConfig(data, configId) {
+      return configId == 'dedication_config'
+        && data.keys().hasAll([
+          'configKey',
+          'headline',
+          'body',
+          'subline',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'configKey',
+          'badgeText',
+          'headline',
+          'body',
+          'subline',
+          'fontScale',
+          'fontFamily',
+          'frameStyle',
+          'cardWidth',
+          'accentColor',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.configKey == 'dedication_config'
+        && (!('badgeText' in data) || (data.badgeText is string && data.badgeText.size() <= 80))
+        && data.headline is string
+        && data.headline.size() >= 1
+        && data.headline.size() <= 160
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 800
+        && data.subline is string
+        && data.subline.size() <= 300
+        && (!('fontScale' in data) || (data.fontScale is string && data.fontScale.size() <= 8 && (data.fontScale == 'sm' || data.fontScale == 'md' || data.fontScale == 'lg' || data.fontScale == 'xl')))
+        && (!('fontFamily' in data) || (data.fontFamily is string && data.fontFamily.size() <= 32))
+        && (!('frameStyle' in data) || (data.frameStyle is string && data.frameStyle.size() <= 32 && data.frameStyle in ['gold_royal', 'emerald_andalusi', 'sapphire_glass', 'classic_minimal', 'ottoman_marble', 'moroccan_zellij', 'kaaba_kiswah', 'crescent_starlight', 'parchment_calligraphy', 'alhambra_palace']))
+        && (!('cardWidth' in data) || (data.cardWidth is string && data.cardWidth.size() <= 16 && (data.cardWidth == 'compact' || data.cardWidth == 'standard' || data.cardWidth == 'wide' || data.cardWidth == 'full')))
+        && (!('accentColor' in data) || (data.accentColor is string && data.accentColor.size() <= 24))
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSectionTogglesConfig(data, configId) {
+      return configId == 'section_toggles'
+        && data.keys().hasAll([
+          'configKey',
+          'disabledIds',
+          'hiddenTabIds',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'configKey',
+          'disabledIds',
+          'hiddenTabIds',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.configKey == 'section_toggles'
+        && data.disabledIds is list
+        && data.disabledIds.size() <= 80
+        && data.hiddenTabIds is list
+        && data.hiddenTabIds.size() <= 30
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeveloperPermissions(perms) {
+      return perms is map
+        && perms.keys().hasAll([
+          'canManageTicker',
+          'canManageThemes',
+          'canManageContent',
+          'canManageChannels',
+          'canManageEducation',
+          'canManageMembers',
+          'canManageStaff',
+          'canManageOtaUpdates',
+          'canBroadcastNotice',
+          'canManageSubDevelopers'
+        ])
+        && perms.keys().hasOnly([
+          'canManageTicker',
+          'canManageThemes',
+          'canManageContent',
+          'canManageChannels',
+          'canManageEducation',
+          'canManageMembers',
+          'canManageStaff',
+          'canManageOtaUpdates',
+          'canBroadcastNotice',
+          'canManageSubDevelopers'
+        ])
+        && perms.canManageTicker is bool
+        && perms.canManageThemes is bool
+        && perms.canManageContent is bool
+        && perms.canManageChannels is bool
+        && perms.canManageEducation is bool
+        && perms.canManageMembers is bool
+        && perms.canManageStaff is bool
+        && perms.canManageOtaUpdates is bool
+        && perms.canBroadcastNotice is bool
+        && perms.canManageSubDevelopers is bool
+        && perms.canManageSubDevelopers == false;
+    }
+
+    function isValidModeratorEmail(data, emailId) {
+      return data.keys().hasAll([
+          'email',
+          'role',
+          'note',
+          'addedByUid',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'email',
+          'role',
+          'note',
+          'permissions',
+          'addedByUid',
+          'createdAt'
+        ])
+        && isValidEmailKey(data.email)
+        && data.email == emailId
+        && data.role is string
+        && data.role.size() <= 20
+        && (data.role == 'moderator' || data.role == 'editor' || data.role == 'super_admin' || data.role == 'tier1_developer' || data.role == 'tier2_developer')
+        && data.note is string
+        && data.note.size() <= 160
+        && (!('permissions' in data) || isValidDeveloperPermissions(data.permissions))
+        && isValidId(data.addedByUid)
+        && data.addedByUid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBroadcast(data, broadcastId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'message',
+          'kind',
+          'streamUrl',
+          'isActive',
+          'authorUid',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'message',
+          'kind',
+          'streamUrl',
+          'isActive',
+          'authorUid',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == broadcastId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 600
+        && data.kind is string
+        && data.kind.size() <= 24
+        && (data.kind == 'announcement' || data.kind == 'reminder' || data.kind == 'live_meeting' || data.kind == 'friday_hour')
+        && data.streamUrl is string
+        && data.streamUrl.size() <= 500
+        && data.isActive is bool
+        && isValidId(data.authorUid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformConfig(data, configId) {
+      return data.keys().hasAll([
+          'configKey',
+          'meetingTitle',
+          'meetingDesc',
+          'isLive',
+          'streamUrl',
+          'meetingSchedule',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'configKey',
+          'meetingTitle',
+          'meetingDesc',
+          'isLive',
+          'streamUrl',
+          'meetingSchedule',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && isValidId(data.configKey)
+        && data.configKey == configId
+        && data.meetingTitle is string
+        && data.meetingTitle.size() >= 1
+        && data.meetingTitle.size() <= 120
+        && data.meetingDesc is string
+        && data.meetingDesc.size() <= 600
+        && data.isLive is bool
+        && data.streamUrl is string
+        && data.streamUrl.size() <= 500
+        && data.meetingSchedule is string
+        && data.meetingSchedule.size() <= 160
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityMessage(data, msgId) {
+      return data.keys().hasAll([
+          'id',
+          'authorUid',
+          'authorName',
+          'authorRole',
+          'text',
+          'isPinned',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'authorUid',
+          'authorName',
+          'authorRole',
+          'text',
+          'isPinned',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == msgId
+        && isValidId(data.authorUid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.authorRole is string
+        && data.authorRole.size() <= 20
+        && (data.authorRole == 'subscriber' || data.authorRole == 'editor' || data.authorRole == 'moderator' || data.authorRole == 'super_admin' || data.authorRole == 'tier2_developer' || data.authorRole == 'tier1_developer' || data.authorRole == 'developer')
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 800
+        && data.isPinned is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCompetitionScore(data, scoreId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'displayName',
+          'seasonKey',
+          'periodType',
+          'score',
+          'maxScore',
+          'correctCount',
+          'timeSeconds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'displayName',
+          'seasonKey',
+          'periodType',
+          'score',
+          'maxScore',
+          'correctCount',
+          'timeSeconds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == scoreId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && data.seasonKey is string
+        && data.seasonKey.size() >= 4
+        && data.seasonKey.size() <= 32
+        && data.seasonKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.periodType is string
+        && data.periodType.size() <= 16
+        && (data.periodType == 'daily' || data.periodType == 'weekly' || data.periodType == 'monthly')
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 10000
+        && data.maxScore is int
+        && data.maxScore >= 1
+        && data.maxScore <= 10000
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 200
+        && data.timeSeconds is int
+        && data.timeSeconds >= 0
+        && data.timeSeconds <= 86400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isNotBannedInRoom(roomId) {
+      return !exists(/databases/$(database)/documents/live_seat_rooms/$(roomId))
+        || !(request.auth.uid in get(/databases/$(database)/documents/live_seat_rooms/$(roomId)).data.bannedUids);
+    }
+
+    function isValidLiveSeatRoom(data, roomId) {
+      return data.keys().hasAll([
+          'roomId',
+          'title',
+          'announcement',
+          'hostUid',
+          'hostName',
+          'seatCount',
+          'isLive',
+          'chatEnabled',
+          'requestsEnabled',
+          'themeStyle',
+          'bannedUids',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomId',
+          'title',
+          'announcement',
+          'hostUid',
+          'hostName',
+          'seatCount',
+          'isLive',
+          'chatEnabled',
+          'requestsEnabled',
+          'themeStyle',
+          'roomType',
+          'assistantUid',
+          'assistantName',
+          'youtubeVideoId',
+          'callHallEnabled',
+          'callHallMuteAll',
+          'bannedUids',
+          'updatedAt'
+        ])
+        && isValidId(data.roomId)
+        && data.roomId == roomId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.announcement is string
+        && data.announcement.size() <= 500
+        && isValidId(data.hostUid)
+        && data.hostName is string
+        && data.hostName.size() >= 1
+        && data.hostName.size() <= 80
+        && data.seatCount is int
+        && (data.seatCount == 4 || data.seatCount == 6 || data.seatCount == 8 || data.seatCount == 12)
+        && data.isLive is bool
+        && data.chatEnabled is bool
+        && data.requestsEnabled is bool
+        && data.themeStyle is string
+        && data.themeStyle.size() <= 32
+        && (data.themeStyle == 'royal_azure' || data.themeStyle == 'gold_majlis' || data.themeStyle == 'emerald_dome' || data.themeStyle == 'night_stars')
+        && (!('roomType' in data) || (data.roomType is string && (data.roomType == 'general' || data.roomType == 'quran_hifz' || data.roomType == 'vip_elite' || data.roomType == 'developers')))
+        && (!('assistantUid' in data) || (data.assistantUid is string && data.assistantUid.size() <= 128))
+        && (!('assistantName' in data) || (data.assistantName is string && data.assistantName.size() <= 80))
+        && (!('youtubeVideoId' in data) || (data.youtubeVideoId is string && data.youtubeVideoId.size() <= 32))
+        && (!('callHallEnabled' in data) || data.callHallEnabled is bool)
+        && (!('callHallMuteAll' in data) || data.callHallMuteAll is bool)
+        && data.bannedUids is list
+        && data.bannedUids.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCallHallMember(data, roomId, memberUid) {
+      return data.keys().hasAll([
+          'uid',
+          'roomId',
+          'displayName',
+          'role',
+          'isMuted',
+          'isSpeaking',
+          'handRaised',
+          'joinedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'roomId',
+          'displayName',
+          'role',
+          'isMuted',
+          'isSpeaking',
+          'handRaised',
+          'joinedAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == memberUid
+        && isValidId(data.roomId)
+        && data.roomId == roomId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.role is string
+        && data.role.size() <= 20
+        && (data.role == 'subscriber' || data.role == 'editor' || data.role == 'moderator' || data.role == 'super_admin' || data.role == 'tier2_developer' || data.role == 'tier1_developer' || data.role == 'developer')
+        && data.isMuted is bool
+        && data.isSpeaking is bool
+        && data.handRaised is bool
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveSeatSlot(data, roomId, seatId) {
+      return data.keys().hasAll([
+          'seatId',
+          'roomId',
+          'seatIndex',
+          'occupantUid',
+          'occupantName',
+          'occupantRole',
+          'isLocked',
+          'isMuted',
+          'isSpeaking',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'seatId',
+          'roomId',
+          'seatIndex',
+          'occupantUid',
+          'occupantName',
+          'occupantRole',
+          'isLocked',
+          'isMuted',
+          'isSpeaking',
+          'updatedAt'
+        ])
+        && isValidId(data.seatId)
+        && data.seatId == seatId
+        && isValidId(data.roomId)
+        && data.roomId == roomId
+        && data.seatIndex is int
+        && data.seatIndex >= 0
+        && data.seatIndex <= 11
+        && data.occupantUid is string
+        && data.occupantUid.size() <= 128
+        && data.occupantName is string
+        && data.occupantName.size() <= 80
+        && data.occupantRole is string
+        && data.occupantRole.size() <= 20
+        && (data.occupantRole == 'none' || data.occupantRole == 'subscriber' || data.occupantRole == 'editor' || data.occupantRole == 'moderator' || data.occupantRole == 'super_admin' || data.occupantRole == 'tier2_developer' || data.occupantRole == 'tier1_developer' || data.occupantRole == 'developer')
+        && data.isLocked is bool
+        && data.isMuted is bool
+        && data.isSpeaking is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveSeatRequest(data, roomId, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'roomId',
+          'displayName',
+          'note',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'roomId',
+          'displayName',
+          'note',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && isValidId(data.roomId)
+        && data.roomId == roomId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.note is string
+        && data.note.size() <= 160
+        && data.status is string
+        && data.status.size() <= 16
+        && (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomGift(data, roomId, giftId) {
+      return data.keys().hasAll([
+          'id',
+          'roomId',
+          'senderUid',
+          'senderName',
+          'recipientName',
+          'giftKey',
+          'giftLabel',
+          'coinCost',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'roomId',
+          'senderUid',
+          'senderName',
+          'recipientName',
+          'giftKey',
+          'giftLabel',
+          'coinCost',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == giftId
+        && isValidId(data.roomId)
+        && data.roomId == roomId
+        && isValidId(data.senderUid)
+        && data.senderUid == request.auth.uid
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 80
+        && data.recipientName is string
+        && data.recipientName.size() >= 1
+        && data.recipientName.size() <= 80
+        && data.giftKey is string
+        && (data.giftKey == 'rose' || data.giftKey == 'tasbeeh' || data.giftKey == 'lantern' || data.giftKey == 'crescent' || data.giftKey == 'mushaf' || data.giftKey == 'qalam' || data.giftKey == 'crown' || data.giftKey == 'diamond' || data.giftKey == 'kaaba' || data.giftKey == 'palace')
+        && data.giftLabel is string
+        && data.giftLabel.size() >= 1
+        && data.giftLabel.size() <= 60
+        && data.coinCost is int
+        && data.coinCost >= 1
+        && data.coinCost <= 10000
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: Community Dhikr Leaderboard (/leaderboard/{userId}) ---
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && (userId == request.auth.uid || resource.data.isPublic == true);
+
+      allow list: if isSignedIn()
+        && resource.data.isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().totalDhikr >= existing().totalDhikr
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'city',
+          'totalDhikr',
+          'todayDhikr',
+          'favoritePhrase',
+          'isPublic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid;
+    }
+
+    // --- Collection: Private User Stats (/users/{userId}/private/{docId}) ---
+    match /users/{userId}/private/{docId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && isValidId(docId)
+        && request.auth.uid == userId;
+
+      allow list: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(docId)
+        && request.auth.uid == userId
+        && isValidPrivateStats(incoming(), userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(docId)
+        && request.auth.uid == userId
+        && isValidPrivateStats(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'quranPagesTotal',
+          'preferredRiwayah',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(docId)
+        && request.auth.uid == userId;
+    }
+
+    // --- Collection: Registered Subscribers Registry (/subscribers/{userId}) ---
+    match /subscribers/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isDeveloperOrModerator());
+
+      allow list: if isDeveloper()
+        || isSuperAdmin()
+        || hasSubDevPerm('canManageMembers')
+        || hasSubDevPerm('canManageStaff')
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidSubscriber(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().status == 'active'
+        && (incoming().role == 'subscriber' || (isDeveloper() && incoming().role == 'developer'))
+        && (!('coins' in incoming()) || incoming().coins == 100 || incoming().coins == 50 || isDeveloper())
+        && incoming().joinedAt == request.time
+        && incoming().lastSeenAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidSubscriber(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().joinedAt == existing().joinedAt
+        && incoming().lastSeenAt == request.time
+        && (
+          isDeveloper()
+          || (
+            isSuperAdmin()
+            && existing().role != 'developer'
+            && existing().role != 'tier1_developer'
+            && existing().role != 'tier2_developer'
+            && incoming().role != 'developer'
+            && incoming().role != 'tier1_developer'
+            && incoming().role != 'tier2_developer'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'status', 'role', 'lastActivityLabel', 'lastSeenAt'])
+          )
+          || (
+            hasSubDevPerm('canManageMembers')
+            && existing().role != 'developer'
+            && existing().role != 'tier1_developer'
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'status', 'lastActivityLabel', 'lastSeenAt'])
+          )
+          || (
+            isModeratorOnly()
+            && existing().role == 'subscriber'
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastSeenAt'])
+          )
+          || (
+            request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoURL',
+              'totalDhikr',
+              'quranPages',
+              'coins',
+              'loginCount',
+              'lastLoginAt',
+              'lastActivityLabel',
+              'lastSeenAt'
+            ])
+            && (
+              !('coins' in incoming().diff(existing()).affectedKeys())
+              || (!('coins' in existing()) && (incoming().coins == 100 || incoming().coins == 50))
+              || ('coins' in existing() && (incoming().coins <= existing().coins || incoming().coins <= existing().coins + 250))
+            )
+          )
+        );
+
+      allow delete: if isDeveloper()
+        && isValidId(userId);
+    }
+
+    // --- Collection: Login & Session Logs (/login_logs/{logId}) ---
+    match /login_logs/{logId} {
+      allow get: if isSignedIn()
+        && isValidId(logId)
+        && (isDeveloper() || resource.data.uid == request.auth.uid);
+
+      allow list: if isDeveloper()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidLoginLog(incoming(), logId)
+        && incoming().createdAt == request.time
+        && (
+          incoming().role == 'subscriber'
+          || isDeveloper()
+          || isModeratorOrEditor()
+        );
+
+      allow update: if false;
+
+      allow delete: if isDeveloper()
+        && isValidId(logId);
+    }
+
+    // --- Collection: Moderator & Editor Allowlist (/moderator_emails/{emailId}) ---
+    match /moderator_emails/{emailId} {
+      allow get: if isVerifiedUser()
+        && isValidEmailKey(emailId)
+        && (isDeveloper() || request.auth.token.email == emailId);
+
+      allow list: if isDeveloper()
+        || (isVerifiedUser() && resource.data.email == request.auth.token.email);
+
+      allow create: if isDeveloper()
+        && isValidEmailKey(emailId)
+        && isValidModeratorEmail(incoming(), emailId)
+        && incoming().createdAt == request.time;
+
+      allow update: if isDeveloper()
+        && isValidEmailKey(emailId)
+        && isValidModeratorEmail(incoming(), emailId)
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'note', 'permissions']);
+
+      allow delete: if isDeveloper()
+        && isValidEmailKey(emailId);
+    }
+
+    // --- Collection: Live Ticker Broadcasts (/broadcasts/{broadcastId}) ---
+    match /broadcasts/{broadcastId} {
+      allow get: if isValidId(broadcastId);
+
+      allow list: if resource.data.isActive is bool;
+
+      allow create: if isDeveloperOrModerator()
+        && isValidId(broadcastId)
+        && isValidBroadcast(incoming(), broadcastId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDeveloperOrModerator()
+        && isValidId(broadcastId)
+        && isValidBroadcast(incoming(), broadcastId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'message',
+          'kind',
+          'streamUrl',
+          'isActive',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDeveloperOrModerator()
+        && isValidId(broadcastId);
+    }
+
+    // --- Collection: Developer-Subscriber Platform Config & Feature Flags (/platform_config/{configId}) ---
+    match /platform_config/{configId} {
+      allow get: if isValidId(configId);
+
+      allow list: if resource.data.configKey is string;
+
+      allow create: if isValidId(configId)
+        && incoming().updatedAt == request.time
+        && (
+          (configId == 'feature_flags' && isDeveloper() && isValidFeatureFlags(incoming(), configId))
+          || (configId == 'app_updates' && (isDeveloper() || hasSubDevPerm('canManageOtaUpdates')) && isValidAppUpdatesConfig(incoming(), configId))
+          || (configId == 'dedication_config' && isDeveloper() && isValidDedicationConfig(incoming(), configId))
+          || (configId == 'section_toggles' && (isDeveloper() || isSuperAdmin() || hasSubDevPerm('canManageContent') || hasSubDevPerm('canManageThemes')) && isValidSectionTogglesConfig(incoming(), configId))
+          || (
+            configId != 'feature_flags'
+            && configId != 'app_updates'
+            && configId != 'dedication_config'
+            && configId != 'section_toggles'
+            && isDeveloperOrModerator()
+            && isValidPlatformConfig(incoming(), configId)
+          )
+        );
+
+      allow update: if isValidId(configId)
+        && incoming().configKey == existing().configKey
+        && incoming().updatedAt == request.time
+        && (
+          (
+            configId == 'feature_flags'
+            && isDeveloper()
+            && isValidFeatureFlags(incoming(), configId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'liveRoomsEnabled',
+              'competitionsEnabled',
+              'jobsEnabled',
+              'weatherRadarEnabled',
+              'radioTvEnabled',
+              'gamesEnabled',
+              'kidsEnabled',
+              'directChatEnabled',
+              'maintenanceBanner',
+              'updatedBy',
+              'updatedAt'
+            ])
+          )
+          || (
+            configId == 'app_updates'
+            && (isDeveloper() || hasSubDevPerm('canManageOtaUpdates'))
+            && isValidAppUpdatesConfig(incoming(), configId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'version',
+              'headline',
+              'notes',
+              'downloadUrl',
+              'packageFileName',
+              'packageSizeLabel',
+              'forceRefresh',
+              'isActive',
+              'updatedBy',
+              'updatedAt'
+            ])
+          )
+          || (
+            configId == 'dedication_config'
+            && isDeveloper()
+            && isValidDedicationConfig(incoming(), configId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'badgeText',
+              'headline',
+              'body',
+              'subline',
+              'fontScale',
+              'fontFamily',
+              'frameStyle',
+              'cardWidth',
+              'accentColor',
+              'updatedBy',
+              'updatedAt'
+            ])
+          )
+          || (
+            configId == 'section_toggles'
+            && (isDeveloper() || isSuperAdmin() || hasSubDevPerm('canManageContent') || hasSubDevPerm('canManageThemes'))
+            && isValidSectionTogglesConfig(incoming(), configId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'disabledIds',
+              'hiddenTabIds',
+              'updatedBy',
+              'updatedAt'
+            ])
+          )
+          || (
+            configId != 'feature_flags'
+            && configId != 'app_updates'
+            && configId != 'dedication_config'
+            && configId != 'section_toggles'
+            && isDeveloperOrModerator()
+            && isValidPlatformConfig(incoming(), configId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'meetingTitle',
+              'meetingDesc',
+              'isLive',
+              'streamUrl',
+              'meetingSchedule',
+              'updatedBy',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isDeveloper()
+        && isValidId(configId);
+    }
+
+    // --- Collection: Meeting Platform Community Messages (/community_messages/{msgId}) ---
+    match /community_messages/{msgId} {
+      allow get: if isSignedIn() && isValidId(msgId);
+
+      allow list: if isSignedIn() && resource.data.authorUid is string;
+
+      allow create: if isVerifiedUser()
+        && isValidId(msgId)
+        && isValidCommunityMessage(incoming(), msgId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          isDeveloper()
+          || (isModeratorOrEditor() && (incoming().authorRole == 'moderator' || incoming().authorRole == 'editor' || incoming().authorRole == 'super_admin' || incoming().authorRole == 'tier1_developer' || incoming().authorRole == 'tier2_developer'))
+          || (!isDeveloperOrModerator() && incoming().authorRole == 'subscriber' && incoming().isPinned == false && isActiveSubscriber())
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(msgId)
+        && isValidCommunityMessage(incoming(), msgId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().authorRole == existing().authorRole
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isDeveloperOrModerator() && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'isPinned']))
+          || (request.auth.uid == existing().authorUid && incoming().isPinned == existing().isPinned && incoming().diff(existing()).affectedKeys().hasOnly(['text']))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(msgId)
+        && (isDeveloperOrModerator() || request.auth.uid == existing().authorUid);
+    }
+
+    // --- Collection: Periodic & Monthly Subscriber Competition Scores (/competition_scores/{scoreId}) ---
+    match /competition_scores/{scoreId} {
+      allow get: if isSignedIn() && isValidId(scoreId);
+
+      allow list: if isSignedIn()
+        && resource.data.score is int
+        && resource.data.periodType is string;
+
+      allow create: if isVerifiedUser()
+        && isValidId(scoreId)
+        && isValidCompetitionScore(incoming(), scoreId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(scoreId)
+        && isValidCompetitionScore(incoming(), scoreId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().seasonKey == existing().seasonKey
+        && incoming().periodType == existing().periodType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().score >= existing().score
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'score',
+          'maxScore',
+          'correctCount',
+          'timeSeconds',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(scoreId)
+        && (isDeveloper() || existing().userId == request.auth.uid);
+    }
+
+    // --- Collection: Live Multi-Seat Audio & Group Chat Rooms (/live_seat_rooms/{roomId}) ---
+    match /live_seat_rooms/{roomId} {
+      allow get: if isValidId(roomId);
+
+      allow list: if resource.data.roomId is string;
+
+      allow create: if isDeveloperOrModerator()
+        && isValidId(roomId)
+        && isValidLiveSeatRoom(incoming(), roomId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDeveloperOrModerator()
+        && isValidId(roomId)
+        && isValidLiveSeatRoom(incoming(), roomId)
+        && incoming().roomId == existing().roomId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'announcement',
+          'hostUid',
+          'hostName',
+          'seatCount',
+          'isLive',
+          'chatEnabled',
+          'requestsEnabled',
+          'themeStyle',
+          'roomType',
+          'assistantUid',
+          'assistantName',
+          'youtubeVideoId',
+          'callHallEnabled',
+          'callHallMuteAll',
+          'bannedUids',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDeveloper()
+        && isValidId(roomId);
+
+      match /seats/{seatId} {
+        allow get: if isValidId(roomId) && isValidId(seatId);
+
+        allow list: if resource.data.roomId is string && resource.data.seatIndex is int;
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(seatId)
+          && isValidLiveSeatSlot(incoming(), roomId, seatId)
+          && incoming().updatedAt == request.time
+          && (
+            isRoomStaff(roomId)
+            || (
+              isActiveSubscriber()
+              && isNotBannedInRoom(roomId)
+              && incoming().occupantUid == ''
+              && incoming().occupantName == ''
+              && incoming().occupantRole == 'none'
+              && incoming().isLocked == false
+            )
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(seatId)
+          && isValidLiveSeatSlot(incoming(), roomId, seatId)
+          && incoming().seatId == existing().seatId
+          && incoming().roomId == existing().roomId
+          && incoming().seatIndex == existing().seatIndex
+          && incoming().updatedAt == request.time
+          && (
+            isRoomStaff(roomId)
+            || (
+              isActiveSubscriber()
+              && isNotBannedInRoom(roomId)
+              && incoming().isLocked == existing().isLocked
+              && (
+                (
+                  existing().occupantUid == ''
+                  && existing().isLocked == false
+                  && incoming().occupantUid == request.auth.uid
+                  && incoming().occupantRole == 'subscriber'
+                )
+                || (
+                  existing().occupantUid == request.auth.uid
+                  && (
+                    (
+                      incoming().occupantUid == request.auth.uid
+                      && incoming().occupantRole == existing().occupantRole
+                      && incoming().diff(existing()).affectedKeys().hasOnly(['isMuted', 'isSpeaking', 'updatedAt'])
+                    )
+                    || (
+                      incoming().occupantUid == ''
+                      && incoming().occupantName == ''
+                      && incoming().occupantRole == 'none'
+                      && incoming().isMuted == false
+                      && incoming().isSpeaking == false
+                    )
+                  )
+                )
+              )
+            )
+          );
+
+        allow delete: if isDeveloper()
+          && isValidId(roomId)
+          && isValidId(seatId);
+      }
+
+      match /requests/{userId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(userId)
+          && (request.auth.uid == userId || isRoomStaff(roomId));
+
+        allow list: if isSignedIn() && resource.data.roomId is string;
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && isActiveSubscriber()
+          && isNotBannedInRoom(roomId)
+          && isValidLiveSeatRequest(incoming(), roomId, userId)
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(userId)
+          && isValidLiveSeatRequest(incoming(), roomId, userId)
+          && incoming().userId == existing().userId
+          && incoming().roomId == existing().roomId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isRoomStaff(roomId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+            || (
+              request.auth.uid == userId
+              && isActiveSubscriber()
+              && isNotBannedInRoom(roomId)
+              && incoming().status == 'pending'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'note', 'status', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(userId)
+          && (request.auth.uid == userId || isRoomStaff(roomId));
+      }
+
+      match /gifts/{giftId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(giftId);
+
+        allow list: if isSignedIn() && resource.data.roomId is string;
+
+        allow create: if isVerifiedUser()
+          && isActiveSubscriber()
+          && isNotBannedInRoom(roomId)
+          && isValidId(roomId)
+          && isValidId(giftId)
+          && isValidRoomGift(incoming(), roomId, giftId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isDeveloper()
+          && isValidId(roomId)
+          && isValidId(giftId);
+      }
+
+      match /call_members/{memberUid} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(memberUid);
+
+        allow list: if isSignedIn() && resource.data.roomId is string;
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && request.auth.uid == memberUid
+          && isActiveSubscriber()
+          && isNotBannedInRoom(roomId)
+          && isValidCallHallMember(incoming(), roomId, memberUid)
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && isValidCallHallMember(incoming(), roomId, memberUid)
+          && incoming().uid == existing().uid
+          && incoming().roomId == existing().roomId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && (
+            isRoomStaff(roomId)
+            || (
+              request.auth.uid == memberUid
+              && isActiveSubscriber()
+              && isNotBannedInRoom(roomId)
+              && incoming().role == existing().role
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'displayName',
+                'isMuted',
+                'isSpeaking',
+                'handRaised',
+                'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && (request.auth.uid == memberUid || isRoomStaff(roomId));
+      }
+    }
+
+    function isValidJobPosting(data, jobId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'company',
+          'category',
+          'workMode',
+          'location',
+          'salaryLabel',
+          'description',
+          'contactInfo',
+          'authorUid',
+          'authorName',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'company',
+          'category',
+          'workMode',
+          'location',
+          'salaryLabel',
+          'description',
+          'contactInfo',
+          'authorUid',
+          'authorName',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == jobId
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 120
+        && data.company is string
+        && data.company.size() >= 1
+        && data.company.size() <= 100
+        && data.category is string
+        && data.category.size() <= 24
+        && (data.category == 'education' || data.category == 'tech' || data.category == 'health' || data.category == 'admin' || data.category == 'engineering' || data.category == 'craft' || data.category == 'other')
+        && data.workMode is string
+        && data.workMode.size() <= 16
+        && (data.workMode == 'onsite' || data.workMode == 'remote' || data.workMode == 'hybrid' || data.workMode == 'freelance')
+        && data.location is string
+        && data.location.size() >= 2
+        && data.location.size() <= 80
+        && data.salaryLabel is string
+        && data.salaryLabel.size() <= 80
+        && data.description is string
+        && data.description.size() >= 10
+        && data.description.size() <= 1500
+        && data.contactInfo is string
+        && data.contactInfo.size() >= 3
+        && data.contactInfo.size() <= 160
+        && isValidId(data.authorUid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.status is string
+        && data.status.size() <= 12
+        && (data.status == 'open' || data.status == 'closed')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: Community Halal Job Postings (/job_postings/{jobId}) ---
+    match /job_postings/{jobId} {
+      allow get: if isValidId(jobId);
+
+      allow list: if resource.data.status == 'open'
+        || (isSignedIn() && (resource.data.authorUid == request.auth.uid || isDeveloperOrModerator()));
+
+      allow create: if isVerifiedUser()
+        && isActiveSubscriber()
+        && isValidId(jobId)
+        && isValidJobPosting(incoming(), jobId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidJobPosting(incoming(), jobId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isDeveloperOrModerator() || (existing().authorUid == request.auth.uid && isActiveSubscriber()))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'company',
+          'category',
+          'workMode',
+          'location',
+          'salaryLabel',
+          'description',
+          'contactInfo',
+          'status',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(jobId)
+        && (isDeveloperOrModerator() || existing().authorUid == request.auth.uid);
+    }
+
+    function isValidPublicParticipant(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'wilaya',
+          'online',
+          'lastSeen',
+          'dhikrScore',
+          'circleId'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'wilaya',
+          'online',
+          'lastSeen',
+          'dhikrScore',
+          'circleId'
+        ])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && data.wilaya is string
+        && data.wilaya.size() >= 2
+        && data.wilaya.size() <= 50
+        && data.online is bool
+        && data.lastSeen is timestamp
+        && data.dhikrScore is int
+        && data.dhikrScore >= 0
+        && data.dhikrScore <= 100000000
+        && isValidId(data.circleId)
+        && data.circleId.size() <= 64;
+    }
+
+    function isValidParticipantIdsList(ids) {
+      return ids is list
+        && ids.size() == 2
+        && isValidId(ids[0])
+        && isValidId(ids[1])
+        && ids[0] != ids[1];
+    }
+
+    function isValidParticipantNamesList(names) {
+      return names is list
+        && names.size() == 2
+        && names[0] is string
+        && names[0].size() >= 1
+        && names[0].size() <= 60
+        && names[1] is string
+        && names[1].size() >= 1
+        && names[1].size() <= 60;
+    }
+
+    function isValidDirectThread(data, threadId) {
+      return data.keys().hasAll([
+          'threadId',
+          'participantIds',
+          'participantNames',
+          'lastMessage',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'threadId',
+          'participantIds',
+          'participantNames',
+          'lastMessage',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidThreadId(data.threadId)
+        && data.threadId == threadId
+        && isValidParticipantIdsList(data.participantIds)
+        && isValidParticipantNamesList(data.participantNames)
+        && data.lastMessage is string
+        && data.lastMessage.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDirectMessage(data, threadId, msgId) {
+      return data.keys().hasAll([
+          'msgId',
+          'threadId',
+          'participantIds',
+          'senderUid',
+          'senderName',
+          'text',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'msgId',
+          'threadId',
+          'participantIds',
+          'senderUid',
+          'senderName',
+          'text',
+          'createdAt'
+        ])
+        && isValidId(data.msgId)
+        && data.msgId == msgId
+        && isValidThreadId(data.threadId)
+        && data.threadId == threadId
+        && isValidParticipantIdsList(data.participantIds)
+        && isValidId(data.senderUid)
+        && data.senderUid == request.auth.uid
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 60
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 800
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: Live Participants Presence & Circles (/public_participants/{uid}) ---
+    match /public_participants/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+
+      allow list: if isSignedIn()
+        && resource.data.uid is string
+        && resource.data.online is bool;
+
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && isActiveSubscriber()
+        && isValidPublicParticipant(incoming(), uid)
+        && incoming().lastSeen == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && isActiveSubscriber()
+        && isValidPublicParticipant(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().lastSeen == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'wilaya',
+          'online',
+          'lastSeen',
+          'dhikrScore',
+          'circleId'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(uid)
+        && (request.auth.uid == uid || isDeveloper());
+    }
+
+    // --- Collection: Private 1-on-1 Direct Participant Threads (/direct_threads/{threadId}) ---
+    match /direct_threads/{threadId} {
+      allow get: if isSignedIn()
+        && isValidThreadId(threadId)
+        && request.auth.uid in resource.data.participantIds;
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isVerifiedUser()
+        && isActiveSubscriber()
+        && isValidThreadId(threadId)
+        && isValidDirectThread(incoming(), threadId)
+        && request.auth.uid in incoming().participantIds
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isActiveSubscriber()
+        && isValidThreadId(threadId)
+        && request.auth.uid in existing().participantIds
+        && isValidDirectThread(incoming(), threadId)
+        && incoming().threadId == existing().threadId
+        && incoming().participantIds == existing().participantIds
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'participantNames',
+          'lastMessage',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDeveloper()
+        && isValidThreadId(threadId);
+
+      match /messages/{msgId} {
+        allow get: if isSignedIn()
+          && isValidThreadId(threadId)
+          && isValidId(msgId)
+          && request.auth.uid in get(/databases/$(database)/documents/direct_threads/$(threadId)).data.participantIds;
+
+        allow list: if isSignedIn()
+          && request.auth.uid in resource.data.participantIds;
+
+        allow create: if isVerifiedUser()
+          && isActiveSubscriber()
+          && isValidThreadId(threadId)
+          && isValidId(msgId)
+          && isValidDirectMessage(incoming(), threadId, msgId)
+          && request.auth.uid in get(/databases/$(database)/documents/direct_threads/$(threadId)).data.participantIds
+          && incoming().participantIds == get(/databases/$(database)/documents/direct_threads/$(threadId)).data.participantIds
+          && request.auth.uid in incoming().participantIds
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidThreadId(threadId)
+          && isValidId(msgId)
+          && (isDeveloper() || existing().senderUid == request.auth.uid);
+      }
+    }
+
+    function isValidEditorialPost(data, postId) {
+      return data.keys().hasAll([
+          'id',
+          'category',
+          'title',
+          'summary',
+          'body',
+          'language',
+          'isPublished',
+          'authorUid',
+          'authorName',
+          'authorRole',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'category',
+          'title',
+          'summary',
+          'body',
+          'language',
+          'isPublished',
+          'authorUid',
+          'authorName',
+          'authorRole',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == postId
+        && data.category is string
+        && data.category.size() <= 24
+        && (data.category == 'article' || data.category == 'poetry' || data.category == 'translation' || data.category == 'series_note' || data.category == 'news_brief')
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 140
+        && data.summary is string
+        && data.summary.size() <= 300
+        && data.body is string
+        && data.body.size() >= 5
+        && data.body.size() <= 4000
+        && data.language is string
+        && data.language.size() <= 8
+        && (data.language == 'ar' || data.language == 'fr' || data.language == 'en')
+        && data.isPublished is bool
+        && isValidId(data.authorUid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.authorRole is string
+        && data.authorRole.size() <= 20
+        && (data.authorRole == 'editor' || data.authorRole == 'moderator' || data.authorRole == 'super_admin' || data.authorRole == 'tier2_developer' || data.authorRole == 'tier1_developer' || data.authorRole == 'developer')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: Editorial Corner Posts (/editorial_posts/{postId}) ---
+    match /editorial_posts/{postId} {
+      allow get: if isValidId(postId);
+
+      allow list: if resource.data.isPublished == true || isDeveloperOrModerator();
+
+      allow create: if isDeveloperOrModerator()
+        && isValidId(postId)
+        && isValidEditorialPost(incoming(), postId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDeveloperOrModerator()
+        && isValidId(postId)
+        && isValidEditorialPost(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category',
+          'title',
+          'summary',
+          'body',
+          'language',
+          'isPublished',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDeveloperOrModerator()
+        && isValidId(postId)
+        && (isDeveloper() || existing().authorUid == request.auth.uid);
+    }
+
+    function isValidParentTeacherPost(data, postId) {
+      return data.keys().hasAll([
+          'id',
+          'stage',
+          'gradeLabel',
+          'authorRole',
+          'title',
+          'body',
+          'authorUid',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'stage',
+          'gradeLabel',
+          'authorRole',
+          'title',
+          'body',
+          'authorUid',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == postId
+        && data.stage is string
+        && data.stage.size() <= 16
+        && (data.stage == 'primary' || data.stage == 'middle' || data.stage == 'high' || data.stage == 'general')
+        && data.gradeLabel is string
+        && data.gradeLabel.size() >= 1
+        && data.gradeLabel.size() <= 40
+        && data.authorRole is string
+        && data.authorRole.size() <= 16
+        && (data.authorRole == 'parent' || data.authorRole == 'teacher' || data.authorRole == 'student' || data.authorRole == 'staff')
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 120
+        && data.body is string
+        && data.body.size() >= 3
+        && data.body.size() <= 1200
+        && isValidId(data.authorUid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: Algerian Education Teachers & Parents Corner (/parent_teacher_posts/{postId}) ---
+    match /parent_teacher_posts/{postId} {
+      allow get: if isValidId(postId);
+
+      allow list: if resource.data.stage is string && resource.data.authorUid is string;
+
+      allow create: if isVerifiedUser()
+        && isActiveSubscriber()
+        && isValidId(postId)
+        && isValidParentTeacherPost(incoming(), postId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidParentTeacherPost(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isDeveloperOrModerator() || (existing().authorUid == request.auth.uid && isActiveSubscriber()))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'stage',
+          'gradeLabel',
+          'title',
+          'body',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(postId)
+        && (isDeveloperOrModerator() || existing().authorUid == request.auth.uid);
+    }
+
+    function isValidSectionResource(data, resourceId) {
+      return data.keys().hasAll([
+          'id',
+          'section',
+          'resourceType',
+          'title',
+          'url',
+          'description',
+          'fullContent',
+          'authorOrSource',
+          'tag',
+          'language',
+          'sortOrder',
+          'isPublished',
+          'authorUid',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'section',
+          'resourceType',
+          'title',
+          'url',
+          'description',
+          'fullContent',
+          'authorOrSource',
+          'tag',
+          'language',
+          'sortOrder',
+          'isPublished',
+          'authorUid',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == resourceId
+        && data.section is string
+        && data.section.size() >= 2
+        && data.section.size() <= 48
+        && data.section.matches('^[a-z0-9_]+$')
+        && data.resourceType is string
+        && data.resourceType.size() <= 20
+        && (
+          data.resourceType == 'link'
+          || data.resourceType == 'book'
+          || data.resourceType == 'lesson'
+          || data.resourceType == 'story'
+          || data.resourceType == 'media'
+          || data.resourceType == 'tool_item'
+          || data.resourceType == 'announcement'
+        )
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 160
+        && data.url is string
+        && data.url.size() <= 1200
+        && (data.url == '' || data.url.matches('^https?://.+'))
+        && data.description is string
+        && data.description.size() <= 600
+        && data.fullContent is string
+        && data.fullContent.size() <= 12000
+        && data.authorOrSource is string
+        && data.authorOrSource.size() <= 100
+        && data.tag is string
+        && data.tag.size() <= 50
+        && data.language is string
+        && data.language.size() <= 8
+        && (data.language == 'ar' || data.language == 'fr' || data.language == 'en')
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 10000
+        && data.isPublished is bool
+        && isValidId(data.authorUid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function canEditSectionResource(sectionId) {
+      return isDeveloper()
+        || hasSubDevPerm('canManageContent')
+        || (sectionId == 'algeria_education' && hasSubDevPerm('canManageEducation'))
+        || (
+          (sectionId == 'tv_live'
+            || sectionId == 'radio_live'
+            || sectionId == 'religious_series'
+            || sectionId == 'documentaries'
+            || sectionId == 'podcast_studio')
+          && hasSubDevPerm('canManageChannels')
+        );
+    }
+
+    // --- Collection: Universal Developer Section Resources (/section_resources/{resourceId}) ---
+    match /section_resources/{resourceId} {
+      allow get: if isValidId(resourceId)
+        && (
+          resource.data.isPublished == true
+          || isDeveloper()
+          || hasSubDevPerm('canManageContent')
+          || hasSubDevPerm('canManageEducation')
+          || hasSubDevPerm('canManageChannels')
+        );
+
+      allow list: if resource.data.isPublished == true
+        || isDeveloper()
+        || hasSubDevPerm('canManageContent')
+        || hasSubDevPerm('canManageEducation')
+        || hasSubDevPerm('canManageChannels');
+
+      allow create: if isVerifiedUser()
+        && isValidId(resourceId)
+        && isValidSectionResource(incoming(), resourceId)
+        && canEditSectionResource(incoming().section)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(resourceId)
+        && isValidSectionResource(incoming(), resourceId)
+        && canEditSectionResource(existing().section)
+        && canEditSectionResource(incoming().section)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'section',
+          'resourceType',
+          'title',
+          'url',
+          'description',
+          'fullContent',
+          'authorOrSource',
+          'tag',
+          'language',
+          'sortOrder',
+          'isPublished',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(resourceId)
+        && canEditSectionResource(existing().section);
+    }
+  }
+}

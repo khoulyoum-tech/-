@@ -1,0 +1,1017 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public competition record for a participant in the Community Dhikr Race (التسابق في الخير). Contains strictly non-PII fields.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the participant.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown on the leaderboard.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "description": "Participant city or region label (e.g., Tebessa, Algeria).",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "totalDhikr": {
+          "type": "integer",
+          "description": "Cumulative verified Dhikr and Tasbeeh count."
+        },
+        "todayDhikr": {
+          "type": "integer",
+          "description": "Daily Dhikr count recorded by the participant."
+        },
+        "favoritePhrase": {
+          "type": "string",
+          "description": "Preferred Dhikr phrase displayed beside the participant.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Opt-in visibility flag for appearing in the public leaderboard list."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "city",
+        "totalDhikr",
+        "todayDhikr",
+        "favoritePhrase",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateStats": {
+      "title": "UserPrivateStats",
+      "description": "Private owner-only worship and preference sync record isolated from the public leaderboard.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quranPagesTotal": {
+          "type": "integer"
+        },
+        "preferredRiwayah": {
+          "type": "string",
+          "enum": ["hafs", "warsh"],
+          "maxLength": 10
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "quranPagesTotal", "preferredRiwayah", "updatedAt"]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "Registered subscriber profile visible only to the owner, developer super-admin (khoulyoum@gmail.com), and appointed moderators.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["subscriber", "editor", "moderator", "super_admin", "tier2_developer", "tier1_developer", "developer"],
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "muted", "suspended"],
+          "maxLength": 20
+        },
+        "totalDhikr": {
+          "type": "integer"
+        },
+        "quranPages": {
+          "type": "integer"
+        },
+        "coins": {
+          "type": "integer"
+        },
+        "loginCount": {
+          "type": "integer"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastActivityLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "role",
+        "status",
+        "totalDhikr",
+        "quranPages",
+        "joinedAt",
+        "lastSeenAt"
+      ]
+    },
+    "LoginLog": {
+      "title": "LoginLog",
+      "description": "Immutable login and session entry audit log visible to the account owner and developer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120, "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["subscriber", "editor", "moderator", "super_admin", "tier2_developer", "tier1_developer", "developer"], "maxLength": 20 },
+        "portalMode": { "type": "string", "enum": ["subscriber", "developer"], "maxLength": 20 },
+        "activityLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "email", "displayName", "role", "portalMode", "activityLabel", "createdAt"]
+    },
+    "FeatureFlags": {
+      "title": "FeatureFlags",
+      "description": "Developer-controlled global app section toggles and maintenance notice stored at platform_config/feature_flags.",
+      "type": "object",
+      "properties": {
+        "configKey": { "type": "string", "enum": ["feature_flags"], "maxLength": 32 },
+        "liveRoomsEnabled": { "type": "boolean" },
+        "competitionsEnabled": { "type": "boolean" },
+        "jobsEnabled": { "type": "boolean" },
+        "weatherRadarEnabled": { "type": "boolean" },
+        "radioTvEnabled": { "type": "boolean" },
+        "gamesEnabled": { "type": "boolean" },
+        "kidsEnabled": { "type": "boolean" },
+        "directChatEnabled": { "type": "boolean" },
+        "maintenanceBanner": { "type": "string", "maxLength": 240 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "configKey",
+        "liveRoomsEnabled",
+        "competitionsEnabled",
+        "jobsEnabled",
+        "weatherRadarEnabled",
+        "radioTvEnabled",
+        "gamesEnabled",
+        "kidsEnabled",
+        "directChatEnabled",
+        "maintenanceBanner",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ModeratorEmail": {
+      "title": "ModeratorEmail",
+      "description": "Developer-managed allowlist appointing app moderators and editors by verified Google email.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["moderator", "editor", "super_admin", "tier1_developer", "tier2_developer"],
+          "maxLength": 20
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "permissions": {
+          "type": "object",
+          "description": "Granular developer portal permissions for Tier 1 and Tier 2 sub-developers (assigned exclusively by khoulyoum@gmail.com)."
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "note", "addedByUid", "createdAt"]
+    },
+    "BroadcastMessage": {
+      "title": "BroadcastMessage",
+      "description": "Developer and moderator ticker announcements and live event links displayed on the Home scrolling banner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["announcement", "reminder", "live_meeting", "friday_hour"],
+          "maxLength": 24
+        },
+        "streamUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "message",
+        "kind",
+        "streamUrl",
+        "isActive",
+        "authorUid",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Developer-controlled live meeting and community gathering configuration.",
+      "type": "object",
+      "properties": {
+        "configKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "meetingTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "meetingDesc": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "isLive": {
+          "type": "boolean"
+        },
+        "streamUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "meetingSchedule": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "configKey",
+        "meetingTitle",
+        "meetingDesc",
+        "isLive",
+        "streamUrl",
+        "meetingSchedule",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "CommunityMessage": {
+      "title": "CommunityMessage",
+      "description": "Subscriber and developer live discussion messages inside the private meeting platform.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["subscriber", "editor", "moderator", "super_admin", "tier2_developer", "tier1_developer", "developer"],
+          "maxLength": 20
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "authorRole",
+        "text",
+        "isPinned",
+        "createdAt"
+      ]
+    },
+    "CompetitionScore": {
+      "title": "CompetitionScore",
+      "description": "Verified periodic and monthly subscriber competition leaderboard entry (non-PII fields only).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "seasonKey": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "periodType": {
+          "type": "string",
+          "enum": ["daily", "weekly", "monthly"],
+          "maxLength": 16
+        },
+        "score": {
+          "type": "integer"
+        },
+        "maxScore": {
+          "type": "integer"
+        },
+        "correctCount": {
+          "type": "integer"
+        },
+        "timeSeconds": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "displayName",
+        "seasonKey",
+        "periodType",
+        "score",
+        "maxScore",
+        "correctCount",
+        "timeSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LiveSeatRoom": {
+      "title": "LiveSeatRoom",
+      "description": "Developer-controlled Bigo-Live-style multi-seat voice & group chat stage room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "announcement": { "type": "string", "maxLength": 500 },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "seatCount": { "type": "integer", "enum": [4, 6, 8, 12] },
+        "isLive": { "type": "boolean" },
+        "chatEnabled": { "type": "boolean" },
+        "requestsEnabled": { "type": "boolean" },
+        "themeStyle": { "type": "string", "enum": ["royal_azure", "gold_majlis", "emerald_dome", "night_stars"], "maxLength": 32 },
+        "roomType": { "type": "string", "enum": ["general", "quran_hifz", "vip_elite", "developers"], "maxLength": 24 },
+        "assistantUid": { "type": "string", "maxLength": 128 },
+        "assistantName": { "type": "string", "maxLength": 80 },
+        "youtubeVideoId": { "type": "string", "maxLength": 32 },
+        "bannedUids": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomId",
+        "title",
+        "announcement",
+        "hostUid",
+        "hostName",
+        "seatCount",
+        "isLive",
+        "chatEnabled",
+        "requestsEnabled",
+        "themeStyle",
+        "bannedUids",
+        "updatedAt"
+      ]
+    },
+    "RoomGift": {
+      "title": "RoomGift",
+      "description": "Animated gift sent inside a live seat room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "giftKey": { "type": "string", "enum": ["rose", "tasbeeh", "lantern", "crescent", "mushaf", "qalam", "crown", "diamond", "kaaba", "palace"], "maxLength": 24 },
+        "giftLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "coinCost": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomId", "senderUid", "senderName", "recipientName", "giftKey", "giftLabel", "coinCost", "createdAt"]
+    },
+    "LiveSeatSlot": {
+      "title": "LiveSeatSlot",
+      "description": "Individual seat inside a LiveSeatRoom with occupant, lock, mute, and speaking state.",
+      "type": "object",
+      "properties": {
+        "seatId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seatIndex": { "type": "integer" },
+        "occupantUid": { "type": "string", "maxLength": 128 },
+        "occupantName": { "type": "string", "maxLength": 80 },
+        "occupantRole": { "type": "string", "enum": ["none", "subscriber", "editor", "moderator", "super_admin", "tier2_developer", "tier1_developer", "developer"], "maxLength": 20 },
+        "isLocked": { "type": "boolean" },
+        "isMuted": { "type": "boolean" },
+        "isSpeaking": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "seatId",
+        "roomId",
+        "seatIndex",
+        "occupantUid",
+        "occupantName",
+        "occupantRole",
+        "isLocked",
+        "isMuted",
+        "isSpeaking",
+        "updatedAt"
+      ]
+    },
+    "LiveSeatRequest": {
+      "title": "LiveSeatRequest",
+      "description": "Subscriber request to join a stage mic seat.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "note": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "roomId",
+        "displayName",
+        "note",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobPosting": {
+      "title": "JobPosting",
+      "description": "Verified subscriber-submitted or moderator-approved halal job and freelance opening.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["education", "tech", "health", "admin", "engineering", "craft", "other"], "maxLength": 24 },
+        "workMode": { "type": "string", "enum": ["onsite", "remote", "hybrid", "freelance"], "maxLength": 16 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "salaryLabel": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "contactInfo": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["open", "closed"], "maxLength": 12 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "company",
+        "category",
+        "workMode",
+        "location",
+        "salaryLabel",
+        "description",
+        "contactInfo",
+        "authorUid",
+        "authorName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicParticipant": {
+      "title": "PublicParticipant",
+      "description": "Strictly non-PII live presence and gathering circle status for a verified participant (NO email, phone, or PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "wilaya": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dhikrScore": {
+          "type": "integer"
+        },
+        "circleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "wilaya",
+        "online",
+        "lastSeen",
+        "dhikrScore",
+        "circleId"
+      ]
+    },
+    "DirectThread": {
+      "title": "DirectThread",
+      "description": "Private 1-on-1 participant conversation metadata restricted strictly to its two participantIds.",
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "participantNames": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "lastMessage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "threadId",
+        "participantIds",
+        "participantNames",
+        "lastMessage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Private 1-on-1 message document inside a DirectThread restricted strictly to thread participants.",
+      "type": "object",
+      "properties": {
+        "msgId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "threadId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "msgId",
+        "threadId",
+        "participantIds",
+        "senderUid",
+        "senderName",
+        "text",
+        "createdAt"
+      ]
+    },
+    "AppUpdateConfig": {
+      "title": "AppUpdateConfig",
+      "description": "Developer-published OTA app update ticker banner and package download config stored at platform_config/app_updates.",
+      "type": "object",
+      "properties": {
+        "configKey": { "type": "string", "enum": ["app_updates"], "maxLength": 32 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "downloadUrl": { "type": "string", "maxLength": 1000 },
+        "packageFileName": { "type": "string", "maxLength": 160 },
+        "packageSizeLabel": { "type": "string", "maxLength": 60 },
+        "forceRefresh": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configKey", "version", "headline", "notes", "forceRefresh", "isActive", "updatedBy", "updatedAt"]
+    },
+    "DedicationConfig": {
+      "title": "DedicationConfig",
+      "description": "Developer-editable footer dedication plaque text, frame style, size, and typography stored at platform_config/dedication_config.",
+      "type": "object",
+      "properties": {
+        "configKey": { "type": "string", "enum": ["dedication_config"], "maxLength": 32 },
+        "badgeText": { "type": "string", "maxLength": 80 },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "subline": { "type": "string", "maxLength": 300 },
+        "fontScale": { "type": "string", "enum": ["sm", "md", "lg", "xl"], "maxLength": 8 },
+        "fontFamily": { "type": "string", "maxLength": 32 },
+        "frameStyle": { "type": "string", "enum": ["gold_royal", "emerald_andalusi", "sapphire_glass", "classic_minimal", "ottoman_marble", "moroccan_zellij", "kaaba_kiswah", "crescent_starlight", "parchment_calligraphy", "alhambra_palace"], "maxLength": 32 },
+        "cardWidth": { "type": "string", "enum": ["compact", "standard", "wide", "full"], "maxLength": 16 },
+        "accentColor": { "type": "string", "maxLength": 24 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configKey", "headline", "body", "subline", "updatedBy", "updatedAt"]
+    },
+    "SectionTogglesConfig": {
+      "title": "SectionTogglesConfig",
+      "description": "Developer-controlled per-section visibility overrides stored at platform_config/section_toggles.",
+      "type": "object",
+      "properties": {
+        "configKey": { "type": "string", "enum": ["section_toggles"], "maxLength": 32 },
+        "disabledIds": { "type": "array", "items": { "type": "string" } },
+        "hiddenTabIds": { "type": "array", "items": { "type": "string" } },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configKey", "disabledIds", "hiddenTabIds", "updatedBy", "updatedAt"]
+    },
+    "CallHallMember": {
+      "title": "CallHallMember",
+      "description": "Participant joined in the room-wide Call Hall managed by moderator and developer.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["subscriber", "editor", "moderator", "super_admin", "tier2_developer", "tier1_developer", "developer"], "maxLength": 20 },
+        "isMuted": { "type": "boolean" },
+        "isSpeaking": { "type": "boolean" },
+        "handRaised": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "roomId", "displayName", "role", "isMuted", "isSpeaking", "handRaised", "joinedAt", "updatedAt"]
+    },
+    "EditorialPost": {
+      "title": "EditorialPost",
+      "description": "Articles, poems, translations, and cultural briefs curated by appointed Editors and Developer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["article", "poetry", "translation", "series_note", "news_brief"], "maxLength": 24 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "language": { "type": "string", "enum": ["ar", "fr", "en"], "maxLength": 8 },
+        "isPublished": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorRole": { "type": "string", "enum": ["editor", "moderator", "super_admin", "tier2_developer", "tier1_developer", "developer"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "title", "summary", "body", "language", "isPublished", "authorUid", "authorName", "authorRole", "createdAt", "updatedAt"]
+    },
+    "ParentTeacherPost": {
+      "title": "ParentTeacherPost",
+      "description": "Algerian Education Portal Teachers, Parents & Students meeting forum post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stage": { "type": "string", "enum": ["primary", "middle", "high", "general"], "maxLength": 16 },
+        "gradeLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "authorRole": { "type": "string", "enum": ["parent", "teacher", "student", "staff"], "maxLength": 16 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 3, "maxLength": 1200 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "stage", "gradeLabel", "authorRole", "title", "body", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "SectionResource": {
+      "title": "SectionResource",
+      "description": "Developer-managed links, full books, lessons, religious stories, media streams, and section announcements across every app section.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "section": { "type": "string", "minLength": 2, "maxLength": 48, "pattern": "^[a-z0-9_]+$" },
+        "resourceType": {
+          "type": "string",
+          "enum": ["link", "book", "lesson", "story", "media", "tool_item", "announcement"],
+          "maxLength": 20
+        },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "url": { "type": "string", "maxLength": 1200 },
+        "description": { "type": "string", "maxLength": 600 },
+        "fullContent": { "type": "string", "maxLength": 12000 },
+        "authorOrSource": { "type": "string", "maxLength": 100 },
+        "tag": { "type": "string", "maxLength": 50 },
+        "language": { "type": "string", "enum": ["ar", "fr", "en"], "maxLength": 8 },
+        "sortOrder": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "isPublished": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "section",
+        "resourceType",
+        "title",
+        "url",
+        "description",
+        "fullContent",
+        "authorOrSource",
+        "tag",
+        "language",
+        "sortOrder",
+        "isPublished",
+        "authorUid",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public competition entries keyed by participant Firebase UID (non-PII fields only)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateStats" },
+      "description": "Owner-only private user worship sync documents."
+    },
+    "/subscribers/{userId}": {
+      "schema": { "$ref": "#/entities/Subscriber" },
+      "description": "Registered subscriber directory strictly isolated to self + developer/moderators."
+    },
+    "/login_logs/{logId}": {
+      "schema": { "$ref": "#/entities/LoginLog" },
+      "description": "Immutable session login logs restricted to owner and developer."
+    },
+    "/moderator_emails/{emailId}": {
+      "schema": { "$ref": "#/entities/ModeratorEmail" },
+      "description": "Appointed moderators & editors managed exclusively by khoulyoum@gmail.com."
+    },
+    "/broadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/BroadcastMessage" },
+      "description": "Developer and moderator ticker announcements visible across the app."
+    },
+    "/platform_config/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Live meeting space, feature_flags, app_updates, dedication_config, and section_toggles."
+    },
+    "/community_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/CommunityMessage" },
+      "description": "Authenticated discussion stream for developer & subscribers."
+    },
+    "/competition_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/CompetitionScore" },
+      "description": "Periodic and monthly quiz competition leaderboard scores keyed by user and season."
+    },
+    "/live_seat_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/LiveSeatRoom" },
+      "description": "Developer-controlled multi-seat live audio stage rooms."
+    },
+    "/live_seat_rooms/{roomId}/seats/{seatId}": {
+      "schema": { "$ref": "#/entities/LiveSeatSlot" },
+      "description": "Real-time seat occupancy, lock, and mute slots inside a live seat room."
+    },
+    "/live_seat_rooms/{roomId}/requests/{userId}": {
+      "schema": { "$ref": "#/entities/LiveSeatRequest" },
+      "description": "Subscriber mic-seat join requests moderated by developer & staff."
+    },
+    "/live_seat_rooms/{roomId}/gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/RoomGift" },
+      "description": "Animated gifts sent between members inside a live seat room."
+    },
+    "/live_seat_rooms/{roomId}/call_members/{memberUid}": {
+      "schema": { "$ref": "#/entities/CallHallMember" },
+      "description": "All-members Call Hall presence & moderation inside a live room."
+    },
+    "/job_postings/{jobId}": {
+      "schema": { "$ref": "#/entities/JobPosting" },
+      "description": "Community halal job postings and remote opportunities managed by subscribers and moderators."
+    },
+    "/public_participants/{uid}": {
+      "schema": { "$ref": "#/entities/PublicParticipant" },
+      "description": "PII-free live presence, wilaya, dhikrScore, and gathering circle directory."
+    },
+    "/direct_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/DirectThread" },
+      "description": "Private 1-on-1 direct conversation thread accessible strictly to participantIds."
+    },
+    "/direct_threads/{threadId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Messages inside a direct_threads conversation restricted strictly to participantIds."
+    },
+    "/editorial_posts/{postId}": {
+      "schema": { "$ref": "#/entities/EditorialPost" },
+      "description": "Editorial articles, poems, and cultural posts managed by Editors and Developer."
+    },
+    "/parent_teacher_posts/{postId}": {
+      "schema": { "$ref": "#/entities/ParentTeacherPost" },
+      "description": "Algerian Education Portal Teachers, Parents & Students forum posts."
+    },
+    "/section_resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/SectionResource" },
+      "description": "Developer-published links, books, lessons, religious stories, media items, and tools scoped per app section."
+    }
+  }
+}

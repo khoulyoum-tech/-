@@ -1,0 +1,150 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const ANDROID_DIR = path.join(ROOT, 'android');
+const APP_DIR = path.join(ANDROID_DIR, 'app');
+const SRC_MAIN = path.join(APP_DIR, 'src', 'main');
+const PKG_PATH = path.join(SRC_MAIN, 'java', 'com', 'maalem', 'adhkar');
+const NATIVE_DIR = path.join(ROOT, 'native-android');
+
+if (!fs.existsSync(ANDROID_DIR)) {
+  console.error('android/ directory not found. Run `npx cap add android` first.');
+  process.exit(1);
+}
+
+// 1. Copy Kotlin sources & remove template MainActivity.java to prevent duplicate class error
+fs.mkdirSync(PKG_PATH, { recursive: true });
+const oldJavaMain = path.join(PKG_PATH, 'MainActivity.java');
+if (fs.existsSync(oldJavaMain)) {
+  fs.unlinkSync(oldJavaMain);
+  console.log('Removed template MainActivity.java');
+}
+
+for (const file of [
+  'AdhanAlarmScheduler.kt',
+  'AdhanAlarmReceiver.kt',
+  'AdhanForegroundService.kt',
+  'BootReceiver.kt',
+  'AdhanNativePlugin.kt',
+  'MainActivity.kt',
+]) {
+  const src = path.join(NATIVE_DIR, file);
+  const dst = path.join(PKG_PATH, file);
+  fs.copyFileSync(src, dst);
+  console.log(`Copied ${file}`);
+}
+
+// 2. Copy Arabic strings.xml
+const valuesDir = path.join(SRC_MAIN, 'res', 'values');
+fs.mkdirSync(valuesDir, { recursive: true });
+fs.copyFileSync(path.join(NATIVE_DIR, 'strings.xml'), path.join(valuesDir, 'strings.xml'));
+console.log('Updated res/values/strings.xml');
+
+// 3. Copy app icon into mipmap folders as fallback if ImageMagick isn't present
+const iconSrc = path.join(ROOT, 'public', 'pwa-512x512.png');
+if (fs.existsSync(iconSrc)) {
+  for (const density of ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi']) {
+    const dir = path.join(SRC_MAIN, 'res', density);
+    if (fs.existsSync(dir)) {
+      fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher.png'));
+      fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher_round.png'));
+      fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher_foreground.png'));
+    }
+  }
+  console.log('Copied launcher icons from public/pwa-512x512.png');
+}
+
+// 4. Patch root android/build.gradle to include Kotlin Gradle plugin classpath
+const rootGradlePath = path.join(ANDROID_DIR, 'build.gradle');
+let rootGradle = fs.readFileSync(rootGradlePath, 'utf8');
+if (!rootGradle.includes('kotlin-gradle-plugin')) {
+  rootGradle = rootGradle.replace(
+    /dependencies\s*\{/,
+    `dependencies {\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24'`
+  );
+  fs.writeFileSync(rootGradlePath, rootGradle);
+  console.log('Patched android/build.gradle with kotlin-gradle-plugin:1.9.24');
+}
+
+// 5. Patch android/app/build.gradle to apply kotlin-android + JVM target 17 + core-ktx
+const appGradlePath = path.join(APP_DIR, 'build.gradle');
+let appGradle = fs.readFileSync(appGradlePath, 'utf8');
+if (!appGradle.includes("apply plugin: 'kotlin-android'") && !appGradle.includes('kotlin-android')) {
+  appGradle = appGradle.replace(
+    /apply plugin:\s*'com\.android\.application'/,
+    `apply plugin: 'com.android.application'\napply plugin: 'kotlin-android'`
+  );
+}
+if (!appGradle.includes('kotlinOptions')) {
+  appGradle = appGradle.replace(
+    /android\s*\{/,
+    `android {\n    kotlinOptions {\n        jvmTarget = '17'\n    }\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }`
+  );
+}
+if (!appGradle.includes('androidx.core:core-ktx')) {
+  appGradle = appGradle.replace(
+    /dependencies\s*\{/,
+    `dependencies {\n    implementation "androidx.core:core-ktx:1.13.1"`
+  );
+}
+fs.writeFileSync(appGradlePath, appGradle);
+console.log('Patched android/app/build.gradle for Kotlin 17');
+
+// 6. Patch AndroidManifest.xml with exact Adhan permissions, service, and receivers
+const manifestPath = path.join(SRC_MAIN, 'AndroidManifest.xml');
+let manifest = fs.readFileSync(manifestPath, 'utf8');
+
+const permissions = [
+  'android.permission.INTERNET',
+  'android.permission.POST_NOTIFICATIONS',
+  'android.permission.SCHEDULE_EXACT_ALARM',
+  'android.permission.USE_EXACT_ALARM',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.FOREGROUND_SERVICE',
+  'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+  'android.permission.WAKE_LOCK',
+  'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+  'android.permission.VIBRATE',
+  'android.permission.USE_FULL_SCREEN_INTENT',
+];
+
+const missingPerms = permissions
+  .filter((perm) => !manifest.includes(`"${perm}"`))
+  .map((perm) => `    <uses-permission android:name="${perm}" />`)
+  .join('\n');
+
+if (missingPerms) {
+  manifest = manifest.replace('</manifest>', `\n${missingPerms}\n</manifest>`);
+}
+
+if (!manifest.includes('AdhanForegroundService')) {
+  const componentsXml = `
+        <service
+            android:name=".AdhanForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <receiver
+            android:name=".AdhanAlarmReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+`;
+  manifest = manifest.replace('</application>', `${componentsXml}\n    </application>`);
+}
+
+fs.writeFileSync(manifestPath, manifest);
+console.log('Patched AndroidManifest.xml with exact Adhan permissions & receivers');

@@ -1,0 +1,8 @@
+{
+  "name": "Remix أذكار المسلم - عائلة معلم تبسة",
+  "description": "تطبيق إسلامي شامل للأذكار اليومية والمسبحة الإلكترونية والتنبيهات بتصاميم وثيمات روحانية راقية، من إعداد وإهداء عائلة معلم تبسة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
