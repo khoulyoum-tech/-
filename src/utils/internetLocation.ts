@@ -120,9 +120,10 @@ export async function reverseGeocodeDetails(
   lng: number,
   language: Language
 ): Promise<ReverseGeocodeDetails> {
+  // 1. Primary: Backend proxy (zoom-aware, cached)
   try {
     const res = await fetch(
-      `/api/location/reverse?lat=${encodeURIComponent(lat.toFixed(4))}&lng=${encodeURIComponent(lng.toFixed(4))}&lang=${language}`
+      `/api/location/reverse?lat=${encodeURIComponent(lat.toFixed(5))}&lng=${encodeURIComponent(lng.toFixed(5))}&lang=${language}`
     );
     if (res.ok) {
       const json = (await res.json()) as {
@@ -141,8 +142,95 @@ export async function reverseGeocodeDetails(
       }
     }
   } catch {
-    // ignore and fall back to nearest named city
+    // Fall through to direct HTTPS providers below
   }
+
+  // 2. Direct OpenStreetMap Nominatim (zoom=16 for exact commune/neighborhood like عين البنيان)
+  try {
+    const nom = (await fetchJsonWithTimeout(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&zoom=16&addressdetails=1&accept-language=${encodeURIComponent(language)}`,
+      5500
+    )) as {
+      address?: {
+        neighbourhood?: string;
+        suburb?: string;
+        city_district?: string;
+        municipality?: string;
+        town?: string;
+        village?: string;
+        city?: string;
+        county?: string;
+        state?: string;
+        country?: string;
+        country_code?: string;
+      };
+    };
+    const a = nom?.address;
+    if (a) {
+      const municipality = (
+        a.municipality ||
+        a.town ||
+        a.village ||
+        a.suburb ||
+        a.city_district ||
+        a.neighbourhood ||
+        a.city ||
+        ''
+      ).trim();
+      const rawWilaya = (a.state || a.county || a.city || '').trim();
+      const isDz = isAlgeriaLocation(a.country, a.country_code);
+      const label = formatSmartLocationLabel({
+        municipality,
+        wilaya: rawWilaya,
+        country: a.country,
+        countryCode: a.country_code,
+      });
+      if (label && !/\d+\.\d{2,}/.test(label)) {
+        return {
+          label,
+          municipality: municipality || undefined,
+          wilaya: rawWilaya || undefined,
+          country: isDz ? undefined : a.country || undefined,
+        };
+      }
+    }
+  } catch {
+    // Fall through to BigDataCloud
+  }
+
+  // 3. Direct BigDataCloud reverse-geocode (fast, CORS-friendly, no API key)
+  try {
+    const bdc = (await fetchJsonWithTimeout(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(5)}&longitude=${lng.toFixed(5)}&localityLanguage=${encodeURIComponent(language)}`,
+      5500
+    )) as {
+      locality?: string;
+      city?: string;
+      principalSubdivision?: string;
+      countryName?: string;
+      countryCode?: string;
+    };
+    const municipality = (bdc?.locality || bdc?.city || '').trim();
+    const wilaya = (bdc?.principalSubdivision || bdc?.city || '').trim();
+    const isDz = isAlgeriaLocation(bdc?.countryName, bdc?.countryCode);
+    const label = formatSmartLocationLabel({
+      municipality,
+      wilaya,
+      country: bdc?.countryName,
+      countryCode: bdc?.countryCode,
+    });
+    if (label && !/\d+\.\d{2,}/.test(label)) {
+      return {
+        label,
+        municipality: municipality || undefined,
+        wilaya: wilaya || undefined,
+        country: isDz ? undefined : bdc?.countryName || undefined,
+      };
+    }
+  } catch {
+    // Fall back to nearest named city preset
+  }
+
   return { label: resolveCleanPlaceLabel(lat, lng, language) };
 }
 

@@ -57,6 +57,7 @@ import {
   WordsCrushGame,
   WowWordWheelGame,
 } from './GamesExtra3D';
+import { IslamicChallenge2027Lab } from './IslamicChallenge2027Lab';
 import {
   AkinatorGenieGame,
   BrainTest2Game,
@@ -1615,6 +1616,7 @@ export const GamesArcadeView: React.FC<GamesArcadeViewProps> = ({
 
   return (
     <div className="space-y-6 pb-8">
+      <IslamicChallenge2027Lab />
       {/* Header + Customizable Game Tabs + 6-Theme Control */}
       <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-7 shadow-[var(--shadow-card)] space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">

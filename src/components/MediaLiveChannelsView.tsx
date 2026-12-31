@@ -189,8 +189,37 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     category: 'islamic',
     streamType: 'hls',
     streamUrl: 'https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8',
+    fallbackUrl: 'https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8',
     officialUrl: 'https://aloula.sa',
     country: 'السعودية',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-almajd-quran',
+    name: 'قناة المجد للقرآن الكريم — بث متواصل 24/7',
+    category: 'islamic',
+    streamType: 'hls',
+    streamUrl: 'https://live.almajdtv.shahat.workers.dev/live/almajd/playlist.m3u8',
+    fallbackUrl: 'yt-resolve://%D9%82%D9%86%D8%A7%D8%A9+%D8%A7%D9%84%D9%85%D8%AC%D8%AF+%D9%84%D9%84%D9%82%D8%B1%D8%A2%D9%86+%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
+    officialUrl: 'https://almajdtv.com',
+    country: 'إسلامية · 24/7',
+    isHealthy: true,
+  },
+  {
+    id: 'tv-dz-tv5-coran',
+    name: 'قناة القرآن الكريم الجزائرية (TV5 Coran)',
+    category: 'islamic',
+    streamType: 'hls',
+    streamUrl: 'https://webtv.tda.dz/tv5_720p/playlist.m3u8',
+    fallbackUrl: 'yt-resolve://%D9%82%D9%86%D8%A7%D8%A9+%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86+%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85+%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+TV5+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
+    backupLinks: [
+      { label: 'بث TDA HD الرسمي', url: 'https://webtv.tda.dz/tv5_720p/playlist.m3u8', type: 'hls' },
+      { label: 'خادم وسيط Proxy', url: '/api/media/hls-proxy?url=' + encodeURIComponent('https://webtv.tda.dz/tv5_720p/playlist.m3u8'), type: 'hls' },
+      { label: 'إذاعة القرآن الجزائرية 24/7', url: 'https://webradio.tda.dz/Quran_64K.mp3', type: 'hls' },
+      { label: 'بث يوتيوب الرسمي', url: 'yt-resolve://%D9%82%D9%86%D8%A7%D8%A9+%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86+%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85+%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+TV5+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+    ],
+    officialUrl: 'https://www.entv.dz',
+    country: 'الجزائر · التلفزيون العمومي',
     isHealthy: true,
   },
   {
@@ -295,12 +324,34 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     isHealthy: true,
   },
   {
+    id: 'tv-dz-tv5-coran-dz',
+    name: 'قناة القرآن الكريم الجزائرية (TV5 Coran)',
+    category: 'algeria',
+    streamType: 'hls',
+    streamUrl: 'https://webtv.tda.dz/tv5_720p/playlist.m3u8',
+    fallbackUrl: 'yt-resolve://%D9%82%D9%86%D8%A7%D8%A9+%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86+%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85+%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+TV5',
+    backupLinks: [
+      { label: 'سيرفر TDA HD (HTTPS)', url: 'https://webtv.tda.dz/tv5_720p/playlist.m3u8', type: 'hls' },
+      { label: 'الخادم الوسيط (بدون CORS)', url: '/api/media/hls-proxy?url=' + encodeURIComponent('https://webtv.tda.dz/tv5_720p/playlist.m3u8'), type: 'hls' },
+      { label: 'البث الرسمي عبر يوتيوب', url: 'yt-resolve://%D9%82%D9%86%D8%A7%D8%A9+%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86+%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85+%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+TV5+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+    ],
+    officialUrl: 'https://www.entv.dz',
+    country: 'الجزائر · التلفزيون العمومي',
+    isHealthy: true,
+  },
+  {
     id: 'tv-al24news',
     name: 'قناة الجزائر الدولية AL24 News',
     category: 'algeria',
     streamType: 'hls',
-    streamUrl: 'https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_240p/chunks.m3u8',
-    fallbackUrl: 'yt-resolve://AL24+News+Live+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
+    streamUrl: 'https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_720p/chunks.m3u8',
+    fallbackUrl: 'https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_240p/chunks.m3u8',
+    backupLinks: [
+      { label: 'جودة عالية HD 720p', url: 'https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_720p/chunks.m3u8', type: 'hls' },
+      { label: 'جودة اقتصادية 240p', url: 'https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_240p/chunks.m3u8', type: 'hls' },
+      { label: 'الخادم الوسيط Proxy', url: '/api/media/hls-proxy?url=' + encodeURIComponent('https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_720p/chunks.m3u8'), type: 'hls' },
+      { label: 'يوتيوب مباشر', url: 'yt-resolve://AL24+News+Live+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+    ],
     officialUrl: 'https://al24news.com',
     country: 'الجزائر',
     isHealthy: true,
@@ -312,8 +363,12 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     streamType: 'embed',
     streamUrl: 'yt-resolve://Echorouk+News+%D8%A7%D9%84%D8%B4%D8%B1%D9%88%D9%82+%D9%86%D9%8A%D9%88%D8%B2+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
     fallbackUrl: 'yt-resolve://EchoroukNewsTV+live',
+    backupLinks: [
+      { label: 'بث الشروق نيوز المباشر (HTTPS)', url: 'yt-resolve://Echorouk+News+%D8%A7%D9%84%D8%B4%D8%B1%D9%88%D9%82+%D9%86%D9%8A%D9%88%D8%B2+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+      { label: 'سيرفر احتياطي (Echorouk Live)', url: 'yt-resolve://EchoroukNewsTV+live', type: 'embed' },
+    ],
     officialUrl: 'https://www.echoroukonline.com',
-    country: 'الجزائر · بث يوتيوب الرسمي',
+    country: 'الجزائر · بث مباشر مستقر',
     isHealthy: true,
   },
   {
@@ -323,8 +378,12 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     streamType: 'embed',
     streamUrl: 'yt-resolve://Echorouk+TV+%D8%A7%D9%84%D8%B4%D8%B1%D9%88%D9%82+%D8%A7%D9%84%D8%B9%D8%A7%D9%85%D8%A9+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
     fallbackUrl: 'yt-resolve://EchoroukTV+official+live',
+    backupLinks: [
+      { label: 'بث الشروق العامة الرسمي', url: 'yt-resolve://Echorouk+TV+%D8%A7%D9%84%D8%B4%D8%B1%D9%88%D9%82+%D8%A7%D9%84%D8%B9%D8%A7%D9%85%D8%A9+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+      { label: 'سيرفر احتياطي', url: 'yt-resolve://EchoroukTV+official+live', type: 'embed' },
+    ],
     officialUrl: 'https://www.echoroukonline.com',
-    country: 'الجزائر · بث يوتيوب الرسمي',
+    country: 'الجزائر · بث مباشر مستقر',
     isHealthy: true,
   },
   {
@@ -334,8 +393,12 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     streamType: 'embed',
     streamUrl: 'yt-resolve://Ennahar+TV+%D8%A7%D9%84%D9%86%D9%87%D8%A7%D8%B1+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
     fallbackUrl: 'yt-resolve://EnnaharTvOfficial+live',
+    backupLinks: [
+      { label: 'بث النهار الإخباري المباشر', url: 'yt-resolve://Ennahar+TV+%D8%A7%D9%84%D9%86%D9%87%D8%A7%D8%B1+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+      { label: 'سيرفر احتياطي', url: 'yt-resolve://EnnaharTvOfficial+live', type: 'embed' },
+    ],
     officialUrl: 'https://www.ennaharonline.com',
-    country: 'الجزائر · بث يوتيوب الرسمي',
+    country: 'الجزائر · بث مباشر مستقر',
     isHealthy: true,
   },
   {
@@ -345,8 +408,12 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     streamType: 'embed',
     streamUrl: 'yt-resolve://El+Bilad+TV+%D8%A7%D9%84%D8%A8%D9%84%D8%A7%D8%AF+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
     fallbackUrl: 'yt-resolve://ElBiladTV+algerie+live',
+    backupLinks: [
+      { label: 'بث البلاد المباشر', url: 'yt-resolve://El+Bilad+TV+%D8%A7%D9%84%D8%A8%D9%84%D8%A7%D8%AF+%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+      { label: 'سيرفر احتياطي', url: 'yt-resolve://ElBiladTV+algerie+live', type: 'embed' },
+    ],
     officialUrl: 'https://www.elbilad.net',
-    country: 'الجزائر · بث يوتيوب الرسمي',
+    country: 'الجزائر · بث مباشر مستقر',
     isHealthy: true,
   },
   {
@@ -375,9 +442,14 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     id: 'tv-dz-a3-news',
     name: 'الجزائرية الثالثة الإخبارية (TV3 A3)',
     category: 'algeria',
-    streamType: 'embed',
-    streamUrl: 'yt-resolve://%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%D8%A9+A3+EPTV+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
-    fallbackUrl: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'),
+    streamType: 'hls',
+    streamUrl: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'),
+    fallbackUrl: 'yt-resolve://%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%D8%A9+A3+EPTV+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
+    backupLinks: [
+      { label: 'سيرفر Proxy (HTTPS)', url: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'), type: 'hls' },
+      { label: 'بث يوتيوب الإخبارية A3', url: 'yt-resolve://%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%D8%A9+A3+EPTV+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+      { label: 'سيرفر AL24 الإخباري البديل', url: 'https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_720p/chunks.m3u8', type: 'hls' },
+    ],
     officialUrl: 'https://www.entv.dz',
     country: 'الجزائر · التلفزيون العمومي',
     isHealthy: true,
@@ -387,8 +459,13 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     name: 'كنال ألجيري الثانية (Canal Algérie A2)',
     category: 'algeria',
     streamType: 'hls',
-    streamUrl: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'),
-    fallbackUrl: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/canal_algerie/live.livx/playlist.m3u8',
+    streamUrl: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/canal_algerie/live.livx/playlist.m3u8',
+    fallbackUrl: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'),
+    backupLinks: [
+      { label: 'سيرفر Redge HTTPS', url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/canal_algerie/live.livx/playlist.m3u8', type: 'hls' },
+      { label: 'الخادم الوسيط Proxy', url: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'), type: 'hls' },
+      { label: 'بث يوتيوب الرسمي', url: 'yt-resolve://Canal+Algerie+EPTV+live', type: 'embed' },
+    ],
     officialUrl: 'https://www.entv.dz',
     country: 'الجزائر · التلفزيون العمومي · بث مباشر',
     isHealthy: true,
@@ -397,9 +474,14 @@ const DEFAULT_CURATED_CHANNELS: LiveTvChannelDto[] = [
     id: 'tv-dz-tv1',
     name: 'القناة الوطنية الجزائرية الأولى (TV1)',
     category: 'algeria',
-    streamType: 'embed',
-    streamUrl: 'yt-resolve://EPTV+TV1+Algeria+%D8%A7%D9%84%D9%86%D8%B4%D8%B1%D8%A9+%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3%D9%8A%D8%A9',
-    fallbackUrl: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'),
+    streamType: 'hls',
+    streamUrl: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'),
+    fallbackUrl: 'yt-resolve://EPTV+TV1+Algeria+%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+%D8%A7%D9%84%D8%A3%D9%88%D9%84%D9%89+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1',
+    backupLinks: [
+      { label: 'الخادم الوسيط (HTTPS)', url: '/api/media/hls-proxy?url=' + encodeURIComponent('http://185.9.2.18/chid_347/index.m3u8'), type: 'hls' },
+      { label: 'بث EPTV TV1 الرسمي', url: 'yt-resolve://EPTV+TV1+Algeria+%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%D8%A9+%D8%A7%D9%84%D8%A3%D9%88%D9%84%D9%89+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1', type: 'embed' },
+      { label: 'قناة كنال ألجيري البديلة', url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/canal_algerie/live.livx/playlist.m3u8', type: 'hls' },
+    ],
     officialUrl: 'https://www.entv.dz',
     country: 'الجزائر · التلفزيون العمومي',
     isHealthy: true,
@@ -939,6 +1021,7 @@ const DEFAULT_RADIO_STATIONS: RadioStationDto[] = [
     region: 'الجزائر',
     category: 'quran',
     streamUrl: 'https://webradio.tda.dz/Coran_64K.mp3',
+    fallbackUrl: 'https://webradio.tda.dz/Quran_64K.mp3',
     frequency: '94.2 FM',
   },
   {
@@ -976,6 +1059,7 @@ const DEFAULT_RADIO_STATIONS: RadioStationDto[] = [
     region: 'السعودية',
     category: 'quran',
     streamUrl: 'https://stream.radiojar.com/8s5u5tpdtwzuv',
+    fallbackUrl: 'https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8',
   },
   {
     id: 'radio-cairo-quran',
@@ -1761,6 +1845,33 @@ export const MediaLiveChannelsView: React.FC<MediaLiveChannelsViewProps> = ({
         // ignore
       }
     }
+  };
+
+  const toggleTvPiP = async () => {
+    const el = videoRef.current as (HTMLVideoElement & {
+      requestPictureInPicture?: () => Promise<void>;
+    }) | null;
+    if (!el) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (typeof el.requestPictureInPicture === 'function') {
+        await el.requestPictureInPicture();
+      }
+    } catch {
+      // PiP not supported or blocked in current webview
+    }
+  };
+
+  const cycleNextServer = () => {
+    if (activeChannelLinks.length <= 1) {
+      setForceProxyPlay((v) => !v);
+      return;
+    }
+    const nextIdx = (selectedBackupIdx + 1) % activeChannelLinks.length;
+    setStreamErrorId(null);
+    setHlsEmbedFallbackId(null);
+    setSelectedBackupIdx(nextIdx);
   };
 
   // Attach HLS.js directly when watching an HLS stream (auto-switches cleanly through backupLinks if stalled)
@@ -2613,11 +2724,24 @@ export const MediaLiveChannelsView: React.FC<MediaLiveChannelsViewProps> = ({
                 <div className="flex items-center gap-2 text-xs font-bold text-[var(--accent-primary)]">
                   <span>{activeChannel.country}</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] ${
-                      activeChannel.isHealthy ? 'bg-emerald-500/15 text-emerald-700' : 'bg-amber-500/15 text-amber-700'
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${
+                      streamErrorId === activeChannel.id
+                        ? 'bg-rose-500/15 text-rose-600'
+                        : activeChannel.isHealthy
+                          ? 'bg-emerald-500/15 text-emerald-700'
+                          : 'bg-amber-500/15 text-amber-700'
                     }`}
                   >
-                    {activeChannel.isHealthy ? 'البث متصل ✓' : 'روابط احتياطية متاحة'}
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        streamErrorId === activeChannel.id
+                          ? 'bg-rose-500'
+                          : 'bg-emerald-500 animate-pulse'
+                      }`}
+                    />
+                    {streamErrorId === activeChannel.id
+                      ? 'المصدر متوقف — جرّب السيرفر البديل'
+                      : `مباشر · ${activeStreamLink.label}`}
                   </span>
                 </div>
                 <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] font-arabic-serif">
@@ -2625,6 +2749,14 @@ export const MediaLiveChannelsView: React.FC<MediaLiveChannelsViewProps> = ({
                 </h3>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={cycleNextServer}
+                  className="min-h-[38px] px-3 rounded-xl border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)] text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>تبديل السيرفر / الجودة</span>
+                </button>
                 {activeStreamLink.type === 'hls' && hlsEmbedFallbackId !== activeChannel.id && (
                   <>
                     <button
@@ -2634,6 +2766,14 @@ export const MediaLiveChannelsView: React.FC<MediaLiveChannelsViewProps> = ({
                     >
                       {tvFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
                       <span>{tvFullscreen ? 'تصغير' : 'تكبير'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void toggleTvPiP()}
+                      className="min-h-[38px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Tv className="w-3.5 h-3.5" />
+                      <span>PiP</span>
                     </button>
                     <button
                       type="button"
@@ -2649,14 +2789,6 @@ export const MediaLiveChannelsView: React.FC<MediaLiveChannelsViewProps> = ({
                     >
                       <RotateCw className="w-3.5 h-3.5" />
                       <span>تدوير</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setForceProxyPlay((v) => !v)}
-                      className="min-h-[38px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>{forceProxyPlay ? 'وسيط ✓' : 'تبديل الخادم'}</span>
                     </button>
                   </>
                 )}

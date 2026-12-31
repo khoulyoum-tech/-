@@ -87,6 +87,7 @@ import {
 import { WurshaLiveMediaPanel } from './WurshaLiveMediaPanel';
 import { MushafControlStudioModal } from './MushafControlStudioModal';
 import { QuranRecitersAppView } from './QuranRecitersAppView';
+import { SmartKhatma2027Card } from './SmartKhatma2027Card';
 import {
   QuranAudioState,
   getQuranAudioState,
@@ -2817,6 +2818,15 @@ export const QuranView: React.FC<QuranViewProps> = ({
       {/* TAB 2: MULTIPLE KHATMAS (Wursha Signature Feature) */}
       {suiteTab === 'khatmas' && (
         <div className="space-y-4">
+          <SmartKhatma2027Card
+            currentPage={page}
+            sampleAyahText={selectedAyah?.text || 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ'}
+            sampleAyahRef={
+              selectedAyah
+                ? `سورة ${currentSurahMeta.nameAr} · الآية ${formatDigits(selectedAyah.numberInSurah)}`
+                : `سورة ${currentSurahMeta.nameAr} · الصفحة ${formatDigits(page)}`
+            }
+          />
           <div
             className="rounded-3xl p-4 sm:p-5 space-y-4"
             style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}

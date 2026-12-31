@@ -43,6 +43,7 @@ import { WeatherWidgetCard } from './WeatherWidgetCard';
 import { LiveWeatherData } from '../utils/weatherService';
 import { useHistoryBackStep } from '../utils/appHistory';
 import { AdhanPhoneSetupModal } from './AdhanPhoneSetupModal';
+import { IslamicEvents2027Card } from './IslamicEvents2027Card';
 
 function computeDistanceToKaabaKm(latDeg: number, lngDeg: number): number {
   const R = 6371;
@@ -1377,6 +1378,8 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
           onTestFridayHour={onTestFridayHour}
         />
       )}
+
+      <IslamicEvents2027Card />
 
       {/* Hero Next Prayer Countdown & Qibla Compass */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">

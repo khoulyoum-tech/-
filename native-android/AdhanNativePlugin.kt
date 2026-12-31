@@ -429,13 +429,14 @@ class AdhanNativePlugin : Plugin() {
             return
         }
 
-        // Fast check: recent lastKnownLocation (< 10 minutes old)
+        // Fast check: only reuse a very fresh, accurate lastKnownLocation (< 2 minutes & < 80m accuracy)
+        // so users who moved between communes (e.g. Aïn Benian vs Algiers Centre) get exact results.
         val now = System.currentTimeMillis()
         var bestLast: Location? = null
-        for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)) {
+        for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
             try {
                 val loc = lm.getLastKnownLocation(provider)
-                if (loc != null && (now - loc.time) < 10 * 60 * 1000L) {
+                if (loc != null && (now - loc.time) < 2 * 60 * 1000L && loc.accuracy <= 80f) {
                     if (bestLast == null || loc.accuracy < bestLast.accuracy) {
                         bestLast = loc
                     }

@@ -54,6 +54,42 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
+
+  /* Guarantee reliable typing, caret visibility, and touch focus on all Android WebViews */
+  input,
+  textarea,
+  select,
+  [contenteditable="true"] {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  input[type="search"] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+/* Major Update v2027: Modern Islamic Art & Glassmorphism Elevation */
+.glass-2027 {
+  background-color: color-mix(in srgb, var(--bg-surface) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 22%, var(--border-subtle));
+  box-shadow: 0 10px 30px -12px rgba(7, 25, 42, 0.16);
+}
+
+.card-2027-gold {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--bg-surface) 94%, var(--accent-gold) 6%),
+    var(--bg-surface)
+  );
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 32%, var(--border-subtle));
+  box-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.18);
 }
 
 .font-arabic-serif {

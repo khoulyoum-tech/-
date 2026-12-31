@@ -239,5 +239,19 @@ if (!manifest.includes('AdhanForegroundService')) {
   manifest = manifest.replace('</application>', `${componentsXml}\n    </application>`);
 }
 
+if (!manifest.includes('android:usesCleartextTraffic=')) {
+  manifest = manifest.replace(
+    '<application',
+    '<application\n        android:usesCleartextTraffic="true"\n        android:hardwareAccelerated="true"'
+  );
+}
+
+if (!manifest.includes('android:windowSoftInputMode=')) {
+  manifest = manifest.replace(
+    '<activity',
+    '<activity\n            android:windowSoftInputMode="adjustResize|stateHidden"'
+  );
+}
+
 fs.writeFileSync(manifestPath, manifest);
-console.log('Patched AndroidManifest.xml with exact Adhan permissions & receivers');
+console.log('Patched AndroidManifest.xml with exact Adhan permissions, keyboard resize, cleartext HLS & receivers');

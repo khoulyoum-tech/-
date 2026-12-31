@@ -5217,13 +5217,13 @@ async function startServer(): Promise<void> {
           country_code?: string;
         };
       }>(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&accept-language=${encodeURIComponent(lang)}`,
-        4000
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&zoom=16&addressdetails=1&accept-language=${encodeURIComponent(lang)}`,
+        4500
       );
       const a = data?.address;
       const municipality =
-        a?.municipality || a?.city_district || a?.suburb || a?.neighbourhood || a?.town || a?.village || a?.city || '';
-      const rawCityOrWilaya = a?.city || a?.county || a?.state || '';
+        a?.municipality || a?.town || a?.village || a?.suburb || a?.city_district || a?.neighbourhood || a?.city || '';
+      const rawCityOrWilaya = a?.state || a?.county || a?.city || '';
       const wilaya = rawCityOrWilaya.replace(/^ولاية\s+/i, '').trim() === municipality.trim() ? '' : rawCityOrWilaya;
       const country = a?.country || '';
       const countryCode = (a?.country_code || '').toLowerCase();
