@@ -44,6 +44,7 @@ import { LiveWeatherData } from '../utils/weatherService';
 import { useHistoryBackStep } from '../utils/appHistory';
 import { AdhanPhoneSetupModal } from './AdhanPhoneSetupModal';
 import { IslamicEvents2027Card } from './IslamicEvents2027Card';
+import { ImeSafeSearchInput } from './ImeSafeSearchInput';
 
 function computeDistanceToKaabaKm(latDeg: number, lngDeg: number): number {
   const R = 6371;
@@ -1214,41 +1215,33 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
           </div>
 
           <div className="lg:col-span-7 flex flex-wrap items-center lg:justify-end gap-2">
-            <div className="relative flex-1 sm:flex-none sm:w-44">
-              <Search
-                className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{
-                  color: 'var(--text-muted)',
-                  right: language === 'ar' ? '10px' : undefined,
-                  left: language !== 'ar' ? '10px' : undefined,
-                }}
-              />
-              <input
-                type="search"
-                value={citySearch}
-                onChange={(e) => setCitySearch(e.target.value)}
-                placeholder={
-                  language === 'ar'
-                    ? 'ابحث بالبلدية أو الولاية...'
-                    : language === 'fr'
-                      ? 'Commune ou wilaya...'
-                      : 'Search commune/wilaya...'
-                }
-                aria-label={
-                  language === 'ar'
-                    ? 'بحث في البلديات والولايات'
-                    : 'Search municipalities and wilayas'
-                }
-                className={`w-full min-h-[42px] py-1.5 rounded-xl text-xs font-medium outline-none ${
-                  language === 'ar' ? 'pr-8 pl-3' : 'pl-8 pr-3'
-                }`}
-                style={{
-                  backgroundColor: 'var(--bg-surface-alt)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              />
-            </div>
+            <ImeSafeSearchInput
+              value={citySearch}
+              onValueChange={setCitySearch}
+              placeholder={
+                language === 'ar'
+                  ? 'ابحث بالبلدية أو الولاية...'
+                  : language === 'fr'
+                    ? 'Commune ou wilaya...'
+                    : 'Search commune/wilaya...'
+              }
+              ariaLabel={
+                language === 'ar'
+                  ? 'بحث في البلديات والولايات'
+                  : 'Search municipalities and wilayas'
+              }
+              isRtl={language === 'ar'}
+              iconSize="sm"
+              className="flex-1 sm:flex-none sm:w-48"
+              inputClassName={`min-h-[42px] py-1.5 rounded-xl text-xs font-medium ${
+                language === 'ar' ? 'pr-8 pl-8' : 'pl-8 pr-8'
+              }`}
+              style={{
+                backgroundColor: 'var(--bg-surface-alt)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            />
 
             <select
               aria-label={t.prayers.selectCity}

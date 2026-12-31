@@ -17,6 +17,7 @@ import { Language } from '../types';
 import { formatDigits, stripTashkeel } from '../data/adhkar';
 import { SURAH_LIST } from '../data/quran';
 import { getEffectiveVolume, subscribeAudioVolume } from '../utils/audioVolume';
+import { ImeSafeSearchInput } from './ImeSafeSearchInput';
 
 interface WorldReciterEntry {
   id: number | string;
@@ -58,8 +59,48 @@ const RIWAYAT_FILTERS = [
   { id: 'bazzi', ar: 'البزي عن ابن كثير' },
 ];
 
+const CURATED_WORLD_RECITERS: WorldReciterEntry[] = [
+  { id: 'cur-yassin-dz', name: 'الشيخ ياسين الجزائري', country: 'الجزائر', moshafName: 'ورش عن نافع - مرتل', riwayahKey: 'warsh', serverUrl: 'https://server11.mp3quran.net/qari_yassen/' },
+  { id: 'cur-omar-qazabri', name: 'الشيخ عمر القزابري', country: 'المغرب', moshafName: 'ورش عن نافع - مرتل', riwayahKey: 'warsh', serverUrl: 'https://server9.mp3quran.net/omar_warsh/' },
+  { id: 'cur-uyoun-kushi', name: 'الشيخ العيون الكوشي', country: 'المغرب', moshafName: 'ورش عن نافع - مرتل', riwayahKey: 'warsh', serverUrl: 'https://server11.mp3quran.net/koshi/' },
+  { id: 'cur-husary-hafs', name: 'الشيخ محمود خليل الحصري', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server13.mp3quran.net/husr/' },
+  { id: 'cur-husary-warsh', name: 'الشيخ محمود خليل الحصري', country: 'مصر', moshafName: 'ورش عن نافع - مرتل', riwayahKey: 'warsh', serverUrl: 'https://server13.mp3quran.net/husr/Rewayat-Warsh-A-n-Nafi/' },
+  { id: 'cur-husary-qalun', name: 'الشيخ محمود خليل الحصري', country: 'مصر', moshafName: 'قالون عن نافع - مرتل', riwayahKey: 'qalun', serverUrl: 'https://server13.mp3quran.net/husr/Rewayat-Qalon-A-n-Nafi/' },
+  { id: 'cur-husary-duri', name: 'الشيخ محمود خليل الحصري', country: 'مصر', moshafName: 'الدوري عن أبي عمرو', riwayahKey: 'duri', serverUrl: 'https://server13.mp3quran.net/husr/Rewayat-Aldori-A-n-Abi-Amr/' },
+  { id: 'cur-minshawi', name: 'الشيخ محمد صديق المنشاوي', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server10.mp3quran.net/minsh/' },
+  { id: 'cur-abdulbasit', name: 'الشيخ عبد الباسط عبد الصمد', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server7.mp3quran.net/basit/' },
+  { id: 'cur-abdulbasit-warsh', name: 'الشيخ عبد الباسط عبد الصمد', country: 'مصر', moshafName: 'ورش عن نافع - مرتل', riwayahKey: 'warsh', serverUrl: 'https://server7.mp3quran.net/basit/Rewayat-Warsh-A-n-Nafi/' },
+  { id: 'cur-banna', name: 'الشيخ محمود علي البنا', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server8.mp3quran.net/bna/' },
+  { id: 'cur-tablawi', name: 'الشيخ محمد محمود الطبلاوي', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server12.mp3quran.net/tblawi/' },
+  { id: 'cur-mustafa-ismail', name: 'الشيخ مصطفى إسماعيل', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server8.mp3quran.net/mustafa/' },
+  { id: 'cur-afasy', name: 'الشيخ مشاري راشد العفاسي', country: 'الكويت', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server8.mp3quran.net/afs/' },
+  { id: 'cur-sudais', name: 'الشيخ عبد الرحمن السديس', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server11.mp3quran.net/sds/' },
+  { id: 'cur-shuraim', name: 'الشيخ سعود الشريم', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server7.mp3quran.net/shur/' },
+  { id: 'cur-maher', name: 'الشيخ ماهر المعيقلي', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server12.mp3quran.net/maher/' },
+  { id: 'cur-yasser-dosari', name: 'الشيخ ياسر الدوسري', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server11.mp3quran.net/yasser/' },
+  { id: 'cur-nasser-qatami', name: 'الشيخ ناصر القطامي', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server6.mp3quran.net/qtm/' },
+  { id: 'cur-saad-ghamdi', name: 'الشيخ سعد الغامدي', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server7.mp3quran.net/s_gmd/' },
+  { id: 'cur-ajmi', name: 'الشيخ أحمد بن علي العجمي', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server10.mp3quran.net/ajm/' },
+  { id: 'cur-shatri', name: 'الشيخ أبو بكر الشاطري', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server11.mp3quran.net/shatri/' },
+  { id: 'cur-hudhaifi', name: 'الشيخ علي بن عبد الرحمن الحذيفي', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server9.mp3quran.net/hthfi/' },
+  { id: 'cur-ayyoub', name: 'الشيخ محمد أيوب', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server8.mp3quran.net/ayyub/' },
+  { id: 'cur-basfar', name: 'الشيخ عبد الله بصفر', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server6.mp3quran.net/bsfr/' },
+  { id: 'cur-fares-abbad', name: 'الشيخ فارس عباد', country: 'اليمن', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server8.mp3quran.net/frs_a/' },
+  { id: 'cur-idris-abkar', name: 'الشيخ إدريس أبكر', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server6.mp3quran.net/abkr/' },
+  { id: 'cur-khaled-jalil', name: 'الشيخ خالد الجليل', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server10.mp3quran.net/jleel/' },
+  { id: 'cur-raad-kurdi', name: 'القارئ رعد محمد الكردي', country: 'العراق', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server6.mp3quran.net/kurdi/' },
+  { id: 'cur-islam-sobhi', name: 'القارئ إسلام صبحي', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/' },
+  { id: 'cur-hazza-balushi', name: 'القارئ هزاع البلوشي', country: 'عمان', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server11.mp3quran.net/hazza/' },
+  { id: 'cur-wadih-yamani', name: 'الشيخ وديع اليمني', country: 'اليمن', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server6.mp3quran.net/wadee/' },
+  { id: 'cur-dokali-qalun', name: 'الشيخ الدوكالي محمد العالم', country: 'ليبيا', moshafName: 'قالون عن نافع - مرتل', riwayahKey: 'qalun', serverUrl: 'https://server7.mp3quran.net/dokali/' },
+  { id: 'cur-abdullah-kamel', name: 'الشيخ عبد الله كامل', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server16.mp3quran.net/kamel/Rewayat-Hafs-A-n-Assem/' },
+  { id: 'cur-saber-abdulhakam', name: 'الشيخ صابر عبد الحكم', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server12.mp3quran.net/hkm/' },
+  { id: 'cur-arkani', name: 'الشيخ عبد الولي الأركاني', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server6.mp3quran.net/arkani/' },
+  { id: 'cur-sufi-susi', name: 'الشيخ عبد الرشيد صوفي', country: 'الصومال', moshafName: 'السوسي عن أبي عمرو', riwayahKey: 'susi', serverUrl: 'https://server16.mp3quran.net/soufi/Rewayat-Assosi-A-n-Abi-Amr/' },
+];
+
 export const QuranRecitersAppView: React.FC<{ language: Language }> = ({ language }) => {
-  const [reciters, setReciters] = useState<WorldReciterEntry[]>([]);
+  const [reciters, setReciters] = useState<WorldReciterEntry[]>(CURATED_WORLD_RECITERS);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLetter, setSelectedLetter] = useState('الكل');
@@ -74,7 +115,7 @@ export const QuranRecitersAppView: React.FC<{ language: Language }> = ({ languag
     }
   });
 
-  const [activeReciter, setActiveReciter] = useState<WorldReciterEntry | null>(null);
+  const [activeReciter, setActiveReciter] = useState<WorldReciterEntry | null>(CURATED_WORLD_RECITERS[0]);
   const [selectedSurah, setSelectedSurah] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
@@ -87,11 +128,22 @@ export const QuranRecitersAppView: React.FC<{ language: Language }> = ({ languag
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { reciters?: WorldReciterEntry[] } | null) => {
         if (!mounted) return;
-        const list = Array.isArray(data?.reciters) ? data.reciters : [];
-        setReciters(list);
-        if (list.length > 0) setActiveReciter((prev) => prev ?? list[0]);
+        const apiList = Array.isArray(data?.reciters) ? data.reciters : [];
+        const seen = new Set<string>();
+        const merged: WorldReciterEntry[] = [];
+        for (const item of [...CURATED_WORLD_RECITERS, ...apiList]) {
+          if (!item?.serverUrl) continue;
+          const key = item.serverUrl.trim().replace(/\/+$/, '').toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          merged.push(item);
+        }
+        setReciters(merged);
+        if (merged.length > 0) setActiveReciter((prev) => prev ?? merged[0]);
       })
-      .catch(() => {})
+      .catch(() => {
+        // Keep CURATED_WORLD_RECITERS available offline
+      })
       .finally(() => {
         if (mounted) setLoading(false);
       });
@@ -310,31 +362,20 @@ export const QuranRecitersAppView: React.FC<{ language: Language }> = ({ languag
         style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
       >
         <div className="flex flex-col sm:flex-row gap-2.5">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={language === 'ar' ? 'ابحث باسم القارئ أو الرواية من بين ٤٠٠ قارئ...' : 'Search 400 reciters...'}
-              className="w-full min-h-[42px] ps-9 pe-9 rounded-2xl text-xs sm:text-sm outline-none"
-              style={{
-                backgroundColor: 'var(--bg-surface-alt)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-subtle)',
-              }}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute top-1/2 -translate-y-1/2 end-3"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          <ImeSafeSearchInput
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+            placeholder={language === 'ar' ? 'ابحث باسم القارئ أو الرواية أو البلد...' : 'Search 400+ reciters...'}
+            ariaLabel={language === 'ar' ? 'بحث عن قارئ' : 'Search reciters'}
+            isRtl={language === 'ar'}
+            className="flex-1"
+            inputClassName="min-h-[42px] py-2 ps-9 pe-9 rounded-2xl text-xs sm:text-sm"
+            style={{
+              backgroundColor: 'var(--bg-surface-alt)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          />
 
           <select
             aria-label={language === 'ar' ? 'تصفية حسب الرواية' : 'Filter by Riwayah'}

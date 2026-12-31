@@ -248,7 +248,11 @@ export type AppIconStyle =
   | '3d_beveled_gem'
   | '3d_gold_coin'
   | '3d_glass_prism'
-  | '3d_ceramic_tile';
+  | '3d_ceramic_tile'
+  | 'glass_emerald_orb'
+  | 'glass_aurora_tile'
+  | 'glass_gold_frame'
+  | 'glass_frost_capsule';
 
 export type QiblaCompassThemeId =
   | 'kaaba_gold'

@@ -93,6 +93,7 @@ import { ALF_SUNNAH_ITEMS } from '../data/alfSunnah';
 import { SUPPLICATIONS_DATA } from '../data/duas';
 import { PRAYER_CITY_PRESETS } from '../data/prayerCities';
 import { ALGERIA_MUNICIPALITIES, getMunicipalitiesForWilaya } from '../data/algeriaMunicipalities';
+import { ImeSafeSearchInput } from './ImeSafeSearchInput';
 import {
   CrescentShapeId,
   MOSQUE_BG_SYNC_EVENT,
@@ -5828,36 +5829,28 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
               </p>
             )}
 
-            <div className="relative">
-              <Search
-                className="w-4 h-4 absolute top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{
-                  color: 'var(--text-muted)',
-                  right: language === 'ar' ? '12px' : undefined,
-                  left: language !== 'ar' ? '12px' : undefined,
-                }}
-              />
-              <input
-                type="search"
-                value={wilayaSearch}
-                onChange={(e) => setWilayaSearch(e.target.value)}
-                placeholder={
-                  language === 'ar'
-                    ? 'ابحث باسم البلدية أو الولاية أو الرقم (01 إلى 69)...'
-                    : language === 'fr'
-                      ? 'Chercher une commune ou wilaya (01-69)...'
-                      : 'Search commune or 69 Algerian Wilayas...'
-                }
-                className={`w-full min-h-[42px] py-2 rounded-xl text-xs sm:text-sm outline-none ${
-                  language === 'ar' ? 'pr-9 pl-4' : 'pl-9 pr-4'
-                }`}
-                style={{
-                  backgroundColor: 'var(--bg-surface-alt)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              />
-            </div>
+            <ImeSafeSearchInput
+              value={wilayaSearch}
+              onValueChange={setWilayaSearch}
+              placeholder={
+                language === 'ar'
+                  ? 'ابحث باسم البلدية أو الولاية أو الرقم (01 إلى 69)...'
+                  : language === 'fr'
+                    ? 'Chercher une commune ou wilaya (01-69)...'
+                    : 'Search commune or 69 Algerian Wilayas...'
+              }
+              ariaLabel={language === 'ar' ? 'بحث في البلديات والولايات' : 'Search wilayas'}
+              isRtl={language === 'ar'}
+              iconSize="sm"
+              inputClassName={`min-h-[42px] py-2 rounded-xl text-xs sm:text-sm ${
+                language === 'ar' ? 'pr-9 pl-9' : 'pl-9 pr-9'
+              }`}
+              style={{
+                backgroundColor: 'var(--bg-surface-alt)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            />
 
             {filteredMunicipalities.length > 0 && (
               <div

@@ -172,16 +172,22 @@ let manifest = fs.readFileSync(manifestPath, 'utf8');
 
 const permissions = [
   'android.permission.INTERNET',
+  'android.permission.ACCESS_NETWORK_STATE',
+  'android.permission.ACCESS_WIFI_STATE',
   'android.permission.ACCESS_FINE_LOCATION',
   'android.permission.ACCESS_COARSE_LOCATION',
+  'android.permission.ACCESS_BACKGROUND_LOCATION',
   'android.permission.RECORD_AUDIO',
   'android.permission.MODIFY_AUDIO_SETTINGS',
+  'android.permission.BLUETOOTH_CONNECT',
   'android.permission.CAMERA',
   'android.permission.READ_MEDIA_IMAGES',
   'android.permission.READ_MEDIA_AUDIO',
+  'android.permission.READ_MEDIA_VIDEO',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.SCHEDULE_EXACT_ALARM',
   'android.permission.USE_EXACT_ALARM',
+  'android.permission.SET_ALARM',
   'android.permission.RECEIVE_BOOT_COMPLETED',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
@@ -198,6 +204,11 @@ const missingPermsList = permissions
 if (!manifest.includes('"android.permission.READ_EXTERNAL_STORAGE"')) {
   missingPermsList.push(
     '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />'
+  );
+}
+if (!manifest.includes('"android.permission.WRITE_EXTERNAL_STORAGE"')) {
+  missingPermsList.push(
+    '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />'
   );
 }
 

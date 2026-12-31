@@ -76,6 +76,29 @@ import {
   sendTestAdhanWebPush,
 } from '../utils/webPushClient';
 import { downloadPrayerTimesAlarmCalendar } from '../utils/prayerCalendarExport';
+import { ImeSafeSearchInput } from './ImeSafeSearchInput';
+
+export const GLOBAL_LIVE_BG_STORAGE_KEY = 'zad_live_bg_wallpaper_v1';
+export const GLOBAL_LIVE_BG_EVENT = 'zad-live-bg-changed';
+
+export interface GlobalLiveBgPayload {
+  id: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  gradientColors: [string, string, string];
+  accentColor: string;
+  animationStyle: AdhanWallpaperItem['animationStyle'];
+  title: string;
+}
+
+function broadcastGlobalLiveBg(payload: GlobalLiveBgPayload) {
+  try {
+    localStorage.setItem(GLOBAL_LIVE_BG_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors
+  }
+  window.dispatchEvent(new CustomEvent(GLOBAL_LIVE_BG_EVENT, { detail: payload }));
+}
 
 interface AdhanScreenViewProps {
   language: Language;
@@ -199,18 +222,27 @@ export const AdhanScreenView: React.FC<AdhanScreenViewProps> = ({
 
   useEffect(() => {
     const unsub = subscribeAdhanAudio(setPlayback);
-    const timer = window.setInterval(() => {
-      setTebessaClock(getTebessaTimeString());
-    }, 1000);
     void getWebPushStatus().then((st) => {
       setPushSupported(st.supported);
       setPushSubscribed(st.subscribed);
     });
     return () => {
       unsub();
-      window.clearInterval(timer);
     };
   }, []);
+
+  // Pause 1-second clock tick whenever a full-screen portal (Muezzins / Wallpapers) is open
+  // so background re-renders never interfere with Android Gboard Arabic IME typing or scrolling.
+  useEffect(() => {
+    if (adhanSubView !== 'none') return;
+    setTebessaClock(getTebessaTimeString());
+    const timer = window.setInterval(() => {
+      setTebessaClock(getTebessaTimeString());
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [adhanSubView]);
 
   useEffect(() => {
     if (!panelNonce) return;
@@ -429,15 +461,51 @@ export const AdhanScreenView: React.FC<AdhanScreenViewProps> = ({
     setExportProgress(null);
   };
 
+  const applyWallpaperEverywhere = (wp: AdhanWallpaperItem, videoUrl?: string) => {
+    setSelectedWallpaperId(wp.id);
+    setMotionOverride(wp.animationStyle);
+    try {
+      localStorage.setItem('maalem_adhan_wallpaper', wp.id);
+    } catch {
+      // ignore
+    }
+    const prev = loadMosqueBgConfig();
+    const mapped = mapAdhanStyleToMotionEffect(wp.animationStyle);
+    const next = { ...prev, motionEffect: mapped };
+    saveMosqueBgConfig(next);
+    window.dispatchEvent(new CustomEvent(MOSQUE_BG_SYNC_EVENT, { detail: next }));
+    broadcastGlobalLiveBg({
+      id: wp.id,
+      imageUrl: wp.imageUrl,
+      videoUrl,
+      gradientColors: wp.gradientColors,
+      accentColor: wp.accentColor,
+      animationStyle: wp.animationStyle,
+      title: wp.title[language] || wp.title.ar,
+    });
+    setMediaFeedback(
+      language === 'ar'
+        ? `تم دمج واعتماد الخلفية الحية «${wp.title.ar}» تلقائياً على كامل التطبيق ✓`
+        : `Live wallpaper "${wp.title[language]}" integrated across the app ✓`
+    );
+    window.setTimeout(() => setMediaFeedback(null), 3600);
+  };
+
   const handleDownloadAnimated = async (wp: AdhanWallpaperItem) => {
     setExportProgress({ id: wp.id, kind: 'video', pct: 5 });
-    await downloadAnimatedWallpaperWebm(
+    const res = await downloadAnimatedWallpaperWebm(
       wp,
       language,
       includeClockInExport ? tebessaClock.time : undefined,
       (pct) => setExportProgress({ id: wp.id, kind: 'video', pct })
     );
     setExportProgress(null);
+    // Automatically integrate the downloaded animated wallpaper into the Adhan screen & app background
+    applyWallpaperEverywhere(wp);
+    if (res === 'webm' || res === 'svg') {
+      setSyncedNotice(true);
+      window.setTimeout(() => setSyncedNotice(false), 3000);
+    }
   };
 
   const regionCounts = useMemo(() => {
@@ -1109,10 +1177,19 @@ export const AdhanScreenView: React.FC<AdhanScreenViewProps> = ({
                         detail: { wallpaperId: 'custom_adhan_upload', motionOverride: 'stars' },
                       })
                     );
+                    broadcastGlobalLiveBg({
+                      id: 'custom_adhan_upload',
+                      imageUrl: meta.kind === 'image' ? meta.objectUrl : undefined,
+                      videoUrl: meta.kind === 'video' ? meta.objectUrl : undefined,
+                      gradientColors: ['#09152B', '#143A5E', '#B48332'],
+                      accentColor: '#FDE047',
+                      animationStyle: 'stars',
+                      title: meta.name || 'خلفية فيديو حية',
+                    });
                     setMediaFeedback(
                       meta.kind === 'video'
-                        ? `تم دمج خلفية الفيديو الحية لشاشة المؤذن تلقائياً: ${meta.name}`
-                        : `تم دمج الخلفية الحية لشاشة المؤذن تلقائياً: ${meta.name}`
+                        ? `تم دمج خلفية الفيديو الحية على كامل التطبيق تلقائياً: ${meta.name} ✓`
+                        : `تم دمج الخلفية الحية على كامل التطبيق تلقائياً: ${meta.name} ✓`
                     );
                     setSyncedNotice(true);
                     window.setTimeout(() => {
@@ -1226,10 +1303,7 @@ export const AdhanScreenView: React.FC<AdhanScreenViewProps> = ({
                   <div className="space-y-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedWallpaperId(wp.id);
-                        setMotionOverride(wp.animationStyle);
-                      }}
+                      onClick={() => applyWallpaperEverywhere(wp)}
                       className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                       style={{
                         backgroundColor: isSelected ? 'var(--accent-primary)' : 'var(--bg-surface)',
@@ -1372,30 +1446,19 @@ export const AdhanScreenView: React.FC<AdhanScreenViewProps> = ({
               : `Default: ${activeMuezzin.name[language]}`}
           </div>
 
-          <div className="relative w-full lg:w-80 shrink-0">
-            <Search
-              className="w-4 h-4 absolute top-1/2 -translate-y-1/2 pointer-events-none"
-              style={{
-                color: 'var(--text-muted)',
-                right: language === 'ar' ? '14px' : undefined,
-                left: language !== 'ar' ? '14px' : undefined,
-              }}
-            />
-            <input
-              type="search"
-              value={muezzinQuery}
-              onChange={(e) => setMuezzinQuery(e.target.value)}
-              placeholder={tLocal.searchMuezzin}
-              className={`w-full min-h-[44px] py-2 rounded-xl text-sm outline-none ${
-                language === 'ar' ? 'pr-10 pl-4' : 'pl-10 pr-4'
-              }`}
-              style={{
-                backgroundColor: 'var(--bg-surface-alt)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-subtle)',
-              }}
-            />
-          </div>
+          <ImeSafeSearchInput
+            value={muezzinQuery}
+            onValueChange={setMuezzinQuery}
+            placeholder={tLocal.searchMuezzin}
+            ariaLabel={tLocal.searchMuezzin}
+            isRtl={language === 'ar'}
+            className="w-full lg:w-80 shrink-0"
+            style={{
+              backgroundColor: 'var(--bg-surface-alt)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          />
         </div>
 
         {/* Region Filter Tabs */}

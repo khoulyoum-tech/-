@@ -198,7 +198,13 @@ import { AlarmView } from './components/AlarmView';
 import { AdhkarWeeklyChart } from './components/AdhkarWeeklyChart';
 import { AdhkarStreakCard } from './components/AdhkarStreakCard';
 import { OfflineBanner, PWAInstallButton } from './components/PWAStatusAndInstall';
-import { AdhanScreenView } from './components/AdhanScreenView';
+import {
+  AdhanScreenView,
+  GLOBAL_LIVE_BG_EVENT,
+  GLOBAL_LIVE_BG_STORAGE_KEY,
+  GlobalLiveBgPayload,
+} from './components/AdhanScreenView';
+import { AppSplashScreen } from './components/AppSplashScreen';
 import { IslamicAgendaView } from './components/IslamicAgendaView';
 import { CharityOrphansView } from './components/CharityOrphansView';
 import { SallatAlKhayrView } from './components/SallatAlKhayrView';
@@ -679,6 +685,23 @@ export default function App() {
     return localStorage.getItem('maalem_walking_auto_track') === 'true';
   });
   const [mosqueBgConfig, setMosqueBgConfig] = useState<MosqueBgConfig>(loadMosqueBgConfig);
+  const [globalLiveBg, setGlobalLiveBg] = useState<GlobalLiveBgPayload | null>(() => {
+    try {
+      const raw = localStorage.getItem(GLOBAL_LIVE_BG_STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw) as GlobalLiveBgPayload;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    const onLiveBg = (ev: Event) => {
+      const detail = (ev as CustomEvent<GlobalLiveBgPayload | null>).detail;
+      setGlobalLiveBg(detail || null);
+    };
+    window.addEventListener(GLOBAL_LIVE_BG_EVENT, onLiveBg);
+    return () => window.removeEventListener(GLOBAL_LIVE_BG_EVENT, onLiveBg);
+  }, []);
   useEffect(() => {
     saveMosqueBgConfig(mosqueBgConfig);
   }, [mosqueBgConfig]);
@@ -2889,6 +2912,43 @@ export default function App() {
         currentTheme.isGlass ? 'theme-glass' : ''
       } ${reminderSettings.popupsDisabled ? 'popups-disabled' : ''}`}
     >
+      {/* Branded Zad Al-Muslim Splash Screen */}
+      <AppSplashScreen language={language} />
+
+      {/* Auto-integrated Global Live Wallpaper / Video Backdrop (non-blocking, subtle opacity) */}
+      {globalLiveBg && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        >
+          {globalLiveBg.videoUrl ? (
+            <video
+              key={globalLiveBg.videoUrl}
+              src={globalLiveBg.videoUrl}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="w-full h-full object-cover opacity-[0.18]"
+            />
+          ) : globalLiveBg.imageUrl ? (
+            <img
+              src={globalLiveBg.imageUrl}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover opacity-[0.12] transition-opacity duration-700"
+            />
+          ) : (
+            <div
+              className="w-full h-full opacity-[0.14]"
+              style={{
+                background: `linear-gradient(135deg, ${globalLiveBg.gradientColors[0]}, ${globalLiveBg.gradientColors[1]}, ${globalLiveBg.gradientColors[2]})`,
+              }}
+            />
+          )}
+        </div>
+      )}
+
       {/* Toggleable Global Geometric Shapes & Visual Effects Across Entire App (only mounted when active) */}
       {hasAnyGlobalEffect && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[5] overflow-hidden">

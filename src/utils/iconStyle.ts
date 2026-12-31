@@ -123,6 +123,30 @@ export const APP_ICON_STYLES: AppIconStyleConfig[] = [
     subtitle: { ar: 'مربع خزفي بارز مع إضاءة علوية', fr: 'Carreau céramique en relief', en: 'Raised glossy ceramic badge' },
     radiusClass: 'rounded-2xl icon-3d-ceramic',
   },
+  {
+    id: 'glass_emerald_orb',
+    name: { ar: 'كرة زجاجية زمردية', fr: 'Orbe Verre Émeraude', en: 'Glass Emerald Orb' },
+    subtitle: { ar: 'أيقونة دائرية بلمعان الزجاج المصقول', fr: 'Orbe vitré émeraude lumineux', en: 'Circular specular frosted glass orb' },
+    radiusClass: 'rounded-full icon-glass-specular',
+  },
+  {
+    id: 'glass_aurora_tile',
+    name: { ar: 'مربع شفق زجاجي', fr: 'Tuile Aurore Verre', en: 'Glass Aurora Tile' },
+    subtitle: { ar: 'شفافية بلورية ناعمة مع توهج لوني عصري', fr: 'Verre dépoli à halo aurore', en: 'Translucent glass tile with aurora halo' },
+    radiusClass: 'rounded-[22px] icon-glass-specular',
+  },
+  {
+    id: 'glass_gold_frame',
+    name: { ar: 'زجاج بإطار ذهبي', fr: 'Verre Cadre Or', en: 'Glass Gold Frame' },
+    subtitle: { ar: 'لوح زجاجي فاخر محاط بخط ذهبي رفيع', fr: 'Verre cristallin cerclé d’or', en: 'Crystal glass badge framed in fine gold' },
+    radiusClass: 'rounded-2xl icon-glass-specular',
+  },
+  {
+    id: 'glass_frost_capsule',
+    name: { ar: 'كبسولة ثلجية شفافة', fr: 'Capsule Givrée', en: 'Frost Glass Capsule' },
+    subtitle: { ar: 'مظهر iOS 2027 الثلجي الفائق الصفاء', fr: 'Effet verre givré ultra clair', en: 'Minimal ultra-frosted liquid glass style' },
+    radiusClass: 'rounded-[18px] icon-glass-specular',
+  },
 ];
 
 export function getAppIconPresentation(
@@ -311,6 +335,50 @@ export function getAppIconPresentation(
           borderTop: '2px solid rgba(255,255,255,0.72)',
           borderBottom: '4px solid rgba(15,23,42,0.35)',
           boxShadow: '0 8px 16px rgba(15,23,42,0.22), inset 0 1px 2px rgba(255,255,255,0.5)',
+        },
+      };
+    case 'glass_emerald_orb':
+      return {
+        className: 'rounded-full icon-glass-specular backdrop-blur-md',
+        style: {
+          background: `radial-gradient(circle at 28% 22%, rgba(255,255,255,0.58) 0%, color-mix(in srgb, ${bg} 78%, transparent) 44%, color-mix(in srgb, ${bg} 92%, #042F2E) 100%)`,
+          color: fg,
+          border: '1.5px solid rgba(255,255,255,0.62)',
+          boxShadow:
+            'inset 0 2px 6px rgba(255,255,255,0.65), inset 0 -4px 8px rgba(4,47,46,0.28), 0 8px 20px rgba(5,150,105,0.28)',
+        },
+      };
+    case 'glass_aurora_tile':
+      return {
+        className: 'rounded-[22px] icon-glass-specular backdrop-blur-md',
+        style: {
+          background: `linear-gradient(135deg, rgba(255,255,255,0.48) 0%, color-mix(in srgb, ${bg} 68%, transparent) 48%, color-mix(in srgb, ${bg} 82%, #1E3A8A) 100%)`,
+          color: fg,
+          border: '1.5px solid rgba(255,255,255,0.7)',
+          boxShadow:
+            'inset 1px 2px 8px rgba(255,255,255,0.7), inset -2px -3px 8px rgba(15,23,42,0.18), 0 10px 24px rgba(14,165,233,0.28)',
+        },
+      };
+    case 'glass_gold_frame':
+      return {
+        className: 'rounded-2xl icon-glass-specular backdrop-blur-md',
+        style: {
+          background: `linear-gradient(145deg, rgba(255,255,255,0.36) 0%, color-mix(in srgb, ${bg} 76%, transparent) 60%, color-mix(in srgb, ${bg} 88%, #0F172A) 100%)`,
+          color: fg,
+          border: '1.75px solid rgba(251, 191, 36, 0.85)',
+          boxShadow:
+            'inset 0 2px 5px rgba(255,255,255,0.58), 0 8px 22px rgba(180,131,50,0.26)',
+        },
+      };
+    case 'glass_frost_capsule':
+      return {
+        className: 'rounded-[18px] icon-glass-specular backdrop-blur-lg',
+        style: {
+          background: `color-mix(in srgb, ${highContrastAccent} 18%, rgba(255,255,255,0.32))`,
+          color: highContrastAccent,
+          border: '1.5px solid rgba(255,255,255,0.68)',
+          boxShadow:
+            'inset 0 1px 4px rgba(255,255,255,0.78), 0 6px 18px rgba(15,23,42,0.14)',
         },
       };
     case 'circle':

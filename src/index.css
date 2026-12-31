@@ -106,6 +106,35 @@
 
 .font-mushaf {
   font-family: var(--font-mushaf-arabic);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  word-spacing: 0.06em;
+  line-height: 2.15;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+@keyframes zad-splash-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.icon-glass-specular {
+  position: relative;
+  overflow: hidden;
+}
+
+.icon-glass-specular::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.08) 42%, transparent 60%);
+  pointer-events: none;
 }
 
 /* Lightweight Glassmorphism theme styling without blocking mobile GPU scroll */
@@ -117,7 +146,10 @@
 }
 
 .theme-glass .glass-card {
-  background-color: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  background-color: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, #ffffff 36%, var(--border-subtle));
 }
 
 /* Subtle Islamic geometric tessellation overlay */
