@@ -92,6 +92,8 @@ jobs:
         run: |
           BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
           KEYSTORE="$HOME/.android/debug.keystore"
+                    mkdir -p "$HOME/.android"
+          [ -n "${{ secrets.PERMANENT_KEYSTORE_BASE64 }}" ] && echo "${{ secrets.PERMANENT_KEYSTORE_BASE64 }}" | base64 -d > "$KEYSTORE"
           if [ ! -f "$KEYSTORE" ]; then
             mkdir -p "$HOME/.android"
             keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
@@ -141,11 +143,4 @@ jobs:
             --title "أذكار المسلم - Android APK" \
             --notes "$NOTES" \
             --latest
-      - name: Export Current Keystor
-        run: |
-         echo "=== COPY THIS KEYSTORE BASE64 ==="
-         base64 -w 0 ~/.android/debug.keystore
-         echo ""
-         echo "=== END ==="
-       
-          
+      
