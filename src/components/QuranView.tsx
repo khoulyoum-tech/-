@@ -1576,16 +1576,16 @@ export const QuranView: React.FC<QuranViewProps> = ({
               : 'max-w-[720px]';
 
     const effectiveShowTajweed = activeEdition.tajweed || symbolsConfig.showTajweedColors;
-    const hasSurahStartOnPage = groupedPageSurahs.some((g) => g.ayahs[0]?.numberInSurah === 1);
+    const quarterInHizbNum = firstPageQuarter && firstPageQuarter >= 1 ? ((firstPageQuarter - 1) % 4) + 1 : 1;
 
     return (
-      <div className={`mx-auto w-full ${isZoomed ? 'px-0' : 'px-1.5 sm:px-6'} ${widthClass}`}>
+      <div className={`mx-auto w-full ${isZoomed ? 'px-0' : 'px-1 sm:px-5'} ${widthClass}`}>
         <MushafManuscriptPageFrame
-          surahLabel={surahMetaForPage.nameAr}
-          juzHizbLabel={`الحزب ${formatDigits(hizbEdge.hizbNum)}`}
+          surahLabel={`${formatDigits(surahMetaForPage.number)} · ${surahMetaForPage.nameAr}`}
+          juzHizbLabel={`جزء ${formatDigits(hizbEdge.juzNum)} حزب ${formatDigits(hizbEdge.hizbNum)} ربع ${formatDigits(quarterInHizbNum)}`}
           rightEdgeBadge={hizbEdge.rightEdgeBadge}
           leftEdgeBadge={hizbEdge.leftEdgeBadge}
-          pageNumberText={`${formatDigits(pNum)} / 604`}
+          pageNumberText={formatDigits(pNum)}
           isBookmarked={isBookmarked}
           onToggleBookmark={toggleBookmarkPage}
           onClickSurah={() => {
@@ -1682,26 +1682,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
                   color: activeMushafTheme.textColor,
                 }}
               >
-                {/* Keep ornate Surah Cartouche header visible even on mid-surah pages */}
-                {!hasSurahStartOnPage && symbolsConfig.showSurahCartouche && (
-                  <div className="mb-1">
-                    <MushafSurahCartouche
-                      title={`سورة ${surahMetaForPage.nameAr.replace(/^سورة\s+/u, '')}`}
-                      rightMeta={surahMetaForPage.revelationType === 'Meccan' ? 'مكية' : 'مدنية'}
-                      leftMeta={`آياتها ${formatDigits(surahMetaForPage.ayahsCount)}`}
-                      nightReading={activeMushafTheme.isDark}
-                      cartoucheColor={frameConfig.cartoucheColor || mushafCartoucheColor}
-                      customBgColor={frameConfig.surahBoxBgColor}
-                      customBorderColor={frameConfig.surahBoxBorderColor}
-                      customTextColor={frameConfig.surahBoxTextColor}
-                      scalePct={Math.max(82, (frameConfig.surahBoxScalePct ?? 100) - 8)}
-                      onClick={() => {
-                        setIndexTab('surahs');
-                        setIndexOpen(true);
-                      }}
-                    />
-                  </div>
-                )}
+                {/* Ornate Surah Banner is intentionally rendered ONLY when a new Surah begins (ayah === 1) */}
 
                 {groupedPageSurahs.map((group) => {
                   const sMeta = SURAH_LIST.find((s) => s.number === group.surahNumber);

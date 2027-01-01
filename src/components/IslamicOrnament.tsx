@@ -137,8 +137,8 @@ export const AyahNumberRosette: React.FC<{
   const baseEm = scale === 'compact' ? 1.38 : scale === 'large' ? 1.95 : 1.65;
   const factor = scalePct && scalePct > 0 ? scalePct / 100 : 1;
   const dim = `${(baseEm * factor).toFixed(2)}em`;
-  const petalFill = bgColor || (nightReading ? '#3F4E22' : '#B7C479');
-  const petalStroke = accentColor || (nightReading ? '#9CAF60' : '#6A7B30');
+  const petalFill = bgColor || (nightReading ? '#5A6122' : '#CDD261');
+  const petalStroke = accentColor || (nightReading ? '#B5BC4D' : '#7D8226');
   return (
   <span
     className="inline-flex items-center justify-center relative align-middle mx-1 select-none"
@@ -265,76 +265,106 @@ export const MushafSurahCartouche: React.FC<{
             }
           : undefined
       }
-      className={`relative py-1.5 sm:py-2 px-1 bg-transparent border-0 shadow-none overflow-visible select-none ${
-        onClick ? 'cursor-pointer transition-opacity hover:opacity-85 active:scale-[0.99]' : ''
+      className={`relative rounded-sm p-[2px] overflow-hidden select-none ${
+        onClick ? 'cursor-pointer transition-transform hover:scale-[1.006] active:scale-[0.995]' : ''
       }`}
+      style={{
+        backgroundColor: outerBorder || '#3B281B',
+        border: `1.5px solid ${outerBorder || '#3B281B'}`,
+        boxShadow: '0 2px 6px rgba(45, 28, 16, 0.16)',
+      }}
     >
-      <div className="relative flex flex-col items-center justify-center gap-1 bg-transparent border-0">
-        <div className="w-full flex items-center justify-between gap-2 sm:gap-3 px-1">
-          {/* Right slim metadata (no heavy box) */}
-          <span
-            className="font-bold shrink-0 whitespace-nowrap opacity-75"
-            style={{
-              fontSize: `${Math.round(10.5 * fontScaleRatio)}px`,
-              color: metaColor,
-            }}
-          >
-            {rightMeta}
-          </span>
+      {/* Ornate Pink-Rose, Silver-Gray & Pearl-White Arabesque Banner (matching printed Warsh Mushaf screenshot) */}
+      <div
+        className="relative flex items-center justify-between gap-1.5 sm:gap-3 px-2 sm:px-4 overflow-hidden"
+        style={{
+          paddingTop: `${Math.round(7 * fontScaleRatio)}px`,
+          paddingBottom: `${Math.round(7 * fontScaleRatio)}px`,
+          background:
+            customBgColor || customCartouche
+              ? `linear-gradient(135deg, ${bandBg} 0%, ${bandAltBg} 100%)`
+              : nightReading
+                ? 'linear-gradient(90deg, #4B2A38 0%, #3E2C36 22%, #2B1F27 50%, #3E2C36 78%, #4B2A38 100%)'
+                : 'linear-gradient(90deg, #F6B9CF 0%, #D9DCE2 16%, #FCE3EC 30%, #FFF9FB 50%, #FCE3EC 70%, #D9DCE2 84%, #F6B9CF 100%)',
+          border: `1.2px solid ${nightReading ? '#A4647B' : '#B96A8A'}`,
+        }}
+      >
+        {/* Symmetrical Pink & Silver Botanical Scrollwork SVG - Right Wing */}
+        <svg
+          viewBox="0 0 180 56"
+          className="absolute inset-y-0 right-0 h-full w-36 sm:w-48 pointer-events-none opacity-90"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M180 28 C155 4 125 52 95 28 C68 6 42 50 10 28" fill="none" stroke={nightReading ? '#A57589' : '#B0B6C2'} strokeWidth="6" strokeLinecap="round" />
+          <path d="M180 28 C155 4 125 52 95 28 C68 6 42 50 10 28" fill="none" stroke={nightReading ? '#D689A7' : '#EA8FB2'} strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="148" cy="14" r="6" fill={nightReading ? '#7A3D56' : '#F3A8C5'} stroke={nightReading ? '#C7CBD4' : '#7D828C'} strokeWidth="1" />
+          <circle cx="118" cy="42" r="5" fill={nightReading ? '#7A3D56' : '#F8C7D9'} stroke={nightReading ? '#C7CBD4' : '#7D828C'} strokeWidth="1" />
+          <path d="M170 4 L178 4 L178 52 L170 52" fill="none" stroke={nightReading ? '#B87A92' : '#9B4F6E'} strokeWidth="1.2" />
+        </svg>
 
-          {/* Delicate ornamental line right */}
-          <span
-            aria-hidden="true"
-            className="flex-1 h-px"
-            style={{
-              background: `linear-gradient(90deg, transparent, ${bandAccent}AA, transparent)`,
-            }}
-          />
+        {/* Symmetrical Pink & Silver Botanical Scrollwork SVG - Left Wing */}
+        <svg
+          viewBox="0 0 180 56"
+          className="absolute inset-y-0 left-0 h-full w-36 sm:w-48 pointer-events-none opacity-90 -scale-x-100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M180 28 C155 4 125 52 95 28 C68 6 42 50 10 28" fill="none" stroke={nightReading ? '#A57589' : '#B0B6C2'} strokeWidth="6" strokeLinecap="round" />
+          <path d="M180 28 C155 4 125 52 95 28 C68 6 42 50 10 28" fill="none" stroke={nightReading ? '#D689A7' : '#EA8FB2'} strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="148" cy="14" r="6" fill={nightReading ? '#7A3D56' : '#F3A8C5'} stroke={nightReading ? '#C7CBD4' : '#7D828C'} strokeWidth="1" />
+          <circle cx="118" cy="42" r="5" fill={nightReading ? '#7A3D56' : '#F8C7D9'} stroke={nightReading ? '#C7CBD4' : '#7D828C'} strokeWidth="1" />
+          <path d="M170 4 L178 4 L178 52 L170 52" fill="none" stroke={nightReading ? '#B87A92' : '#9B4F6E'} strokeWidth="1.2" />
+        </svg>
 
-          {/* Pure Frameless Transparent Surah Title */}
+        {/* Right Circular Medallion: مدنية / مكية */}
+        <div
+          className="relative z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-center leading-tight shrink-0 shadow-xs"
+          style={{
+            fontSize: `${Math.round(10.5 * fontScaleRatio)}px`,
+            backgroundColor: nightReading ? '#231A20' : '#FFFDFB',
+            color: metaColor,
+            border: `2px solid ${nightReading ? '#C07C95' : '#D47B9E'}`,
+            boxShadow: `inset 0 0 0 2px ${nightReading ? '#4A2B36' : '#FCE4EC'}`,
+          }}
+        >
+          {rightMeta}
+        </div>
+
+        {/* Center Pointed Pearl-White Calligraphy Plaque */}
+        <div
+          className="relative z-10 flex-1 max-w-[300px] sm:max-w-[360px] mx-auto px-4 sm:px-7 py-1.5 rounded-[999px] flex items-center justify-center shadow-xs"
+          style={{
+            backgroundColor: nightReading ? '#1E1820' : '#FFFFFF',
+            border: `2px solid ${nightReading ? '#C07C95' : '#DA83A6'}`,
+            boxShadow: `inset 0 0 0 2px ${nightReading ? '#3B2832' : '#FCE7F0'}`,
+          }}
+        >
           <span
             dir="rtl"
-            className="font-arabic-serif font-extrabold text-center leading-snug px-2 bg-transparent border-0"
+            className="font-arabic-serif font-extrabold text-center leading-snug whitespace-nowrap"
             style={{
-              color: titleColor,
-              fontSize: `${Math.round(23 * fontScaleRatio)}px`,
-              textShadow: nightReading
-                ? '0 1px 10px rgba(251,191,36,0.22)'
-                : '0 1px 0 rgba(255,255,255,0.65)',
+              color: nightReading ? '#FDE68A' : titleColor,
+              fontSize: `${Math.round(21 * fontScaleRatio)}px`,
             }}
           >
             {title}
           </span>
-
-          {/* Delicate ornamental line left */}
-          <span
-            aria-hidden="true"
-            className="flex-1 h-px"
-            style={{
-              background: `linear-gradient(90deg, transparent, ${bandAccent}AA, transparent)`,
-            }}
-          />
-
-          {/* Left slim metadata (no heavy box) */}
-          <span
-            className="font-bold tabular-nums shrink-0 whitespace-nowrap opacity-75"
-            style={{
-              fontSize: `${Math.round(10.5 * fontScaleRatio)}px`,
-              color: metaColor,
-            }}
-          >
-            {leftMeta}
-          </span>
         </div>
 
-        {/* Fine centered golden divider underline */}
-        <span
-          aria-hidden="true"
-          className="w-28 sm:w-36 h-[1.5px] rounded-full opacity-55"
+        {/* Left Circular Medallion: آياتها 200 */}
+        <div
+          className="relative z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full flex flex-col items-center justify-center font-bold text-center tabular-nums leading-[1.05] shrink-0 shadow-xs"
           style={{
-            background: `linear-gradient(90deg, transparent, ${cyanAccent}, ${bandAccent}, ${cyanAccent}, transparent)`,
+            fontSize: `${Math.round(9.5 * fontScaleRatio)}px`,
+            backgroundColor: nightReading ? '#231A20' : '#FFFDFB',
+            color: metaColor,
+            border: `2px solid ${nightReading ? '#C07C95' : '#D47B9E'}`,
+            boxShadow: `inset 0 0 0 2px ${nightReading ? '#4A2B36' : '#FCE4EC'}`,
           }}
-        />
+        >
+          {leftMeta}
+        </div>
       </div>
     </div>
   );
@@ -690,24 +720,26 @@ export const MushafManuscriptPageFrame: React.FC<{
       case 'wursha_turquoise_bronze':
         return {
           backgroundImage: svgUri(
-            `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'>
-              <rect x='0' y='0' width='44' height='44' fill='#2B1C12'/>
-              <rect x='1.5' y='1.5' width='41' height='41' fill='none' stroke='#D9AE68' stroke-width='0.9' stroke-opacity='0.78'/>
-              <path d='M22 2 C27 10 34 17 42 22 C34 27 27 34 22 42 C17 34 10 27 2 22 C10 17 17 10 22 2 Z' fill='#1B8D9E' fill-opacity='0.88' stroke='#EED096' stroke-width='1.1'/>
-              <path d='M22 8 C26 14 30 18 36 22 C30 26 26 30 22 36 C18 30 14 26 8 22 C14 18 18 14 22 8 Z' fill='#8C5832' stroke='#F5DEB3' stroke-width='0.9'/>
-              <circle cx='22' cy='22' r='4.2' fill='#7AE0EC' stroke='#4A2E19' stroke-width='0.9'/>
-              <circle cx='22' cy='22' r='1.7' fill='#FFF9EE'/>
-              <circle cx='0' cy='0' r='7.5' fill='#38B2C2' stroke='#EED096' stroke-width='1'/>
-              <circle cx='44' cy='0' r='7.5' fill='#38B2C2' stroke='#EED096' stroke-width='1'/>
-              <circle cx='0' cy='44' r='7.5' fill='#38B2C2' stroke='#EED096' stroke-width='1'/>
-              <circle cx='44' cy='44' r='7.5' fill='#38B2C2' stroke='#EED096' stroke-width='1'/>
-              <circle cx='0' cy='0' r='2.8' fill='#F5E1BA'/>
-              <circle cx='44' cy='0' r='2.8' fill='#F5E1BA'/>
-              <circle cx='0' cy='44' r='2.8' fill='#F5E1BA'/>
-              <circle cx='44' cy='44' r='2.8' fill='#F5E1BA'/>
+            `<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'>
+              <rect x='0' y='0' width='48' height='48' fill='#7A4924'/>
+              <rect x='1' y='1' width='46' height='46' fill='none' stroke='#F7E9D1' stroke-width='0.8' stroke-opacity='0.7'/>
+              <path d='M0 24 C10 6 18 6 24 24 C30 42 38 42 48 24' fill='none' stroke='#FFF6E6' stroke-width='1.5' stroke-opacity='0.85'/>
+              <path d='M24 0 C6 10 6 18 24 24 C42 30 42 38 24 48' fill='none' stroke='#FFF6E6' stroke-width='1.5' stroke-opacity='0.85'/>
+              <path d='M24 5 C29 12 36 19 43 24 C36 29 29 36 24 43 C19 36 12 29 5 24 C12 19 19 12 24 5 Z' fill='#B67E4A' stroke='#3E2210' stroke-width='1.1'/>
+              <path d='M24 11 C28 16 32 20 37 24 C32 28 28 32 24 37 C20 32 16 28 11 24 C16 20 20 16 24 11 Z' fill='#3AD0E3' stroke='#0D5460' stroke-width='1'/>
+              <circle cx='24' cy='24' r='4.2' fill='#A6F3FC' stroke='#164E63' stroke-width='0.9'/>
+              <circle cx='24' cy='24' r='1.7' fill='#FFFFFF'/>
+              <circle cx='0' cy='0' r='7.2' fill='#45C7DA' stroke='#3E2210' stroke-width='1'/>
+              <circle cx='48' cy='0' r='7.2' fill='#45C7DA' stroke='#3E2210' stroke-width='1'/>
+              <circle cx='0' cy='48' r='7.2' fill='#45C7DA' stroke='#3E2210' stroke-width='1'/>
+              <circle cx='48' cy='48' r='7.2' fill='#45C7DA' stroke='#3E2210' stroke-width='1'/>
+              <circle cx='0' cy='0' r='2.6' fill='#FFF6E6'/>
+              <circle cx='48' cy='0' r='2.6' fill='#FFF6E6'/>
+              <circle cx='0' cy='48' r='2.6' fill='#FFF6E6'/>
+              <circle cx='48' cy='48' r='2.6' fill='#FFF6E6'/>
             </svg>`
           ),
-          backgroundSize: '44px 44px',
+          backgroundSize: '48px 48px',
         };
       case 'cordoba_cobalt_gold':
         return {
@@ -991,46 +1023,43 @@ export const MushafManuscriptPageFrame: React.FC<{
         </div>
       )}
 
-      {/* Top Illuminated Slim Header Strip (Aligned Flush With Inner Manuscript Sheet Borders) */}
+      {/* Top Edge Bronze-Framed Plaques + Center Bookmark Ribbon (matching printed Warsh Mushaf screenshot) */}
       {showHizbHeader && (
-      <div className="relative z-20 flex items-center justify-between gap-1 px-0.5 mb-1">
+      <div className="relative z-20 flex items-center justify-between gap-1.5 px-1 -mt-2 sm:-mt-2.5 mb-1">
         <button
           type="button"
           onClick={onClickSurah}
           disabled={!onClickSurah}
-          className={`px-1.5 py-0.5 font-extrabold whitespace-nowrap flex items-center gap-1 bg-transparent border-0 shadow-none ${
-            onClickSurah ? 'cursor-pointer hover:opacity-80 active:scale-95 transition-transform' : ''
+          className={`flex-1 max-w-[44%] px-2.5 py-1 rounded-md font-bold whitespace-nowrap overflow-hidden text-ellipsis flex items-center justify-center gap-1 shadow-sm ${
+            onClickSurah ? 'cursor-pointer hover:brightness-95 active:scale-95 transition-transform' : ''
           }`}
           style={{
-            backgroundColor: 'transparent',
-            color: frameConfig?.surahBoxTextColor || (isNight ? '#FDE68A' : '#1E293B'),
-            border: 'none',
-            fontSize: `${Math.round(12 * surahPillScale)}px`,
-            lineHeight: 1.35,
+            backgroundColor: frameConfig?.surahBoxBgColor || (isNight ? '#1F242C' : '#FBF7EE'),
+            color: frameConfig?.surahBoxTextColor || (isNight ? '#FDE68A' : '#2C1E14'),
+            border: `1.5px solid ${frameConfig?.surahBoxBorderColor || '#8B5A2B'}`,
+            fontSize: `${Math.round(11.5 * surahPillScale)}px`,
+            lineHeight: 1.25,
           }}
           title={onClickSurah ? 'اختر السورة' : undefined}
         >
-          <span>{surahLabel}</span>
-          {onClickSurah && (
-            <span aria-hidden="true" className="text-[9px] opacity-60">▾</span>
-          )}
+          <span className="truncate">{surahLabel}</span>
         </button>
 
-        {/* Center Slim Bookmark Ribbon */}
+        {/* Center Bookmark Ribbon Nestled Between Both Top Edge Plaques */}
         <button
           type="button"
           onClick={onToggleBookmark}
           aria-pressed={isBookmarked}
           aria-label="Bookmark Mushaf Page"
-          className="w-6 h-6 flex items-center justify-center transition-transform active:scale-95 shrink-0"
-          title="Bookmark"
+          className="w-7 h-7 flex items-center justify-center transition-transform active:scale-95 shrink-0"
+          title="حفظ علامة الصفحة"
         >
-          <svg viewBox="0 0 24 30" className="w-5 h-6">
+          <svg viewBox="0 0 24 30" className="w-6 h-7 drop-shadow-xs">
             <path
-              d="M3 1H21V28L12 21L3 28V1Z"
-              fill={isBookmarked ? '#B91C1C' : isNight ? '#2B241E' : '#FBF7EE'}
-              stroke={isBookmarked ? '#FCD34D' : frameGold}
-              strokeWidth="1.9"
+              d="M3 1H21V28L12 20.5L3 28V1Z"
+              fill={isBookmarked ? '#B91C1C' : isNight ? '#2B241E' : '#FFFFFF'}
+              stroke={isBookmarked ? '#FCD34D' : '#8B5A2B'}
+              strokeWidth="2.1"
               strokeLinejoin="round"
             />
           </svg>
@@ -1040,20 +1069,17 @@ export const MushafManuscriptPageFrame: React.FC<{
           type="button"
           onClick={onClickJuz}
           disabled={!onClickJuz}
-          className={`px-2.5 py-0.5 rounded-md text-[11px] sm:text-[11.5px] font-bold tabular-nums whitespace-nowrap flex items-center gap-1 ${
+          className={`flex-1 max-w-[44%] px-2.5 py-1 rounded-md text-[10.5px] sm:text-[11.5px] font-bold tabular-nums whitespace-nowrap overflow-hidden text-ellipsis flex items-center justify-center gap-1 shadow-sm ${
             onClickJuz ? 'cursor-pointer hover:brightness-95 active:scale-95 transition-transform' : ''
           }`}
           style={{
-            backgroundColor: frameConfig?.surahBoxBgColor || (isNight ? '#1E242D' : '#FBF7EE'),
-            color: frameConfig?.surahBoxTextColor || (isNight ? '#FDE68A' : '#3E2C1E'),
-            border: `1px solid ${frameConfig?.surahBoxBorderColor || `${frameGold}AA`}`,
-            lineHeight: 1.35,
+            backgroundColor: frameConfig?.surahBoxBgColor || (isNight ? '#1F242C' : '#FBF7EE'),
+            color: frameConfig?.surahBoxTextColor || (isNight ? '#FDE68A' : '#2C1E14'),
+            border: `1.5px solid ${frameConfig?.surahBoxBorderColor || '#8B5A2B'}`,
+            lineHeight: 1.25,
           }}
         >
-          <span>{juzHizbLabel}</span>
-          {onClickJuz && (
-            <span aria-hidden="true" className="text-[9px] opacity-60">▾</span>
-          )}
+          <span className="truncate">{juzHizbLabel}</span>
         </button>
       </div>
       )}
@@ -1192,20 +1218,23 @@ export const MushafManuscriptPageFrame: React.FC<{
           onClick={onClickPageNumber}
           disabled={!onClickPageNumber}
           dir="ltr"
-          className={`min-h-[30px] px-4 rounded-full font-bold tabular-nums leading-none flex items-center gap-1.5 ${
+          className={`min-h-[30px] px-3.5 rounded-md font-bold tabular-nums leading-none flex items-center gap-1.5 shadow-sm ${
             onClickPageNumber ? 'cursor-pointer hover:brightness-95 active:scale-95 transition-transform' : ''
           }`}
           style={{
             backgroundColor:
               frameConfig?.pageBoxBgColor ||
-              (isNight && edgeStyle !== 'navy_geometric_gold' ? '#1E242D' : '#FFFFFF'),
+              (isNight && edgeStyle !== 'navy_geometric_gold' ? '#1E242D' : '#FBF7EE'),
             color:
               frameConfig?.pageBoxTextColor ||
-              (edgeStyle === 'navy_geometric_gold' ? '#0D5E6B' : isNight ? '#FDE68A' : '#3E2C1E'),
-            border: `1.5px solid ${frameConfig?.surahBoxBorderColor || (edgeStyle === 'navy_geometric_gold' ? '#C99738' : frameGold)}`,
+              (edgeStyle === 'navy_geometric_gold' ? '#0D5E6B' : isNight ? '#FDE68A' : '#2C1E14'),
+            border: `1.5px solid ${frameConfig?.surahBoxBorderColor || '#8B5A2B'}`,
             fontSize: `${Math.round(12 * pagePillScale)}px`,
           }}
         >
+          <svg viewBox="0 0 24 20" className="w-4 h-3.5 shrink-0" fill="#A06534" aria-hidden="true">
+            <path d="M12 4C9.5 2.5 5.5 2 2 3v14c3.5-1 7.5-.5 10 1 2.5-1.5 6.5-2 10-1V3c-3.5-1-7.5-.5-10 1Zm-1 12.2c-2.2-1-5.2-1.3-7.5-.7V4.6c2.3-.5 5.3-.2 7.5.9v10.7Zm9.5-.7c-2.3-.6-5.3-.3-7.5.7V5.5c2.2-1.1 5.2-1.4 7.5-.9v10.9Z" />
+          </svg>
           <span>{pageNumberText}</span>
         </button>
 
