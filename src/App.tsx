@@ -488,22 +488,39 @@ type NavSnapshot = {
   tasbeehSubTab: TasbeehSubTab;
 };
 
-function getInitialGameDeepLink(): { roomCode: string | null; gameType: string | null } {
+function getInitialAppDeepLink(): {
+  roomCode: string | null;
+  gameType: string | null;
+  toolId: StandaloneToolId | null;
+  query: string;
+} {
   try {
     const params = new URLSearchParams(window.location.search);
     const room = params.get('gameRoom');
     const gameType = params.get('gameType');
+    const dictWord = params.get('dict');
+    const poetText = params.get('poet');
+    const rawTool = params.get('tool');
+    const rawQuery = params.get('q') || '';
+    if (dictWord) {
+      return { roomCode: null, gameType: null, toolId: 'arabic_dictionary', query: dictWord.trim() };
+    }
+    if (poetText) {
+      return { roomCode: null, gameType: null, toolId: 'arabic_poetry', query: poetText.trim() };
+    }
     return {
       roomCode: room ? room.trim().toUpperCase() : null,
       gameType: gameType ? gameType.trim() : null,
+      toolId: rawTool ? (rawTool.trim() as StandaloneToolId) : null,
+      query: rawQuery.trim(),
     };
   } catch {
-    return { roomCode: null, gameType: null };
+    return { roomCode: null, gameType: null, toolId: null, query: '' };
   }
 }
 
 export default function App() {
-  const [initialGameLink] = useState(getInitialGameDeepLink);
+  const [initialGameLink] = useState(getInitialAppDeepLink);
   const adhanCustomMedia = useCustomMedia('adhan_bg_v1');
   // Language & Navigation State
   const [language, setLanguage] = useState<Language>(() => {
@@ -511,7 +528,7 @@ export default function App() {
     return saved || 'ar';
   });
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
-    initialGameLink.roomCode ? 'tool' : 'adhkar'
+    initialGameLink.roomCode || initialGameLink.toolId ? 'tool' : 'adhkar'
   );
   const [adhkarSubTab, setAdhkarSubTab] = useState<AdhkarSubTab>('home');
   const [prayersSubTab, setPrayersSubTab] = useState<PrayersSubTab>('times');
@@ -523,7 +540,7 @@ export default function App() {
   const [librarySubTab, setLibrarySubTab] = useState<LibrarySubTab>('books');
   const [cornerSubTab, setCornerSubTab] = useState<CornerSubTab>('brothers');
   const [activeToolId, setActiveToolId] = useState<StandaloneToolId>(() =>
-    initialGameLink.roomCode ? 'games' : 'tv_live'
+    initialGameLink.roomCode ? 'games' : initialGameLink.toolId || 'tv_live'
   );
   const [mediaLiveInitialTab, setMediaLiveInitialTab] = useState<'tv' | 'radio'>('tv');
   const [tasbeehSubTab, setTasbeehSubTab] = useState<TasbeehSubTab>('misbaha');
@@ -733,7 +750,7 @@ export default function App() {
     return localStorage.getItem('maalem_walking_auto_track') === 'true';
   });
   const [mosqueBgConfig, setMosqueBgConfig] = useState<MosqueBgConfig>(loadMosqueBgConfig);
-  const [globalLiveBg, setGlobalLiveBg] = useState<GlobalLiveBgPayload | null>(() => {
+  const [, setGlobalLiveBg] = useState<GlobalLiveBgPayload | null>(() => {
     try {
       const raw = localStorage.getItem(GLOBAL_LIVE_BG_STORAGE_KEY);
       if (!raw) return null;
@@ -851,6 +868,54 @@ export default function App() {
     label: string;
     time: string;
   } | null>(null);
+  useEffect(() => {
+    try {
+      const bridge = (
+        window as unknown as {
+          ZadDisplayBridge?: { wakeForAdhan?: (enable: boolean) => void };
+        }
+      ).ZadDisplayBridge;
+      bridge?.wakeForAdhan?.(Boolean(activeBgAdhanAlert));
+    } catch {
+      // ignore outside native Android WebView
+    }
+    return () => {
+      if (!activeBgAdhanAlert) return;
+      try {
+        const bridge = (
+          window as unknown as {
+            ZadDisplayBridge?: { wakeForAdhan?: (enable: boolean) => void };
+          }
+        ).ZadDisplayBridge;
+        bridge?.wakeForAdhan?.(false);
+      } catch {
+        // ignore
+      }
+    };
+  }, [activeBgAdhanAlert]);
+  // Bottom Navigation Dock: long-press horizontal drag offset & auto-hide inside tools
+  const [navOffsetX, setNavOffsetX] = useState<number>(() => {
+    try {
+      const raw = Number(localStorage.getItem('zad_bottom_nav_offset_v1') || '0');
+      return Number.isFinite(raw) ? Math.max(-90, Math.min(90, raw)) : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [navDragging, setNavDragging] = useState(false);
+  const navLongPressTimerRef = useRef<number | null>(null);
+  const navDragOriginRef = useRef<{ startX: number; baseOffset: number } | null>(null);
+  const [navExpandedInTool, setNavExpandedInTool] = useState(false);
+  const navAutoHideEnabled = useMemo(() => {
+    try {
+      return localStorage.getItem('zad_bottom_nav_autohide_v1') !== '0';
+    } catch {
+      return true;
+    }
+  }, []);
+  useEffect(() => {
+    setNavExpandedInTool(false);
+  }, [activeTab, activeToolId]);
   const firedBgAdhanRef = useRef<Set<string>>(new Set());
   const [detailDhikr, setDetailDhikr] = useState<DhikrItem | null>(null);
   const [activeSpotlightModal, setActiveSpotlightModal] = useState<
@@ -2963,39 +3028,7 @@ export default function App() {
       {/* Branded Zad Al-Muslim Splash Screen */}
       <AppSplashScreen language={language} />
 
-      {/* Auto-integrated Global Live Wallpaper / Video Backdrop (non-blocking, subtle opacity) */}
-      {globalLiveBg && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        >
-          {globalLiveBg.videoUrl ? (
-            <video
-              key={globalLiveBg.videoUrl}
-              src={globalLiveBg.videoUrl}
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="w-full h-full object-cover opacity-[0.18]"
-            />
-          ) : globalLiveBg.imageUrl ? (
-            <img
-              src={globalLiveBg.imageUrl}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover opacity-[0.12] transition-opacity duration-700"
-            />
-          ) : (
-            <div
-              className="w-full h-full opacity-[0.14]"
-              style={{
-                background: `linear-gradient(135deg, ${globalLiveBg.gradientColors[0]}, ${globalLiveBg.gradientColors[1]}, ${globalLiveBg.gradientColors[2]})`,
-              }}
-            />
-          )}
-        </div>
-      )}
+      {/* Live mosque wallpapers are intentionally restricted to the Adhan screen only so the main UI stays clean and readable */}
 
       {/* Toggleable Global Geometric Shapes & Visual Effects Across Entire App (only mounted when active) */}
       {hasAnyGlobalEffect && (
@@ -5005,7 +5038,14 @@ export default function App() {
             {activeToolId === 'fasting_tracker' && <FastingTrackerView language={language} />}
             {activeToolId === 'study_focus' && <StudyFocusView language={language} />}
             {activeToolId === 'dream_interpretation' && <DreamInterpretationView language={language} />}
-            {activeToolId === 'arabic_dictionary' && <ArabicDictionaryView language={language} />}
+            {activeToolId === 'arabic_dictionary' && (
+              <ArabicDictionaryView
+                language={language}
+                initialQuery={
+                  initialGameLink.toolId === 'arabic_dictionary' ? initialGameLink.query : ''
+                }
+              />
+            )}
             {activeToolId === 'habit_builder' && <HabitBuilderView language={language} />}
             {activeToolId === 'science_unit_converter' && <ScienceUnitConverterView language={language} />}
             {activeToolId === 'arabic_poetry' && (
@@ -5031,7 +5071,14 @@ export default function App() {
                     </button>
                   ))}
                 </div>
-                {poetryHubTab === 'poet' && <BeAPoetStudio language={language} />}
+                {poetryHubTab === 'poet' && (
+                  <BeAPoetStudio
+                    language={language}
+                    initialQuery={
+                      initialGameLink.toolId === 'arabic_poetry' ? initialGameLink.query : undefined
+                    }
+                  />
+                )}
                 {poetryHubTab === 'writings' && (
                   <CommunityWritingsView
                     language={language}
@@ -5582,18 +5629,90 @@ export default function App() {
         </div>
       )}
 
-      {/* Upgraded Architectural & Floating Mobile Bottom Dock Bar */}
+      {/* Collapsed Bottom Handle Pill when auto-hidden inside a standalone tool */}
+      {navAutoHideEnabled && activeTab === 'tool' && !navExpandedInTool && (
+        <button
+          type="button"
+          onClick={() => setNavExpandedInTool(true)}
+          aria-label={language === 'ar' ? 'إظهار شريط التنقل' : 'Show navigation dock'}
+          className="md:hidden fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 h-9 px-4 rounded-full shadow-lg flex items-center gap-2 text-xs font-extrabold cursor-pointer active:scale-95 transition-transform"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--bg-surface) 92%, transparent)',
+            color: 'var(--text-primary)',
+            border: '1.5px solid var(--accent-gold)',
+            backdropFilter: 'blur(12px)',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className="w-7 h-1 rounded-full"
+            style={{ backgroundColor: 'var(--accent-gold)' }}
+          />
+          <span>{language === 'ar' ? 'القائمة' : 'Menu'}</span>
+        </button>
+      )}
+
+      {/* Upgraded Architectural & Floating Mobile Bottom Dock Bar (Long-press drag left/right + Auto-hide in tools) */}
       <nav
         aria-label="Mobile navigation"
+        onPointerDown={(e) => {
+          if (navLongPressTimerRef.current) window.clearTimeout(navLongPressTimerRef.current);
+          const startX = e.clientX;
+          const baseOffset = navOffsetX;
+          navLongPressTimerRef.current = window.setTimeout(() => {
+            setNavDragging(true);
+            navDragOriginRef.current = { startX, baseOffset };
+            if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+              navigator.vibrate?.(16);
+            }
+          }, 340);
+        }}
+        onPointerMove={(e) => {
+          if (!navDragging || !navDragOriginRef.current) return;
+          const delta = e.clientX - navDragOriginRef.current.startX;
+          const clamped = Math.max(-90, Math.min(90, navDragOriginRef.current.baseOffset + delta));
+          setNavOffsetX(clamped);
+        }}
+        onPointerUp={() => {
+          if (navLongPressTimerRef.current) {
+            window.clearTimeout(navLongPressTimerRef.current);
+            navLongPressTimerRef.current = null;
+          }
+          if (navDragging) {
+            setNavDragging(false);
+            navDragOriginRef.current = null;
+            try {
+              localStorage.setItem('zad_bottom_nav_offset_v1', String(Math.round(navOffsetX)));
+            } catch {
+              // ignore storage errors
+            }
+          }
+        }}
+        onPointerCancel={() => {
+          if (navLongPressTimerRef.current) {
+            window.clearTimeout(navLongPressTimerRef.current);
+            navLongPressTimerRef.current = null;
+          }
+          setNavDragging(false);
+          navDragOriginRef.current = null;
+        }}
         className={`md:hidden fixed z-40 grid items-center transition-all duration-200 ${
+          navAutoHideEnabled && activeTab === 'tool' && !navExpandedInTool
+            ? 'translate-y-24 opacity-0 pointer-events-none'
+            : 'translate-y-0 opacity-100'
+        } ${
           bottomNavStyle === 'floating_glass_dock'
             ? 'bottom-2.5 left-2.5 right-2.5 h-[72px] px-1.5 rounded-[26px] shadow-[0_14px_34px_-6px_rgba(0,0,0,0.34)]'
             : bottomNavStyle === 'mihrab_center_dock'
               ? 'bottom-0 left-0 right-0 h-[76px] px-1.5 rounded-t-[26px] shadow-[0_-8px_28px_rgba(0,0,0,0.18)]'
               : 'bottom-0 left-0 right-0 h-[72px] shadow-lg'
-        }`}
+        } ${navDragging ? 'ring-2 ring-[var(--accent-gold)] scale-[1.01]' : ''}`}
         style={{
           gridTemplateColumns: `repeat(${bottomNavItems.length + 1}, minmax(0, 1fr))`,
+          transform:
+            navOffsetX !== 0 && !(navAutoHideEnabled && activeTab === 'tool' && !navExpandedInTool)
+              ? `translateX(${navOffsetX}px)`
+              : undefined,
           backgroundColor: currentTheme.isDark
             ? 'color-mix(in srgb, var(--bg-canvas) 97%, transparent)'
             : 'color-mix(in srgb, var(--bg-surface) 97%, transparent)',

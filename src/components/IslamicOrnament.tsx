@@ -265,87 +265,76 @@ export const MushafSurahCartouche: React.FC<{
             }
           : undefined
       }
-      className={`relative rounded-xl p-1 sm:p-1.5 overflow-hidden select-none ${
-        onClick ? 'cursor-pointer transition-transform hover:scale-[1.006] active:scale-[0.995]' : ''
+      className={`relative py-1.5 sm:py-2 px-1 bg-transparent border-0 shadow-none overflow-visible select-none ${
+        onClick ? 'cursor-pointer transition-opacity hover:opacity-85 active:scale-[0.99]' : ''
       }`}
-      style={{
-        backgroundColor: outerBorder,
-        border: `1.5px solid ${outerBorder}`,
-        boxShadow: '0 2px 10px rgba(62, 42, 26, 0.14)',
-      }}
     >
-      <div
-        className="relative rounded-lg px-2.5 sm:px-5 flex items-center justify-between gap-2 overflow-hidden"
-        style={{
-          paddingTop: `${Math.round(8 * fontScaleRatio)}px`,
-          paddingBottom: `${Math.round(8 * fontScaleRatio)}px`,
-          background: customBgColor || customCartouche
-            ? `linear-gradient(135deg, ${bandBg} 0%, ${bandBg}EE 100%)`
-            : `repeating-linear-gradient(60deg, ${bandBg} 0px, ${bandBg} 10px, ${bandAltBg} 10px, ${bandAltBg} 20px)`,
-          border: `1.5px solid ${bandAccent}`,
-        }}
-      >
-        {/* Subtle left & right arabesque accents */}
-        <div
-          aria-hidden="true"
-          className="hidden sm:block absolute inset-y-0 right-16 w-12 opacity-45 pointer-events-none"
-          style={{
-            background: `radial-gradient(circle at center, ${cyanAccent} 18%, transparent 65%)`,
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="hidden sm:block absolute inset-y-0 left-16 w-12 opacity-45 pointer-events-none"
-          style={{
-            background: `radial-gradient(circle at center, ${cyanAccent} 18%, transparent 65%)`,
-          }}
-        />
+      <div className="relative flex flex-col items-center justify-center gap-1 bg-transparent border-0">
+        <div className="w-full flex items-center justify-between gap-2 sm:gap-3 px-1">
+          {/* Right slim metadata (no heavy box) */}
+          <span
+            className="font-bold shrink-0 whitespace-nowrap opacity-75"
+            style={{
+              fontSize: `${Math.round(10.5 * fontScaleRatio)}px`,
+              color: metaColor,
+            }}
+          >
+            {rightMeta}
+          </span>
 
-        {/* Right Octagonal Medallion: مكية / مدنية */}
-        <div
-          className="relative z-10 min-w-[54px] sm:min-w-[70px] px-2 py-1 rounded-xl flex items-center justify-center font-bold text-center shadow-xs shrink-0"
-          style={{
-            fontSize: `${Math.round(11 * fontScaleRatio)}px`,
-            backgroundColor: medallionBg,
-            color: metaColor,
-            border: `2px solid ${cyanAccent}`,
-          }}
-        >
-          {rightMeta}
-        </div>
+          {/* Delicate ornamental line right */}
+          <span
+            aria-hidden="true"
+            className="flex-1 h-px"
+            style={{
+              background: `linear-gradient(90deg, transparent, ${bandAccent}AA, transparent)`,
+            }}
+          />
 
-        {/* Center Illuminated Calligraphy Cartouche */}
-        <div
-          className="relative z-10 flex-1 max-w-md mx-auto px-3 sm:px-6 py-1 rounded-2xl flex items-center justify-center shadow-xs"
-          style={{
-            backgroundColor: medallionBg,
-            border: `2px solid ${bandAccent}`,
-          }}
-        >
+          {/* Pure Frameless Transparent Surah Title */}
           <span
             dir="rtl"
-            className="font-arabic-serif font-bold text-center leading-snug"
+            className="font-arabic-serif font-extrabold text-center leading-snug px-2 bg-transparent border-0"
             style={{
               color: titleColor,
-              fontSize: `${Math.round(21 * fontScaleRatio)}px`,
+              fontSize: `${Math.round(23 * fontScaleRatio)}px`,
+              textShadow: nightReading
+                ? '0 1px 10px rgba(251,191,36,0.22)'
+                : '0 1px 0 rgba(255,255,255,0.65)',
             }}
           >
             {title}
           </span>
+
+          {/* Delicate ornamental line left */}
+          <span
+            aria-hidden="true"
+            className="flex-1 h-px"
+            style={{
+              background: `linear-gradient(90deg, transparent, ${bandAccent}AA, transparent)`,
+            }}
+          />
+
+          {/* Left slim metadata (no heavy box) */}
+          <span
+            className="font-bold tabular-nums shrink-0 whitespace-nowrap opacity-75"
+            style={{
+              fontSize: `${Math.round(10.5 * fontScaleRatio)}px`,
+              color: metaColor,
+            }}
+          >
+            {leftMeta}
+          </span>
         </div>
 
-        {/* Left Octagonal Medallion: آياتها X */}
-        <div
-          className="relative z-10 min-w-[54px] sm:min-w-[70px] px-2 py-1 rounded-xl flex items-center justify-center font-bold text-center tabular-nums shadow-xs shrink-0"
+        {/* Fine centered golden divider underline */}
+        <span
+          aria-hidden="true"
+          className="w-28 sm:w-36 h-[1.5px] rounded-full opacity-55"
           style={{
-            fontSize: `${Math.round(11 * fontScaleRatio)}px`,
-            backgroundColor: medallionBg,
-            color: metaColor,
-            border: `2px solid ${cyanAccent}`,
+            background: `linear-gradient(90deg, transparent, ${cyanAccent}, ${bandAccent}, ${cyanAccent}, transparent)`,
           }}
-        >
-          {leftMeta}
-        </div>
+        />
       </div>
     </div>
   );
@@ -1009,16 +998,15 @@ export const MushafManuscriptPageFrame: React.FC<{
           type="button"
           onClick={onClickSurah}
           disabled={!onClickSurah}
-          className={`px-2 py-0.5 rounded-md font-bold whitespace-nowrap flex items-center gap-1 ${
-            onClickSurah ? 'cursor-pointer hover:brightness-95 active:scale-95 transition-transform' : ''
+          className={`px-1.5 py-0.5 font-extrabold whitespace-nowrap flex items-center gap-1 bg-transparent border-0 shadow-none ${
+            onClickSurah ? 'cursor-pointer hover:opacity-80 active:scale-95 transition-transform' : ''
           }`}
           style={{
-            backgroundColor: frameConfig?.surahBoxBgColor || (isNight ? '#1E242D' : '#FFFFFF'),
+            backgroundColor: 'transparent',
             color: frameConfig?.surahBoxTextColor || (isNight ? '#FDE68A' : '#1E293B'),
-            border: `1.5px solid ${frameConfig?.surahBoxBorderColor || `${frameGold}CC`}`,
-            fontSize: `${Math.round(11 * surahPillScale)}px`,
+            border: 'none',
+            fontSize: `${Math.round(12 * surahPillScale)}px`,
             lineHeight: 1.35,
-            boxShadow: isNight ? undefined : '0 1px 4px rgba(15, 23, 42, 0.08)',
           }}
           title={onClickSurah ? 'اختر السورة' : undefined}
         >
@@ -1082,28 +1070,29 @@ export const MushafManuscriptPageFrame: React.FC<{
         style={{
           backgroundColor: paperBg,
           backgroundImage: isNight
-            ? 'radial-gradient(circle at 50% 18%, rgba(255,255,255,0.03), transparent 70%)'
-            : 'radial-gradient(circle at 30% 15%, rgba(255,255,255,0.65), transparent 65%), linear-gradient(90deg, rgba(120,85,40,0.04) 0%, transparent 6%, transparent 94%, rgba(120,85,40,0.05) 100%)',
+            ? 'radial-gradient(circle at 50% 18%, rgba(255,255,255,0.035), transparent 72%), repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 4px)'
+            : 'radial-gradient(ellipse at 50% 14%, rgba(255,255,255,0.75) 0%, rgba(255,252,244,0.22) 55%, rgba(160,120,60,0.06) 100%), linear-gradient(90deg, rgba(110,74,32,0.09) 0%, rgba(110,74,32,0.018) 3.5%, transparent 10%, transparent 90%, rgba(110,74,32,0.018) 96.5%, rgba(110,74,32,0.09) 100%), repeating-linear-gradient(0deg, rgba(120,85,40,0.018) 0px, rgba(120,85,40,0.018) 1px, transparent 1px, transparent 4px)',
           padding: dimensionsConfig ? `${dimensionsConfig.paddingPx}px` : undefined,
+          paddingInline: 'max(18px, 4.2%)',
           border: showInnerBorder ? `${innerBorderWidth} ${innerBorderCssStyle} ${frameGold}` : 'none',
           boxShadow: showInnerBorder
-            ? `inset 0 2px 10px rgba(40,24,8,0.12), inset 0 0 0 1px ${framePatternDark}44, 0 0 0 1px ${frameGold}55, 0 4px 14px rgba(0,0,0,0.12)`
+            ? `inset 0 2px 12px rgba(40,24,8,0.14), inset 0 0 0 1px ${framePatternDark}44, 0 0 0 1px ${frameGold}55, 0 6px 18px rgba(0,0,0,0.14)`
             : 'none',
         }}
       >
-        {/* Integrated Right Frame Edge Medallion: الجزء */}
+        {/* Integrated Right Frame Edge Medallion: الجزء (anchored strictly outside text margins) */}
         {showMarginBadge && (rightEdgeBadge || marginBadgeText) && (
           <button
             type="button"
             onClick={onClickRightEdge || onClickJuz}
             aria-label={rightEdgeBadge || marginBadgeText}
             title={rightEdgeBadge || marginBadgeText}
-            className="flex absolute top-[38%] -translate-y-1/2 z-30 px-1 py-2.5 rounded-lg items-center justify-center font-extrabold shadow-md select-none leading-none cursor-pointer hover:brightness-95 active:scale-95 transition-transform"
+            className="hidden sm:flex absolute top-[38%] -translate-y-1/2 z-30 px-1 py-2 rounded-lg items-center justify-center font-extrabold shadow-md select-none leading-none cursor-pointer hover:brightness-95 active:scale-95 transition-transform"
             style={{
-              right: !showOuterFrame ? '-10px' : '-14px',
+              right: !showOuterFrame ? '-22px' : '-26px',
               writingMode: 'vertical-rl',
               textOrientation: 'mixed',
-              fontSize: '10px',
+              fontSize: '9.5px',
               letterSpacing: '0.01em',
               backgroundColor: edgeStyle === 'wursha_turquoise_bronze' ? '#DFF5F7' : symbolBg,
               color: edgeStyle === 'wursha_turquoise_bronze' ? '#0D444E' : (frameConfig?.symbolAccentColor || pillText),
@@ -1115,19 +1104,19 @@ export const MushafManuscriptPageFrame: React.FC<{
           </button>
         )}
 
-        {/* Integrated Left Frame Edge Medallion: الربع / النصف / ثلاثة أرباع / الثمن */}
+        {/* Integrated Left Frame Edge Medallion: الربع / النصف / ثلاثة أرباع / الثمن (strictly outside text margins) */}
         {showMarginBadge && leftEdgeBadge && (
           <button
             type="button"
             onClick={onClickJuz}
             aria-label={leftEdgeBadge}
             title={leftEdgeBadge}
-            className="flex absolute top-[38%] -translate-y-1/2 z-30 px-1 py-2.5 rounded-lg items-center justify-center font-extrabold shadow-md select-none leading-none cursor-pointer hover:brightness-95 active:scale-95 transition-transform"
+            className="hidden sm:flex absolute top-[38%] -translate-y-1/2 z-30 px-1 py-2 rounded-lg items-center justify-center font-extrabold shadow-md select-none leading-none cursor-pointer hover:brightness-95 active:scale-95 transition-transform"
             style={{
-              left: !showOuterFrame ? '-10px' : '-14px',
+              left: !showOuterFrame ? '-22px' : '-26px',
               writingMode: 'vertical-rl',
               textOrientation: 'mixed',
-              fontSize: '10px',
+              fontSize: '9.5px',
               letterSpacing: '0.01em',
               backgroundColor: edgeStyle === 'wursha_turquoise_bronze' ? '#FCF3E0' : symbolBg,
               color: edgeStyle === 'wursha_turquoise_bronze' ? '#6B4214' : (frameConfig?.symbolAccentColor || pillText),

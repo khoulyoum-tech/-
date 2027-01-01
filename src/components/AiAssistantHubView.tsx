@@ -6,7 +6,6 @@ import {
   Copy,
   Check,
   ExternalLink,
-  Feather,
   Globe,
   GraduationCap,
   Languages,
@@ -18,7 +17,6 @@ import { Language } from '../types';
 
 export type AiHubModeId =
   | 'general'
-  | 'poet'
   | 'translator'
   | 'tutor'
   | 'coder'
@@ -44,15 +42,6 @@ const AI_MODES: AiModeSpec[] = [
     placeholderAr: 'اسأل أي سؤال أو اطلب تلخيص نص أو صياغة رسالة...',
     icon: Sparkles,
     accent: '#0EA5E9',
-  },
-  {
-    id: 'poet',
-    titleAr: 'شاعر وأديب',
-    titleFr: 'Poète & Littérature',
-    descAr: 'إكمال الأبيات الشعرية، ضبط الوزن العروضي، واقتراح القوافي',
-    placeholderAr: 'اكتب شطر بيت شعري لإكماله أو موضوعاً لكتابة قصيدة...',
-    icon: Feather,
-    accent: '#D97706',
   },
   {
     id: 'translator',
@@ -119,6 +108,12 @@ const FREE_AI_DIRECTORY: FreeAiToolLink[] = [
   { id: 'copilot', name: 'Microsoft Copilot', categoryAr: 'محادثة وتوليد صور', descAr: 'مساعد مجاني للبحث وإنشاء الصور وتلخيص الصفحات', url: 'https://copilot.microsoft.com/' },
   { id: 'mistral', name: 'Mistral Le Chat', categoryAr: 'سريع وبالفرنسية والعربية', descAr: 'ذكاء اصطناعي أوروبي سريع جداً ومميز في اللغة الفرنسية', url: 'https://chat.mistral.ai/' },
   { id: 'qwen', name: 'Qwen Chat', categoryAr: 'نموذج مجاني شامل', descAr: 'مساعد ذكي متعدد المهام واللغات والبرمجة', url: 'https://chat.qwen.ai/' },
+  { id: 'meta-ai', name: 'Meta AI (Llama)', categoryAr: 'نموذج مفتوح المصدر', descAr: 'ذكاء اصطناعي مجاني من ميتا سريع ومتاح للجميع', url: 'https://www.meta.ai/' },
+  { id: 'grok', name: 'Grok (xAI)', categoryAr: 'محادثة وأخبار آنية', descAr: 'مساعد ذكي للمعلومات والأخبار والتحليل السريع', url: 'https://grok.com/' },
+  { id: 'huggingchat', name: 'HuggingChat', categoryAr: 'نماذج مفتوحة مجانية', descAr: 'بوابة واحدة لتجربة عشرات النماذج المفتوحة المصدر مجاناً', url: 'https://huggingface.co/chat/' },
+  { id: 'poe', name: 'Poe (All Models)', categoryAr: 'منصة متعددة النماذج', descAr: 'وصول موحّد لإصدارات متعددة من الذكاء الاصطناعي بخطة مجانية', url: 'https://poe.com/' },
+  { id: 'kimi', name: 'Kimi AI', categoryAr: 'ملفات طويلة وتحليل', descAr: 'ممتاز لقراءة وتحليل الملفات والوثائق الطويلة مجاناً', url: 'https://kimi.ai/' },
+  { id: 'cohere', name: 'Cohere Coral', categoryAr: 'بحوث ولغات متعددة', descAr: 'ذكاء اصطناعي مخصص للبحث والشرح متعدد اللغات', url: 'https://coral.cohere.com/' },
   { id: 'canva-ai', name: 'Canva Magic Studio', categoryAr: 'تصميم وعروض', descAr: 'تصميم بطاقات وعروض تقديمية بمساعدة الذكاء الاصطناعي مجاناً', url: 'https://www.canva.com/' },
 ];
 
@@ -230,7 +225,7 @@ export const AiAssistantHubView: React.FC<{ language: Language }> = ({ language 
                 بوابة الذكاء الاصطناعي الشاملة
               </h2>
               <p className="text-xs text-white/85">
-                7 مساعدات ذكية متخصصة مدمجة + دليل أشهر أدوات الذكاء الاصطناعي المجانية
+                6 مساعدات ذكية مدمجة فقط (الأدوات الأدبية والشعر مستقلة) + دليل 16 منصة ذكاء اصطناعي مجانية
               </p>
             </div>
           </div>

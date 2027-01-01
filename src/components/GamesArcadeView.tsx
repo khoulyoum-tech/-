@@ -1656,7 +1656,18 @@ export const GamesArcadeView: React.FC<GamesArcadeViewProps> = ({
               ))}
               <button
                 type="button"
-                onClick={() => setGameTheaterMode((v) => !v)}
+                onClick={() => {
+                  setGameTheaterMode((v) => {
+                    const next = !v;
+                    try {
+                      (window as unknown as { ZadDisplayBridge?: { setFullscreen?: (e: boolean) => void } })
+                        .ZadDisplayBridge?.setFullscreen?.(next);
+                    } catch {
+                      // ignore webview bridge errors
+                    }
+                    return next;
+                  });
+                }}
                 className="min-h-[34px] px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
                 style={{
                   backgroundColor: gameTheaterMode ? 'var(--accent-gold)' : 'transparent',

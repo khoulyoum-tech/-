@@ -81,6 +81,7 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
   const [youtubeTracks, setYoutubeTracks] = useState<YouTubeNasheedDto[]>([]);
   const [youtubeLoading, setYoutubeLoading] = useState(false);
   const [activeYoutubeVideo, setActiveYoutubeVideo] = useState<YouTubeNasheedDto | null>(null);
+  const [audioOnlyYoutube, setAudioOnlyYoutube] = useState<boolean>(true);
   const [showLyrics, setShowLyrics] = useState(false);
 
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -684,23 +685,42 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
         </div>
       </section>
 
-      {/* Active Real YouTube Munshid Player if Selected */}
+      {/* Active Real YouTube Munshid Player with Audio-Only Mode */}
       {activeYoutubeVideo && (
         <section className="rounded-3xl border border-rose-500/40 bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3 shadow-[var(--shadow-card)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-              <Youtube className="w-4 h-4 text-rose-600" />
-              <span>{activeYoutubeVideo.title}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--text-primary)] min-w-0">
+              {audioOnlyYoutube ? (
+                <Volume2 className="w-4 h-4 text-emerald-500 shrink-0" />
+              ) : (
+                <Youtube className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span className="truncate">{activeYoutubeVideo.title}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveYoutubeVideo(null)}
-              className="min-h-[32px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-xs font-bold"
-            >
-              إغلاق المشغل
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setAudioOnlyYoutube((v) => !v)}
+                className="min-h-[32px] px-3 rounded-xl text-xs font-bold cursor-pointer"
+                style={{
+                  backgroundColor: audioOnlyYoutube ? '#10B981' : 'var(--bg-surface-alt)',
+                  color: audioOnlyYoutube ? '#052E16' : 'var(--text-primary)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                {audioOnlyYoutube ? 'الاستماع الصوتي فقط ✓' : 'إخفاء الفيديو (صوت فقط)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveYoutubeVideo(null)}
+                className="min-h-[32px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-xs font-bold cursor-pointer"
+              >
+                إغلاق المشغل
+              </button>
+            </div>
           </div>
-          <div className="w-full max-w-3xl mx-auto">
+
+          <div className="w-full max-w-3xl mx-auto relative rounded-2xl overflow-hidden">
             <YouTubeEmbedPlayer
               key={activeYoutubeVideo.videoId}
               videoId={activeYoutubeVideo.videoId}
@@ -708,8 +728,31 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
               searchFallbackQuery={activeYoutubeVideo.title}
               autoplay
             />
+            {audioOnlyYoutube && (
+              <div
+                aria-label="وضع الاستماع الصوتي بدون فيديو"
+                className="absolute inset-x-0 top-0 bottom-[44px] z-20 flex flex-col items-center justify-center text-center p-4 gap-2 pointer-events-none"
+                style={{
+                  background: 'linear-gradient(135deg, #064E3B 0%, #0F172A 55%, #1E293B 100%)',
+                }}
+              >
+                <div className="w-16 h-16 rounded-full bg-amber-400/20 border border-amber-400/60 flex items-center justify-center animate-pulse">
+                  <Music className="w-8 h-8 text-amber-300" />
+                </div>
+                <div className="text-sm font-extrabold text-amber-200 line-clamp-1 max-w-md">
+                  {activeYoutubeVideo.title}
+                </div>
+                <div className="text-[11px] text-emerald-100/80">
+                  {activeYoutubeVideo.channel} · وضع الاستماع الصوتي فقط (اضغط «إظهار الفيديو» أعلاه للمشاهدة)
+                </div>
+              </div>
+            )}
           </div>
-          <div className="flex items-center justify-end">
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] text-[var(--text-muted)]">
+              يُحفظ التشغيل الصوتي من يوتيوب مباشرةً مع إمكانية إخفاء الصورة أو فتح الألبوم الكامل.
+            </span>
             <a
               href={`https://www.youtube.com/watch?v=${activeYoutubeVideo.videoId}`}
               target="_blank"
@@ -773,7 +816,23 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
                 تسجيلات المنشدين الحقيقية ({removePercussion ? 'نتائج بدون إيقاع' : 'بحث مباشر'})
               </span>
             </h3>
-            {youtubeLoading && <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={youtubeLoading}
+                onClick={() =>
+                  void searchLiveYoutubeAnasheed(
+                    (query || (selectedMunshid !== 'all' ? selectedMunshid : '') || activeNasheed?.title || 'أناشيد إسلامية').trim(),
+                    removePercussion
+                  )
+                }
+                className="min-h-[30px] px-2.5 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${youtubeLoading ? 'animate-spin text-[var(--accent-primary)]' : ''}`} />
+                <span>تحديث</span>
+              </button>
+              {youtubeLoading && <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />}
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {youtubeTracks.map((yt) => {

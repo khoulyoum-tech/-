@@ -97,6 +97,18 @@ const CURATED_WORLD_RECITERS: WorldReciterEntry[] = [
   { id: 'cur-saber-abdulhakam', name: 'الشيخ صابر عبد الحكم', country: 'مصر', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server12.mp3quran.net/hkm/' },
   { id: 'cur-arkani', name: 'الشيخ عبد الولي الأركاني', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server6.mp3quran.net/arkani/' },
   { id: 'cur-sufi-susi', name: 'الشيخ عبد الرشيد صوفي', country: 'الصومال', moshafName: 'السوسي عن أبي عمرو', riwayahKey: 'susi', serverUrl: 'https://server16.mp3quran.net/soufi/Rewayat-Assosi-A-n-Abi-Amr/' },
+  { id: 'cur-dossari-warsh', name: 'الشيخ إبراهيم الدوسري', country: 'السعودية', moshafName: 'ورش عن نافع - مرتل', riwayahKey: 'warsh', serverUrl: 'https://server10.mp3quran.net/ibrahim_dosri/Rewayat-Warsh-A-n-Nafi/' },
+  { id: 'cur-alqazabri-hafs', name: 'الشيخ محمد عبد الكريم', country: 'السودان', moshafName: 'ورش عن نافع - مرتل', riwayahKey: 'warsh', serverUrl: 'https://server12.mp3quran.net/m_krm/Rewayat-Warsh-A-n-Nafi/' },
+  { id: 'cur-tunis-qalun', name: 'الشيخ علي الحذيفي (قالون)', country: 'السعودية', moshafName: 'قالون عن نافع - مرتل', riwayahKey: 'qalun', serverUrl: 'https://server9.mp3quran.net/hthfi/Rewayat-Qalon-A-n-Nafi/' },
+  { id: 'cur-qalun-salah', name: 'الشيخ أحمد خضر الطرابلسي', country: 'لبنان', moshafName: 'قالون عن نافع - مرتل', riwayahKey: 'qalun', serverUrl: 'https://server10.mp3quran.net/trabulsi/Rewayat-Qalon-A-n-Nafi/' },
+  { id: 'cur-sufi-duri', name: 'الشيخ عبد الرشيد صوفي (الدوري)', country: 'الصومال', moshafName: 'الدوري عن أبي عمرو', riwayahKey: 'duri', serverUrl: 'https://server16.mp3quran.net/soufi/Rewayat-Aldori-A-n-Abi-Amr/' },
+  { id: 'cur-fatih-duri', name: 'الشيخ الفاتح محمد الزبير', country: 'السودان', moshafName: 'الدوري عن أبي عمرو', riwayahKey: 'duri', serverUrl: 'https://server6.mp3quran.net/fateh/' },
+  { id: 'cur-sufi-shubah', name: 'الشيخ عبد الرشيد صوفي (شعبة)', country: 'الصومال', moshafName: 'شعبة عن عاصم - مرتل', riwayahKey: 'shubah', serverUrl: 'https://server16.mp3quran.net/soufi/Rewayat-Sho-bah-A-n-Assem/' },
+  { id: 'cur-shubah-saeed', name: 'الشيخ مفتاح السلطني', country: 'ليبيا', moshafName: 'شعبة عن عاصم - مرتل', riwayahKey: 'shubah', serverUrl: 'https://server14.mp3quran.net/muftah_sultany/Rewayat-Sho-bah-A-n-Assem/' },
+  { id: 'cur-warsh-jabr', name: 'الشيخ عبد الحميد احساين', country: 'المغرب', moshafName: 'ورش عن نافع - مرتل', riwayahKey: 'warsh', serverUrl: 'https://server12.mp3quran.net/hsaen/' },
+  { id: 'cur-baleela', name: 'الشيخ بندر بليلة', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server6.mp3quran.net/balilah/' },
+  { id: 'cur-juhany', name: 'الشيخ عبد الله عواد الجهني', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server13.mp3quran.net/jhn/' },
+  { id: 'cur-luhaidan', name: 'الشيخ محمد اللحيدان', country: 'السعودية', moshafName: 'حفص عن عاصم - مرتل', riwayahKey: 'hafs', serverUrl: 'https://server8.mp3quran.net/lhdan/' },
 ];
 
 export const QuranRecitersAppView: React.FC<{ language: Language }> = ({ language }) => {

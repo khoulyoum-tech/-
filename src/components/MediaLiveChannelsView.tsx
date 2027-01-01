@@ -2974,6 +2974,19 @@ export const MediaLiveChannelsView: React.FC<MediaLiveChannelsViewProps> = ({
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>تبديل السيرفر / الجودة</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cycleNextServer();
+                    void fetchChannels(true);
+                  }}
+                  disabled={channelsLoading}
+                  className="min-h-[38px] px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                  title="تحديث قائمة القنوات والبحث عن السيرفر المتاح تلقائياً"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${channelsLoading ? 'animate-spin' : ''}`} />
+                  <span>البحث عن سيرفر متاح وتحديث</span>
+                </button>
                 {activeStreamLink.type === 'hls' && hlsEmbedFallbackId !== activeChannel.id && (
                   <>
                     <button

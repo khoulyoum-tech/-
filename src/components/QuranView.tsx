@@ -509,6 +509,20 @@ export const QuranView: React.FC<QuranViewProps> = ({
   const [imageLoaded, setImageLoaded] = useState(false);
   const [dualPage, setDualPage] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [colorizeHarakat, setColorizeHarakat] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('zad_mushaf_color_harakat_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('zad_mushaf_color_harakat_v1', colorizeHarakat ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, [colorizeHarakat]);
   const [fullscreen, setFullscreen] = useState(false);
   const [chromeVisible, setChromeVisible] = useState(true);
   const [paper, setPaper] = useState<PaperId>(() => {
@@ -1548,21 +1562,24 @@ export const QuranView: React.FC<QuranViewProps> = ({
     const firstPageQuarter = pageAyahs[0]?.hizbQuarter;
     const hizbEdge = getHizbEdgeDetails(firstPageQuarter, pNum);
     const isBookmarked = bookmarks.some((b) => b.page === pNum);
-    const widthClass = isFS
-      ? 'max-w-[920px]'
-      : dimensionsConfig.widthMode === 'compact'
-        ? 'max-w-[540px]'
-        : dimensionsConfig.widthMode === 'wide'
-          ? 'max-w-[900px]'
-          : dimensionsConfig.widthMode === 'full'
-            ? 'max-w-full'
-            : 'max-w-[720px]';
+    const isZoomed = zoom > 1.05;
+    const widthClass = isZoomed
+      ? 'max-w-none w-full'
+      : isFS
+        ? 'max-w-[920px]'
+        : dimensionsConfig.widthMode === 'compact'
+          ? 'max-w-[540px]'
+          : dimensionsConfig.widthMode === 'wide'
+            ? 'max-w-[900px]'
+            : dimensionsConfig.widthMode === 'full'
+              ? 'max-w-full'
+              : 'max-w-[720px]';
 
     const effectiveShowTajweed = activeEdition.tajweed || symbolsConfig.showTajweedColors;
     const hasSurahStartOnPage = groupedPageSurahs.some((g) => g.ayahs[0]?.numberInSurah === 1);
 
     return (
-      <div className={`mx-auto w-full px-2 sm:px-3 ${widthClass}`}>
+      <div className={`mx-auto w-full ${isZoomed ? 'px-0' : 'px-1.5 sm:px-6'} ${widthClass}`}>
         <MushafManuscriptPageFrame
           surahLabel={surahMetaForPage.nameAr}
           juzHizbLabel={`الحزب ${formatDigits(hizbEdge.hizbNum)}`}
@@ -1779,7 +1796,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
                                   isPlaying ? 'bg-amber-300/45 ring-1 ring-amber-500' : 'hover:bg-emerald-500/12'
                                 }`}
                               >
-                                {effectiveShowTajweed || !symbolsConfig.showWaqfMarks
+                                {effectiveShowTajweed || colorizeHarakat || !symbolsConfig.showWaqfMarks
                                   ? renderTajweedText(
                                       displayTxt,
                                       activeMushafTheme.isDark ? TAJWEED_COLORS_NIGHT : TAJWEED_COLORS_DAY,
@@ -1787,6 +1804,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
                                       {
                                         showTajweed: effectiveShowTajweed,
                                         showWaqf: symbolsConfig.showWaqfMarks,
+                                        colorizeHarakat,
                                       }
                                     )
                                   : displayTxt}
@@ -2553,6 +2571,18 @@ export const QuranView: React.FC<QuranViewProps> = ({
                     }}
                   >
                     التجويد الملون
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setColorizeHarakat((v) => !v)}
+                    className="min-h-[32px] px-2.5 rounded-xl text-[11px] font-bold border cursor-pointer"
+                    style={{
+                      backgroundColor: colorizeHarakat ? 'rgba(200,40,56,0.14)' : 'transparent',
+                      color: colorizeHarakat ? '#B91C1C' : 'var(--text-secondary)',
+                      borderColor: colorizeHarakat ? '#C82838' : 'var(--border-subtle)',
+                    }}
+                  >
+                    تلوين الحركات والمدود
                   </button>
                   <button
                     type="button"

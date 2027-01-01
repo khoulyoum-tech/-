@@ -5,10 +5,16 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Flame,
+  History,
+  LayoutGrid,
+  Lightbulb,
+  PlayCircle,
   Plus,
   Scale,
   Search,
+  Star,
   Trash2,
 } from 'lucide-react';
 import { Language } from '../types';
@@ -264,6 +270,165 @@ const ARABIC_LEXICON_DB: LexiconEntry[] = [
     meaning: 'العقل الرصين والحكمة التي تمنع صاحبها عن الوقوع في الزلل.',
     witness: 'قال تعالى: ﴿هَلْ فِي ذَٰلِكَ قَسَمٌ لِّذِي حِجْرٍ﴾ (وبمعناها الحِجا والنهى).',
   },
+  {
+    id: 'lex-21',
+    word: 'الأَمَانَة',
+    root: 'أ م ن',
+    category: 'ethics',
+    categoryLabel: 'الأخلاق والقيم',
+    plural: 'أمانات',
+    synonym: 'الصدق، الوفاء بالعهد، الصون',
+    antonym: 'الخيانة، الغدر، التضييع',
+    meaning: 'حفظ الحقوق والودائع والأسرار وأداؤها إلى أهلها على وجهها دون نقص.',
+    witness: 'قال تعالى: ﴿إِنَّ اللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا﴾.',
+  },
+  {
+    id: 'lex-22',
+    word: 'الوِجْدَان',
+    root: 'و ج د',
+    category: 'rhetoric',
+    categoryLabel: 'الأدب والبلاغة',
+    synonym: 'الشعور الباطن، الإحساس، العاطفة',
+    antonym: 'التبلد، الجمود، القسوة',
+    meaning: 'ما يجده الإنسان في نفسه من إحساس داخلي ومشاعر صادقة تجاه الحق والجمال.',
+    witness: 'شعر الوجدان: الشعر الذي يصدر عن تجربة شعورية عميقة وصدق في الإحساس.',
+  },
+  {
+    id: 'lex-23',
+    word: 'البَسِيطَة',
+    root: 'ب س ط',
+    category: 'science',
+    categoryLabel: 'العلوم والفلك',
+    synonym: 'الأرض الممتدة، الغبراء',
+    antonym: 'السماء، المرتفع، الجبل',
+    meaning: 'وجه الأرض الفسيح المنبسط؛ وسميت بذلك لامتدادها واتساعها.',
+    witness: '«أضحى الثنائي بديلاً من تدانينا... على البسيطة ما أبهى ليالينا».',
+  },
+  {
+    id: 'lex-24',
+    word: 'السَّجِيَّة',
+    root: 'س ج و',
+    category: 'ethics',
+    categoryLabel: 'الأخلاق والقيم',
+    plural: 'سجايا',
+    synonym: 'الطبع الأصيل، الخليقة، الفطرة',
+    antonym: 'التكلف، التصنع',
+    meaning: 'الخلق الثابت الراسخ في نفس الإنسان الذي يصدر عنه بلا تكلف.',
+    witness: '«وإنما الأمم الأخلاق ما بقيت... وتُعرف نفس المرء من سجاياه».',
+  },
+  {
+    id: 'lex-25',
+    word: 'الرَّيْب',
+    root: 'ر ي ب',
+    category: 'quranic',
+    categoryLabel: 'ألفاظ قرآنية',
+    synonym: 'الشك، القلق، التردد',
+    antonym: 'اليقين، الطمأنينة، الجزم',
+    meaning: 'الشك المصحوب بقلق واضطراب في النفس؛ وقد ورد منفياً عن القرآن الكريم.',
+    witness: 'قال تعالى: ﴿ذَٰلِكَ الْكِتَابُ لَا رَيْبَ ۛ فِيهِ هُدًى لِّلْمُتَّقِينَ﴾.',
+  },
+  {
+    id: 'lex-26',
+    word: 'الفِطْنَة',
+    root: 'ف ط ن',
+    category: 'ethics',
+    categoryLabel: 'الأخلاق والقيم',
+    synonym: 'الذكاء، الحصافة، النباهة',
+    antonym: 'الغفلة، البلادة، السذاجة',
+    meaning: 'سرعة الفهم وحسن الإدراك لدقائق الأمور ومقاصدها.',
+    witness: '«المؤمن كَيِّسٌ فطنٌ حذرٌ في غير سوء ظن».',
+  },
+  {
+    id: 'lex-27',
+    word: 'الجِنَاس',
+    root: 'ج ن س',
+    category: 'rhetoric',
+    categoryLabel: 'الأدب والبلاغة',
+    synonym: 'التجنيس اللفظي',
+    antonym: '—',
+    meaning: 'اتفاق لفظتين في النطق أو تشابههما مع اختلاف المعنى، ويُعد من محسنات البديع.',
+    witness: 'قال تعالى: ﴿وَيَوْمَ تَقُومُ السَّاعَةُ يُقْسِمُ الْمُجْرِمُونَ مَا لَبِثُوا غَيْرَ سَاعَةٍ﴾.',
+  },
+  {
+    id: 'lex-28',
+    word: 'الإِيْثَار',
+    root: 'أ ث ر',
+    category: 'ethics',
+    categoryLabel: 'الأخلاق والقيم',
+    synonym: 'التفضيل، البذل، التضحية',
+    antonym: 'الأثرة، الأنانية، الشح',
+    meaning: 'تقديم الغير على النفس في النفع والحاجة رغم الاحتياج الشديد.',
+    witness: 'قال تعالى: ﴿وَيُؤْثِرُونَ عَلَىٰ أَنفُسِهِمْ وَلَوْ كَانَ بِهِمْ خَصَاصَةٌ﴾.',
+  },
+  {
+    id: 'lex-29',
+    word: 'الأُفُق',
+    root: 'أ ف ق',
+    category: 'science',
+    categoryLabel: 'العلوم والفلك',
+    plural: 'آفاق',
+    synonym: 'المدى البعيد، منتهى البصر',
+    antonym: 'المركز، القريب',
+    meaning: 'خط التلاقي الظاهري بين السماء والأرض في منتهى ما تراه العين.',
+    witness: 'قال تعالى: ﴿سَنُرِيهِمْ آيَاتِنَا فِي الْآفَاقِ وَفِي أَنفُسِهِمْ﴾.',
+  },
+  {
+    id: 'lex-30',
+    word: 'النَّجْدَة',
+    root: 'ن ج د',
+    category: 'ethics',
+    categoryLabel: 'الأخلاق والقيم',
+    synonym: 'الإغاثة، العون، الشهامة',
+    antonym: 'الخذلان، التخلي، الجبن',
+    meaning: 'المسارعة إلى نصرة الملهوف وإغاثة المحتاج بشجاعة ونبل.',
+    witness: '«أهل النجدة والمروءة هم سُند الضعيف في النوائب».',
+  },
+  {
+    id: 'lex-31',
+    word: 'البَشَاشَة',
+    root: 'ب ش ش',
+    category: 'ethics',
+    categoryLabel: 'الأخلاق والقيم',
+    synonym: 'طلاقة الوجه، الترحاب، الابتسامة',
+    antonym: 'العبوس، التجهم، الجفاء',
+    meaning: 'حسن الاستقبال وطلاقة الوجه مع اللطف في لقاء الناس.',
+    witness: '«تبسمك في وجه أخيك لك صدقة».',
+  },
+  {
+    id: 'lex-32',
+    word: 'الصَّدْع',
+    root: 'ص د ع',
+    category: 'quranic',
+    categoryLabel: 'ألفاظ قرآنية',
+    plural: 'صدوع',
+    synonym: 'الشق، الإجهار بالحق، الإبانة',
+    antonym: 'الالتئام، الكتمان',
+    meaning: 'إظهار الحق بوضوح وقوة؛ أو الشق في الأرض والصخر عند النبات.',
+    witness: 'قال تعالى: ﴿فَاصْدَعْ بِمَا تُؤْمَرُ وَأَعْرِضْ عَنِ الْمُشْرِكِينَ﴾.',
+  },
+  {
+    id: 'lex-33',
+    word: 'الرَّوَاء',
+    root: 'ر و ي',
+    category: 'rhetoric',
+    categoryLabel: 'الأدب والبلاغة',
+    synonym: 'الجمال البهي، الحسن، الماء العذب',
+    antonym: 'الذُّبول، القبح، الظمأ',
+    meaning: 'المنظر الحسن الجليل والماء العذب الذي يُروي النفس والبدن.',
+    witness: '«كلامٌ له رواء وطلاوة تستهوي القلوب».',
+  },
+  {
+    id: 'lex-34',
+    word: 'السُّدُم',
+    root: 'س د م',
+    category: 'science',
+    categoryLabel: 'العلوم والفلك',
+    plural: 'سُدُم',
+    synonym: 'الغيوم الكونية الغازية',
+    antonym: 'الفراغ الخالص',
+    meaning: 'سحب هائلة من الغبار والغازات في الفضاء تولد فيها النجوم الجديدة.',
+    witness: 'من روائع الفلك الحديث رصد السُّدُم الكونية كسديم الجبّار.',
+  },
 ];
 
 const ARABIC_PROVERBS = [
@@ -273,14 +438,125 @@ const ARABIC_PROVERBS = [
   { text: 'لِسَانُ الْعَاقِلِ وَرَاءَ قَلْبِهِ، وَقَلْبُ الأَحْمَقِ وَرَاءَ لِسَانِهِ.', note: 'حكمة في التثبت قبل الكلام' },
   { text: 'الْوَقْتُ كَالسَّيْفِ إِنْ لَمْ تَقْطَعْهُ قَطَعَكَ.', note: 'في اغتنام الأوقات' },
   { text: 'عِنْدَ الشَّدَائِدِ تُعْرَفُ مَعَادِنُ الرِّجَالِ.', note: 'في الصدق والوفاء' },
+  { text: 'الْعَقْلُ زِينَةُ الْفَتَى، وَالأَدَبُ تَاجُهُ، وَالصَّدْقُ عِنْوَانُهُ.', note: 'في كمال الشخصية' },
+  { text: 'مَا طَارَ طَيْرٌ وَارْتَفَعَ، إِلَّا كَمَا طَارَ وَقَعَ.', note: 'في التواضع واجتناب الكِبر' },
+  { text: 'الصَّبْرُ مِفْتَاحُ الْفَرَجِ، وَالْيَقِينُ زَادُ الْمُؤْمِنِ.', note: 'في الثبات والأمل' },
+  { text: 'خَيْرُ الْكَلامِ مَا قَلَّ وَدَلَّ.', note: 'في الإيجاز والبلاغة' },
 ];
 
-export const ArabicDictionaryView: React.FC<{ language: Language }> = ({ language }) => {
+const DAILY_LINGUISTIC_TIPS = [
+  'في تقسيم البرء: أفاقَ من الغشي، وصحَّ من العِلّة، وصحا من السُّكر، واندملَ من الجُرح.',
+  'في تقسيم النظر: الرَّمق بالنظر السريع، والتَّأمُّل بطول الفكر، واللَّحظ بمؤخِّر العين.',
+  'في الفروق الدقيقة: السَّنَة للشدّة والجدب، والعام للرخاء والخصب في الاستعمال القرآني البديع.',
+  'في تقسيم الأصوات: الهديل للحمام، والهدير للبحر والرعد، والحفيف للشجر، والخرير للماء.',
+];
+
+const LINGUISTIC_DIFFERENCES = [
+  { pair: 'الرؤيا والحُلم', diff: 'الرؤيا ما كان صالحاً من الله تعالى في المنام، والحُلم ما كان من الشيطان أو حديث النفس.' },
+  { pair: 'الغيث والمطر', diff: 'الغيث يُستعمل غالباً للخير والرحمة والسقيا، والمطر قد يُستعمل للعذاب أو السقيا بحسب السياق.' },
+  { pair: 'الجلوس والقعود', diff: 'القعود يكون لمن كان قائماً، والجلوس يكون لمن كان مضطجعاً أو متكئاً فاستوى قاعداً.' },
+  { pair: 'الشِّفاء والبُرء', diff: 'البرء زوال المرض تماماً وعودة البدن لأصله، والشفاء بلوغ غاية السلامة جسداً وقلباً.' },
+  { pair: 'الكِبْر والتَّكبُّر', diff: 'الكبر شعور باطني بالعظمة، والتكبر إظهار ذلك بالقول والفعل على الناس.' },
+  { pair: 'المدح والثناء', diff: 'المدح قد يكون عن أول مرّة ولحي أو لغير حي، والثناء تكرير المدح وإطالته بالخير.' },
+];
+
+const COMMON_MISTAKES = [
+  { wrong: 'مبروك', right: 'مُبارك', note: 'لأن «مبروك» من بَرَكَ البعير، والصواب مُبارك من البركة.' },
+  { wrong: 'أثّر على', right: 'أثّر في', note: 'الفعل أثّر يتعدّى بـ «في» لا بـ «على» في الفصحى.' },
+  { wrong: 'ساهم في', right: 'أَسْهَمَ في / شاركَ في', note: 'ساهم تعني قارع بالقرعة، وأسهم تعني شارك بنصيب.' },
+  { wrong: 'مدراء', right: 'مُدِيرُون', note: 'جمع مدير هو مديرون (جمع مذكر سالم) لأنه من الفعل أدار.' },
+  { wrong: 'نفس الشئ', right: 'الشيءُ نفسُهُ / عينُهُ', note: 'التوكيد المعنوي يتبع المؤكَّد في العربية.' },
+  { wrong: 'طالما', right: 'ما دامَ', note: '«طالما» تعني كثرة الوقوع، أما الاستمرار فـ «ما دام».' },
+];
+
+const SPELLING_RULES = [
+  { title: 'همزة الوصل', rule: 'تُكتب ألفاً بدون همزة (ا)، وتُلفظ في بدء الكلام وتسقط في درجه، مثل: اسم، ابن، استغفار، الكتاب.' },
+  { title: 'همزة القطع', rule: 'تُكتب وتُلفظ دائماً (أ / إ)، مثل: أحمد، إكرام، أخذ، إلى، أو.' },
+  { title: 'الهمزة المتوسطة', rule: 'تُكتب على حرف يناسب أقوى الحركتين (الكسرة > الضمة > الفتحة > السكون)، مثل: سُئِل، مؤمن، سأل، رأس.' },
+  { title: 'الهمزة المتطرفة', rule: 'تُكتب على حرف يناسب حركة ما قبلها فقط، مثل: شاطئ، لؤلؤ، مرفأ، سماء (على السطر بعد ساكن).' },
+];
+
+const VERB_CONJUGATIONS = [
+  { root: 'ك ت ب', past: 'كَتَبَ', present: 'يَكْتُبُ', imp: 'اُكْتُبْ', active: 'كاتِب', passive: 'مَكتوب', masdar: 'كِتابة' },
+  { root: 'ع ل م', past: 'عَلِمَ', present: 'يَعْلَمُ', imp: 'اِعْلَمْ', active: 'عالِم', passive: 'مَعلوم', masdar: 'عِلْم' },
+  { root: 'س ك ن', past: 'سَكَنَ', present: 'يَسْكُنُ', imp: 'اُسْكُنْ', active: 'ساكِن', passive: 'مَسكون', masdar: 'سُكون / سَكن' },
+  { root: 'ص ب ر', past: 'صَبَرَ', present: 'يَصْبِرُ', imp: 'اِصْبِرْ', active: 'صابِر', passive: 'مَصبور عليه', masdar: 'صَبْر' },
+  { root: 'أ م ن', past: 'أَمِنَ', present: 'يَأْمَنُ', imp: 'اِئْمَنْ', active: 'آمِن', passive: 'مَأمون', masdar: 'أَمْن / أمانة' },
+];
+
+const DICT_RECENT_KEY = 'zad_dict_recent_v1';
+const DICT_FAVS_KEY = 'zad_dict_favs_v1';
+const DEFAULT_RECENT = ['ولد', 'مرا', 'خزي', 'مبهر', 'طعن', 'تجبر', 'منذر', 'سير', 'رمز', 'احتار'];
+
+export const ArabicDictionaryView: React.FC<{ language: Language; initialQuery?: string }> = ({
+  language,
+  initialQuery = '',
+}) => {
   const isFr = language === 'fr';
-  const [tab, setTab] = useState<'lexicon' | 'proverbs'>('lexicon');
+  const [bottomTab, setBottomTab] = useState<'search' | 'history' | 'favorites' | 'more'>('search');
+  const [moreApp, setMoreApp] = useState<'hub' | 'diffs' | 'mistakes' | 'spelling' | 'verbs' | 'proverbs'>('hub');
   const [cat, setCat] = useState<DictCategory>('all');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
+  const [tipIdx, setTipIdx] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [recentWords, setRecentWords] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(DICT_RECENT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed as string[];
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_RECENT;
+  });
+  const [favIds, setFavIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(DICT_FAVS_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : ['lex-1', 'lex-17'];
+    } catch {
+      return ['lex-1'];
+    }
+  });
+
+  useEffect(() => {
+    if (initialQuery.trim()) {
+      setQuery(initialQuery.trim());
+      setBottomTab('search');
+    }
+  }, [initialQuery]);
+
+  const wordOfDay = useMemo(() => {
+    const idx = new Date().getDate() % ARABIC_LEXICON_DB.length;
+    return ARABIC_LEXICON_DB[idx];
+  }, []);
+
+  const recordSearch = (term: string) => {
+    const clean = term.trim();
+    if (!clean) return;
+    setRecentWords((prev) => {
+      const next = [clean, ...prev.filter((w) => w !== clean)].slice(0, 16);
+      try {
+        localStorage.setItem(DICT_RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const toggleFav = (id: string) => {
+    setFavIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev];
+      try {
+        localStorage.setItem(DICT_FAVS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const filteredEntries = useMemo(() => {
     const q = stripTashkeel(query.trim().toLowerCase());
@@ -294,6 +570,20 @@ export const ArabicDictionaryView: React.FC<{ language: Language }> = ({ languag
     });
   }, [cat, query]);
 
+  const favoriteEntries = useMemo(
+    () => ARABIC_LEXICON_DB.filter((item) => favIds.includes(item.id)),
+    [favIds]
+  );
+
+  const deepLinkWord = encodeURIComponent(query.trim() || wordOfDay.word);
+  const deepLinks = [
+    { label: 'المعاني (عربي - عربي)', url: `https://www.almaany.com/ar/dict/ar-ar/${deepLinkWord}/`, bg: '#0F766E' },
+    { label: 'المرادفات والأضداد', url: `https://www.almaany.com/ar/thes/${deepLinkWord}/`, bg: '#0284C7' },
+    { label: 'معاني القرآن', url: `https://www.almaany.com/quran/${deepLinkWord}/`, bg: '#B45309' },
+    { label: 'عربي - فرنسي', url: `https://www.almaany.com/ar/dict/ar-fr/${deepLinkWord}/`, bg: '#4338CA' },
+    { label: 'عربي - إنجليزي', url: `https://www.almaany.com/ar/dict/ar-en/${deepLinkWord}/`, bg: '#334155' },
+  ];
+
   const copyText = async (id: string, text: string) => {
     try {
       await navigator.clipboard?.writeText(text);
@@ -304,184 +594,526 @@ export const ArabicDictionaryView: React.FC<{ language: Language }> = ({ languag
     }
   };
 
-  return (
-    <div dir="rtl" className="space-y-5">
-      <div
-        className="rounded-3xl p-5 sm:p-6 space-y-4"
+  const renderEntryCard = (item: LexiconEntry) => {
+    const isFav = favIds.includes(item.id);
+    return (
+      <article
+        key={item.id}
+        className="rounded-3xl p-5 space-y-3"
         style={{
           backgroundColor: 'var(--bg-surface)',
           border: '1px solid var(--border-subtle)',
           boxShadow: 'var(--shadow-card)',
         }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-emerald-600 text-white flex items-center justify-center shadow">
-              <BookOpen className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-[var(--text-primary)]">
-                {isFr ? 'Dictionnaire Arabe & Rhétorique' : 'المعجم العربي الشامل وبلاغة الكلمات'}
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                الجذور اللغوية، المعاني الدقيقة، المترادفات والأضداد، والشواهد من القرآن والشعر
-              </p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="font-arabic-serif text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
+              {item.word}
+            </h3>
+            <div className="text-xs font-semibold text-[var(--accent-primary)]">
+              الجذر: ({item.root}) {item.plural ? `· الجمع: ${item.plural}` : ''} · {item.categoryLabel}
             </div>
           </div>
-
-          <div className="flex gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setTab('lexicon')}
-              className="min-h-[42px] px-4 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer transition"
-              style={{
-                backgroundColor: tab === 'lexicon' ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
-                color: tab === 'lexicon' ? 'var(--accent-contrast)' : 'var(--text-primary)',
-                border: '1px solid var(--border-subtle)',
-              }}
+              onClick={() => toggleFav(item.id)}
+              aria-label="إضافة للمفضلة"
+              className="w-9 h-9 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer"
             >
-              معجم الجذور والألفاظ ({formatDigits(ARABIC_LEXICON_DB.length)})
+              <Star
+                className={`w-4 h-4 ${isFav ? 'fill-amber-400 text-amber-500' : 'text-[var(--text-muted)]'}`}
+              />
             </button>
             <button
               type="button"
-              onClick={() => setTab('proverbs')}
-              className="min-h-[42px] px-4 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer transition"
-              style={{
-                backgroundColor: tab === 'proverbs' ? 'var(--accent-gold)' : 'var(--bg-surface-alt)',
-                color: tab === 'proverbs' ? '#111827' : 'var(--text-primary)',
-                border: '1px solid var(--border-subtle)',
-              }}
+              onClick={() => void copyText(item.id, `${item.word}: ${item.meaning}\n${item.witness}`)}
+              className="min-h-[36px] px-2.5 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
             >
-              الأمثال والحكم البليغة
+              {copiedId === item.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedId === item.id ? 'نُسخ' : 'نسخ'}</span>
             </button>
           </div>
         </div>
 
-        {tab === 'lexicon' && (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="ابحث عن كلمة، جذر (مثل: س ك ن)، مرادف أو شاهد..."
-                className="w-full min-h-[44px] ps-10 pe-4 rounded-2xl text-sm outline-none"
-                style={{
-                  backgroundColor: 'var(--bg-surface-alt)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-              />
-            </div>
+        <p className="text-sm leading-relaxed text-[var(--text-primary)]">{item.meaning}</p>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div className="rounded-xl p-2.5 bg-[var(--bg-surface-alt)]">
+            <span className="font-bold text-emerald-600">المرادف: </span>
+            <span className="text-[var(--text-secondary)]">{item.synonym}</span>
+          </div>
+          <div className="rounded-xl p-2.5 bg-[var(--bg-surface-alt)]">
+            <span className="font-bold text-rose-600">الضد: </span>
+            <span className="text-[var(--text-secondary)]">{item.antonym}</span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl p-3 text-xs font-arabic-serif leading-relaxed bg-[var(--gold-soft)] text-[var(--text-primary)] border border-[var(--accent-gold)]/40">
+          {item.witness}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          <a
+            href={`https://www.almaany.com/ar/dict/ar-ar/${encodeURIComponent(item.word)}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-500/10 text-teal-700 dark:text-teal-300 inline-flex items-center gap-1"
+          >
+            <ExternalLink className="w-3 h-3" />
+            <span>المعنى التفصيلي</span>
+          </a>
+          <a
+            href={`https://www.almaany.com/ar/thes/${encodeURIComponent(item.word)}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-300 inline-flex items-center gap-1"
+          >
+            <ExternalLink className="w-3 h-3" />
+            <span>كل المرادفات والأضداد</span>
+          </a>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div dir="rtl" className="space-y-4 pb-6">
+      {/* Almaany-style Teal/Dark Header Banner + Daily Linguistic Tip + Deep Search Bar (100% Ad-Free) */}
+      <div
+        className="rounded-3xl p-5 sm:p-6 space-y-4 text-white shadow-xl"
+        style={{
+          background: 'linear-gradient(155deg, #0D1B22 0%, #0F3B46 58%, #0E5A68 100%)',
+          border: '1px solid rgba(56, 189, 248, 0.25)',
+        }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-lime-400 via-teal-400 to-sky-500 flex items-center justify-center shadow">
+              <BookOpen className="w-6 h-6 text-[#052E16]" />
+            </div>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-extrabold leading-tight">
+                {isFr ? 'Dictionnaire Arabe & Synonymes' : 'المعاني · المرادفات والأضداد'}
+              </h2>
+              <p className="text-[11px] text-cyan-200/90 font-semibold">
+                لكل رسم معنى · عربي عربي · بحث عميق فوري · خالٍ تماماً من الإعلانات
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Daily Linguistic Tip (tap to cycle) */}
+        <button
+          type="button"
+          onClick={() => setTipIdx((i) => (i + 1) % DAILY_LINGUISTIC_TIPS.length)}
+          className="w-full text-start rounded-2xl px-4 py-3 bg-black/30 border border-white/10 flex items-start gap-2.5 cursor-pointer hover:bg-black/40 transition"
+        >
+          <Lightbulb className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+          <span className="font-arabic-serif text-sm leading-relaxed text-white/95">
+            {DAILY_LINGUISTIC_TIPS[tipIdx]}
+          </span>
+        </button>
+
+        {/* Search Bar */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            recordSearch(query);
+            setBottomTab('search');
+          }}
+          className="relative"
+        >
+          <Search className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-cyan-200 pointer-events-none" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="ابحث عن مرادف أو ضد أو معنى كلمة..."
+            className="w-full min-h-[48px] ps-4 pe-12 rounded-2xl text-base bg-black/35 border border-white/15 text-white placeholder:text-white/55 outline-none focus:border-cyan-300"
+          />
+        </form>
+
+        {/* 1-Tap Deep-Link Search Buttons */}
+        <div className="flex flex-wrap gap-1.5">
+          {deepLinks.map((dl) => (
+            <a
+              key={dl.label}
+              href={dl.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => query.trim() && recordSearch(query)}
+              className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-white inline-flex items-center gap-1 hover:brightness-110 transition"
+              style={{ backgroundColor: dl.bg }}
+            >
+              <ExternalLink className="w-3 h-3" />
+              <span>{dl.label}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      {/* ===================== SEARCH TAB ===================== */}
+      {bottomTab === 'search' && (
+        <div className="space-y-4">
+          {/* Word of the Day + Clean Feature Tiles (NO Ads / NO Premium Upsell!) */}
+          <button
+            type="button"
+            onClick={() => {
+              setQuery(wordOfDay.word);
+              recordSearch(wordOfDay.word);
+            }}
+            className="w-full rounded-2xl p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] flex items-center justify-between gap-3 cursor-pointer hover:border-[var(--accent-primary)] transition"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-amber-400/20 text-amber-500 flex items-center justify-center">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div className="text-start">
+                <div className="text-base font-extrabold text-[var(--text-primary)]">{wordOfDay.word}</div>
+                <div className="text-xs text-[var(--text-muted)]">كلمة اليوم · {wordOfDay.categoryLabel}</div>
+              </div>
+            </div>
+            <span className="text-xs font-bold text-[var(--accent-primary)]">عرض المعنى ‹</span>
+          </button>
+
+          <div className="grid grid-cols-2 gap-3">
+            <a
+              href="https://www.youtube.com/results?search_query=دروس+اللغة+العربية+والمرادفات+والفروق+اللغوية"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-2xl p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col items-center text-center gap-2 hover:border-rose-500/50 transition"
+            >
+              <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
+                <PlayCircle className="w-6 h-6" />
+              </div>
+              <div className="text-sm font-extrabold text-[var(--text-primary)]">فيديوهات</div>
+              <div className="text-[11px] text-[var(--text-muted)]">دروس لغوية مختارة</div>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMoreApp('diffs');
+                setBottomTab('more');
+              }}
+              className="rounded-2xl p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col items-center text-center gap-2 cursor-pointer hover:border-teal-500/50 transition"
+            >
+              <div className="w-11 h-11 rounded-2xl bg-teal-500/15 text-teal-500 flex items-center justify-center">
+                <Scale className="w-6 h-6" />
+              </div>
+              <div className="text-sm font-extrabold text-[var(--text-primary)]">الفروق والإملاء</div>
+              <div className="text-[11px] text-[var(--text-muted)]">5 تطبيقات لغوية إضافية</div>
+            </button>
+          </div>
+
+          {/* Recent Search Pills (matching Almaany screenshot) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <div className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
+                <History className="w-4 h-4 text-sky-500" />
+                <span>بحثت مؤخراً</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBottomTab('history')}
+                className="text-xs font-bold text-sky-500 cursor-pointer"
+              >
+                عرض الكل
+              </button>
+            </div>
             <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'all', label: 'جميع الألفاظ' },
-                  { id: 'quranic', label: 'ألفاظ قرآنية' },
-                  { id: 'ethics', label: 'الأخلاق والقيم' },
-                  { id: 'rhetoric', label: 'الأدب والبلاغة' },
-                  { id: 'science', label: 'العلوم والفلك' },
-                ] as const
-              ).map((c) => (
+              {recentWords.slice(0, 10).map((w) => (
                 <button
-                  key={c.id}
+                  key={w}
                   type="button"
-                  onClick={() => setCat(c.id)}
-                  className="min-h-[38px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer border"
-                  style={{
-                    backgroundColor: cat === c.id ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
-                    borderColor: cat === c.id ? 'var(--accent-primary)' : 'var(--border-subtle)',
-                    color: cat === c.id ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                  onClick={() => {
+                    setQuery(w);
+                    recordSearch(w);
                   }}
+                  className="px-4 py-2 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)] hover:border-sky-400 cursor-pointer transition"
                 >
-                  {c.label}
+                  {w}
                 </button>
               ))}
             </div>
           </div>
-        )}
-      </div>
 
-      {tab === 'lexicon' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredEntries.map((item) => (
-            <article
-              key={item.id}
-              className="rounded-3xl p-5 space-y-3"
-              style={{
-                backgroundColor: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: 'var(--shadow-card)',
-              }}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-arabic-serif text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
-                    {item.word}
-                  </h3>
-                  <div className="text-xs font-semibold text-[var(--accent-primary)]">
-                    الجذر: ({item.root}) {item.plural ? `· الجمع: ${item.plural}` : ''} · {item.categoryLabel}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void copyText(item.id, `${item.word}: ${item.meaning}\n${item.witness}`)}
-                  className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  {copiedId === item.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedId === item.id ? 'نُسخ' : 'نسخ'}</span>
-                </button>
-              </div>
-
-              <p className="text-sm leading-relaxed text-[var(--text-primary)]">{item.meaning}</p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl p-2.5 bg-[var(--bg-surface-alt)]">
-                  <span className="font-bold text-emerald-600">المرادف: </span>
-                  <span className="text-[var(--text-secondary)]">{item.synonym}</span>
-                </div>
-                <div className="rounded-xl p-2.5 bg-[var(--bg-surface-alt)]">
-                  <span className="font-bold text-rose-600">الضد: </span>
-                  <span className="text-[var(--text-secondary)]">{item.antonym}</span>
-                </div>
-              </div>
-
-              <div className="rounded-2xl p-3 text-xs font-arabic-serif leading-relaxed bg-[var(--gold-soft)] text-[var(--text-primary)] border border-[var(--accent-gold)]/40">
-                {item.witness}
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {ARABIC_PROVERBS.map((prov, idx) => (
-            <div
-              key={idx}
-              className="rounded-3xl p-5 space-y-2.5"
-              style={{
-                backgroundColor: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: 'var(--shadow-card)',
-              }}
-            >
-              <div className="text-xs font-bold text-[var(--accent-gold)]">{prov.note}</div>
-              <p className="font-arabic-serif text-lg font-bold text-[var(--text-primary)] leading-loose">
-                «{prov.text}»
-              </p>
+          {/* Category Filters */}
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'all', label: `جميع الألفاظ (${formatDigits(ARABIC_LEXICON_DB.length)})` },
+                { id: 'quranic', label: 'ألفاظ قرآنية' },
+                { id: 'ethics', label: 'الأخلاق والقيم' },
+                { id: 'rhetoric', label: 'الأدب والبلاغة' },
+                { id: 'science', label: 'العلوم والفلك' },
+              ] as const
+            ).map((c) => (
               <button
+                key={c.id}
                 type="button"
-                onClick={() => void copyText(`prov-${idx}`, prov.text)}
-                className="min-h-[36px] px-3 rounded-xl bg-[var(--bg-surface-alt)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setCat(c.id)}
+                className="min-h-[36px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer border"
+                style={{
+                  backgroundColor: cat === c.id ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
+                  borderColor: cat === c.id ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                  color: cat === c.id ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                }}
               >
-                <Copy className="w-3.5 h-3.5" />
-                <span>{copiedId === `prov-${idx}` ? 'تم النسخ ✓' : 'نسخ الحكمة'}</span>
+                {c.label}
               </button>
+            ))}
+          </div>
+
+          {filteredEntries.length === 0 ? (
+            <div className="rounded-3xl p-6 text-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-3">
+              <div className="text-sm font-bold text-[var(--text-primary)]">
+                لم نجد «{query}» في المعجم المحلي السريع — يمكنك فتحها فوراً عبر البحث العميق:
+              </div>
+              <div className="flex flex-wrap justify-center gap-2">
+                {deepLinks.slice(0, 3).map((dl) => (
+                  <a
+                    key={dl.label}
+                    href={dl.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5"
+                    style={{ backgroundColor: dl.bg }}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>فتح في {dl.label}</span>
+                  </a>
+                ))}
+              </div>
             </div>
-          ))}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredEntries.map(renderEntryCard)}
+            </div>
+          )}
         </div>
       )}
+
+      {/* ===================== HISTORY TAB ===================== */}
+      {bottomTab === 'history' && (
+        <div className="rounded-3xl p-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-extrabold text-[var(--text-primary)]">
+              سجل البحث ({formatDigits(recentWords.length)})
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setRecentWords([]);
+                try {
+                  localStorage.removeItem(DICT_RECENT_KEY);
+                } catch {
+                  // ignore
+                }
+              }}
+              className="text-xs font-bold text-rose-500 cursor-pointer"
+            >
+              مسح السجل
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {recentWords.map((w) => (
+              <button
+                key={w}
+                type="button"
+                onClick={() => {
+                  setQuery(w);
+                  setBottomTab('search');
+                }}
+                className="px-4 py-2 rounded-2xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-sm font-bold text-[var(--text-primary)] cursor-pointer"
+              >
+                {w}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ===================== FAVORITES TAB ===================== */}
+      {bottomTab === 'favorites' && (
+        <div className="space-y-4">
+          {favoriteEntries.length === 0 ? (
+            <div className="rounded-3xl p-8 text-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm text-[var(--text-muted)]">
+              لا توجد كلمات مفضلة بعد. اضغط علامة النجمة على أي كلمة لحفظها هنا.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {favoriteEntries.map(renderEntryCard)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===================== MORE INTEGRATED APPS TAB (5 Apps!) ===================== */}
+      {bottomTab === 'more' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'diffs', label: 'الفروق اللغوية' },
+                { id: 'mistakes', label: 'الأخطاء الشائعة' },
+                { id: 'spelling', label: 'الإملاء والهمزات' },
+                { id: 'verbs', label: 'تصريف الأفعال' },
+                { id: 'proverbs', label: 'الأمثال والحكم' },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMoreApp(m.id)}
+                className="min-h-[38px] px-3.5 rounded-xl text-xs font-extrabold cursor-pointer border"
+                style={{
+                  backgroundColor: moreApp === m.id || (moreApp === 'hub' && m.id === 'diffs') ? 'var(--accent-primary)' : 'var(--bg-surface)',
+                  color: moreApp === m.id || (moreApp === 'hub' && m.id === 'diffs') ? 'var(--accent-contrast)' : 'var(--text-primary)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {(moreApp === 'hub' || moreApp === 'diffs') && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {LINGUISTIC_DIFFERENCES.map((d) => (
+                <div key={d.pair} className="rounded-2xl p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1.5">
+                  <div className="font-arabic-serif text-lg font-extrabold text-[var(--accent-primary)]">{d.pair}</div>
+                  <p className="text-sm leading-relaxed text-[var(--text-primary)]">{d.diff}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {moreApp === 'mistakes' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {COMMON_MISTAKES.map((m) => (
+                <div key={m.wrong} className="rounded-2xl p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1.5">
+                  <div className="flex items-center gap-2 text-sm font-extrabold">
+                    <span className="px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-600 line-through">{m.wrong}</span>
+                    <span>←</span>
+                    <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">{m.right}</span>
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)]">{m.note}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {moreApp === 'spelling' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {SPELLING_RULES.map((r) => (
+                <div key={r.title} className="rounded-2xl p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1">
+                  <div className="text-sm font-extrabold text-[var(--accent-gold)]">{r.title}</div>
+                  <p className="text-sm leading-relaxed text-[var(--text-primary)]">{r.rule}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {moreApp === 'verbs' && (
+            <div className="rounded-3xl overflow-x-auto bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              <table className="w-full text-xs sm:text-sm text-center">
+                <thead className="bg-[var(--bg-surface-alt)] text-[var(--text-secondary)]">
+                  <tr>
+                    <th className="p-3">الجذر</th>
+                    <th className="p-3">الماضي</th>
+                    <th className="p-3">المضارع</th>
+                    <th className="p-3">الأمر</th>
+                    <th className="p-3">اسم الفاعل</th>
+                    <th className="p-3">اسم المفعول</th>
+                    <th className="p-3">المصدر</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] font-arabic-serif">
+                  {VERB_CONJUGATIONS.map((v) => (
+                    <tr key={v.root}>
+                      <td className="p-3 font-sans text-xs text-[var(--accent-primary)]">{v.root}</td>
+                      <td className="p-3 font-bold">{v.past}</td>
+                      <td className="p-3">{v.present}</td>
+                      <td className="p-3">{v.imp}</td>
+                      <td className="p-3">{v.active}</td>
+                      <td className="p-3">{v.passive}</td>
+                      <td className="p-3">{v.masdar}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {moreApp === 'proverbs' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {ARABIC_PROVERBS.map((prov, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-3xl p-5 space-y-2.5"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    border: '1px solid var(--border-subtle)',
+                    boxShadow: 'var(--shadow-card)',
+                  }}
+                >
+                  <div className="text-xs font-bold text-[var(--accent-gold)]">{prov.note}</div>
+                  <p className="font-arabic-serif text-lg font-bold text-[var(--text-primary)] leading-loose">
+                    «{prov.text}»
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void copyText(`prov-${idx}`, prov.text)}
+                    className="min-h-[36px] px-3 rounded-xl bg-[var(--bg-surface-alt)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{copiedId === `prov-${idx}` ? 'تم النسخ ✓' : 'نسخ الحكمة'}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Almaany-style 4-Tab Sub Navigation Bar */}
+      <div
+        className="rounded-2xl grid grid-cols-4 p-1 shadow-md"
+        style={{
+          backgroundColor: '#0E1C24',
+          border: '1px solid rgba(56, 189, 248, 0.25)',
+        }}
+      >
+        {(
+          [
+            { id: 'search', label: 'البحث', icon: Search },
+            { id: 'history', label: 'السجل', icon: History },
+            { id: 'favorites', label: 'المفضلة', icon: Star },
+            { id: 'more', label: 'المزيد', icon: LayoutGrid },
+          ] as const
+        ).map((t) => {
+          const Icon = t.icon;
+          const active = bottomTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setBottomTab(t.id)}
+              className="py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer transition"
+              style={{
+                backgroundColor: active ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
+                color: active ? '#7DD3FC' : '#CBD5E1',
+              }}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };

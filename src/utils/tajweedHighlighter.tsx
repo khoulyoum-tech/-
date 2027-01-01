@@ -94,12 +94,13 @@ export function renderTajweedText(
   text: string,
   palette: TajweedPalette,
   language: Language,
-  options?: { showTajweed?: boolean; showWaqf?: boolean }
+  options?: { showTajweed?: boolean; showWaqf?: boolean; colorizeHarakat?: boolean }
 ): React.ReactNode {
   const showTajweed = options?.showTajweed ?? true;
   const showWaqf = options?.showWaqf ?? true;
+  const colorizeHarakat = options?.colorizeHarakat ?? false;
 
-  if (!showTajweed && !showWaqf) {
+  if (!showTajweed && !showWaqf && !colorizeHarakat) {
     return text.replace(WAQF_REGEX, '');
   }
 
@@ -138,7 +139,9 @@ export function renderTajweedText(
             }
             return (
               <React.Fragment key={`${idx}-t-${pIdx}`}>
-                {showTajweed ? colorWordByRule(part, nextWord, palette, language) : part}
+                {showTajweed || colorizeHarakat
+                  ? colorWordByRule(part, nextWord, palette, language, { showTajweed, colorizeHarakat })
+                  : part}
               </React.Fragment>
             );
           })}
@@ -148,8 +151,36 @@ export function renderTajweedText(
 
     return (
       <React.Fragment key={idx}>
-        {showTajweed ? colorWordByRule(segment, nextWord, palette, language) : segment}
+        {showTajweed || colorizeHarakat
+          ? colorWordByRule(segment, nextWord, palette, language, { showTajweed, colorizeHarakat })
+          : segment}
       </React.Fragment>
+    );
+  });
+}
+
+const HARAKAT_SPLIT_REGEX = /([\u064B-\u0655\u0670\u06E5\u06E6]+)/g;
+const HARAKAT_CHAR_REGEX = /^[\u064B-\u0655\u0670\u06E5\u06E6]+$/;
+
+function renderColoredHarakat(word: string, palette: TajweedPalette): React.ReactNode {
+  const parts = word.split(HARAKAT_SPLIT_REGEX);
+  return parts.map((p, i) => {
+    if (!p) return null;
+    if (!HARAKAT_CHAR_REGEX.test(p)) return p;
+    const isMaddMark = /[\u0653\u0670\u06E5\u06E6]/.test(p);
+    const isShadda = p.includes('\u0651');
+    const isTanween = /[\u064B-\u064D]/.test(p);
+    const color = isMaddMark
+      ? palette.madd
+      : isShadda
+        ? palette.iqlab
+        : isTanween
+          ? palette.waqf
+          : palette.ghunnah;
+    return (
+      <span key={i} style={{ color, fontWeight: 700 }}>
+        {p}
+      </span>
     );
   });
 }
@@ -158,8 +189,17 @@ function colorWordByRule(
   word: string,
   nextWord: string,
   palette: TajweedPalette,
-  language: Language
+  language: Language,
+  opts?: { showTajweed?: boolean; colorizeHarakat?: boolean }
 ): React.ReactNode {
+  const showTajweed = opts?.showTajweed ?? true;
+  const colorizeHarakat = opts?.colorizeHarakat ?? false;
+  const renderedContent = colorizeHarakat ? renderColoredHarakat(word, palette) : word;
+
+  if (!showTajweed) {
+    return renderedContent;
+  }
+
   const hasIqlab =
     IQLAB_SMALL_MEEM.test(word) ||
     /\u0646\u0652?\u0628/.test(word) ||
@@ -182,7 +222,7 @@ function colorWordByRule(
               : 'Iqlab (Noor/Tanween merges into Meem before Ba)'
         }
       >
-        {word}
+        {renderedContent}
       </span>
     );
   }
@@ -199,7 +239,7 @@ function colorWordByRule(
               : 'Madd (Elongation 4–6 counts)'
         }
       >
-        {word}
+        {renderedContent}
       </span>
     );
   }
@@ -216,10 +256,10 @@ function colorWordByRule(
               : 'Ghunnah (nasal resonance 2 counts)'
         }
       >
-        {word}
+        {renderedContent}
       </span>
     );
   }
 
-  return word;
+  return renderedContent;
 }
