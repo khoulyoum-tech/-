@@ -1101,7 +1101,7 @@ export const AdhanScreenView: React.FC<AdhanScreenViewProps> = ({
           }}
         >
         {/* Quick Live Photographic Scenes Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {LIVE_ADHAN_SCENES.map((scene) => {
             const active = liveSceneId === scene.id && selectedWallpaperId !== 'custom_adhan_upload';
             return (

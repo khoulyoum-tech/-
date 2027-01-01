@@ -8,6 +8,7 @@ import {
   BellRing,
   BookOpen,
   BookText,
+  Bot,
   CalendarDays,
   Check,
   ChevronLeft,
@@ -265,6 +266,7 @@ import { SmartUtilitiesView } from './components/SmartUtilitiesView';
 import { ArabicLiteratureView } from './components/ArabicLiteratureView';
 import { BeAPoetStudio } from './components/BeAPoetStudio';
 import { CommunityWritingsView } from './components/CommunityWritingsView';
+import { AiAssistantHubView } from './components/AiAssistantHubView';
 import { FatwasAndBookletsView } from './components/FatwasAndBookletsView';
 import { ReligiousSeriesView } from './components/ReligiousSeriesView';
 import { DocumentaryFilmsView } from './components/DocumentaryFilmsView';
@@ -563,6 +565,7 @@ export default function App() {
   const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [poetryHubTab, setPoetryHubTab] = useState<'diwan' | 'poet' | 'writings'>('poet');
+  const [aiHubOpen, setAiHubOpen] = useState(false);
   const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(() => {
     try {
       return localStorage.getItem('zad_display_fullscreen_v1') === '1';
@@ -3514,6 +3517,25 @@ export default function App() {
               </span>
             </button>
 
+            {/* Unified Free AI Assistant Hub shortcut */}
+            <button
+              type="button"
+              onClick={() => setAiHubOpen(true)}
+              aria-label={language === 'ar' ? 'بوابة الذكاء الاصطناعي' : 'AI Hub'}
+              title={language === 'ar' ? 'بوابة الذكاء الاصطناعي الشاملة' : 'Unified AI Assistant Hub'}
+              className="min-h-[34px] sm:min-h-[42px] px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
+              style={{
+                backgroundColor: 'var(--gold-soft)',
+                color: 'var(--accent-gold)',
+                border: '1px solid var(--accent-gold)',
+              }}
+            >
+              <Bot className="w-4 h-4" />
+              <span className="hidden lg:inline">
+                {language === 'ar' ? 'الذكاء الاصطناعي' : language === 'fr' ? 'IA' : 'AI Hub'}
+              </span>
+            </button>
+
             {/* Fullscreen / Windowed display toggle (Web + Native Android ZadDisplayBridge) */}
             <button
               type="button"
@@ -6367,6 +6389,46 @@ export default function App() {
         onSaveEntry={handleSaveJournalEntry}
         onDeleteEntry={handleDeleteJournalEntry}
       />
+
+      {/* Unified AI Assistant Hub Modal */}
+      {aiHubOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="بوابة الذكاء الاصطناعي"
+          className="fixed inset-0 z-[95] flex flex-col overflow-hidden"
+          style={{ backgroundColor: 'var(--bg-canvas)' }}
+        >
+          <div
+            className="flex items-center justify-between gap-3 px-4 py-3 border-b shrink-0"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <div className="flex items-center gap-2 font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
+              <Bot className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
+              <span>{language === 'ar' ? 'بوابة الذكاء الاصطناعي الشاملة' : 'AI Assistant Hub'}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAiHubOpen(false)}
+              className="min-h-[38px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bg-surface-alt)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <X className="w-4 h-4" />
+              <span>{language === 'ar' ? 'إغلاق' : 'Close'}</span>
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3 sm:p-6 max-w-5xl w-full mx-auto">
+            <AiAssistantHubView language={language} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

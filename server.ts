@@ -333,6 +333,94 @@ async function startServer(): Promise<void> {
     }
   });
 
+  app.post('/api/ai/hub', async (req, res) => {
+    const body = req.body as { mode?: unknown; prompt?: unknown; language?: unknown } | null;
+    if (!body || typeof body !== 'object') {
+      res.status(400).json({ error: 'بيانات الطلب غير صالحة.' });
+      return;
+    }
+
+    const promptText = typeof body.prompt === 'string' ? body.prompt.trim().slice(0, 2500) : '';
+    if (!promptText) {
+      res.status(400).json({ error: 'يرجى كتابة نص أو سؤال أولاً.' });
+      return;
+    }
+
+    const modeKey = typeof body.mode === 'string' ? body.mode : 'general';
+    const lang = body.language === 'fr' ? 'fr' : body.language === 'en' ? 'en' : 'ar';
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'خدمة الذكاء الاصطناعي غير مفعّلة على الخادم حالياً (يلزم إعداد GEMINI_API_KEY).',
+      });
+      return;
+    }
+
+    const systemMap: Record<string, string> = {
+      general:
+        'أنت مساعد ذكي شامل ومهذب ومختصر. أجب بوضوح ودقة واحترام وبنفس لغة المستخدم (مع استخدام الأرقام الغربية 0123456789).',
+      poet:
+        'أنت شاعر عربي وأديب عروضي خبير ببحور الخليل بن أحمد الفراهيدي والشعر العمودي والشعر الحر. عند إكمال بيت شعري: قدّم 3 اقتراحات موزونة ومقفاة على نفس البحر والروي، مع ذكر اسم البحر، وحرف الروي، والتقطيع العروضي المبسط (/ متحرك، ° ساكن) بوضوح.',
+      translator:
+        'أنت مترجم محترف متعدد اللغات (العربية، الفرنسية، الإنجليزية، الألمانية، الإسبانية). قدّم ترجمة دقيقة وطبيعية وسلسة مع شرح مختصر عند الحاجة.',
+      tutor:
+        'أنت معلم صبور ومبدع للطلاب (لا سيما المنهج الجزائري BEM و BAC والعلوم والرياضيات واللغات). اشرح المفاهيم خطوة بخطوة بأسلوب واضح مع أمثلة عملية.',
+      coder:
+        'أنت مهندس برمجيات خبير. اشرح الحلول البرمجية ببساطة مع أمثلة كود نظيفة وتنبيه واضح لأي خطأ محتمل.',
+      research:
+        'أنت مساعد بحثي وتلخيص أكاديمي. نظّم الإجابة في نقاط واضحة وخطة بحث مرتبة وأفكار عملية.',
+      culture:
+        'أنت باحث ثقافي وتاريخي متخصص في التاريخ العربي والإسلامي والجزائري والعالمي والأدب والتراجم. تحرَّ الدقة والأسلوب الرصين.',
+    };
+
+    const langHint =
+      lang === 'fr'
+        ? ' Respond in French unless the user writes in another language.'
+        : lang === 'en'
+          ? ' Respond in English unless the user writes in another language.'
+          : ' أجب باللغة العربية الفصحى الواضحة مع الأرقام الغربية 0123456789.';
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        store: false,
+        system_instruction: `${systemMap[modeKey] || systemMap.general}${langHint}`,
+        input: promptText,
+      });
+
+      const replyText =
+        typeof (interaction as { output_text?: string }).output_text === 'string'
+          ? (interaction as { output_text?: string }).output_text
+          : (() => {
+              const outputs = (interaction as { outputs?: Array<{ text?: string }> }).outputs;
+              if (Array.isArray(outputs)) {
+                return outputs
+                  .map((o) => (typeof o?.text === 'string' ? o.text : ''))
+                  .filter(Boolean)
+                  .join('\n')
+                  .trim();
+              }
+              return '';
+            })();
+
+      if (!replyText) {
+        res.status(502).json({ error: 'لم يرجع النموذج إجابة. يرجى إعادة المحاولة.' });
+        return;
+      }
+
+      res.status(200).json({ reply: replyText });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'AI request failed.';
+      const lower = msg.toLowerCase();
+      if (lower.includes('429') || lower.includes('quota')) {
+        res.status(429).json({ error: 'تم بلوغ الحد المؤقت للطلبات، يرجى الانتظار لحظات والمحاولة مجدداً.' });
+        return;
+      }
+      res.status(500).json({ error: msg });
+    }
+  });
+
   app.post('/api/adhkar/recite', async (req, res) => {
     const body = req.body as { dhikrId?: unknown; text?: unknown; voiceRole?: unknown } | null;
 

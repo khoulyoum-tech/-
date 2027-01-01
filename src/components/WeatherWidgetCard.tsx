@@ -35,6 +35,7 @@ import {
 import { useHistoryBackStep } from '../utils/appHistory';
 import { playHeavyRainAudio, playThunderstormAudio } from '../utils/sound';
 import { RealisticCloudsLayer } from './RealisticCloudsLayer';
+import { RealisticRainCanvas } from './RealisticRainCanvas';
 import { RealisticLightningCanvas } from './RealisticLightningCanvas';
 
 type WeatherDisplayMode = 'auto' | 'day' | 'night';
@@ -406,26 +407,10 @@ export const WeatherWidgetCard: React.FC<WeatherWidgetCardProps> = ({
           </div>
         )}
         {showRainDrops && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            {Array.from({ length: showStormLightning ? 36 : 26 }, (_, i) => {
-              const layer = i % 3;
-              return (
-                <span
-                  key={`drop-${i}`}
-                  className="animate-weather-rain absolute -top-10 rounded-full"
-                  style={{
-                    left: `${(i * 11 + layer * 5) % 98}%`,
-                    width: `${layer === 0 ? 2 : 1.4}px`,
-                    height: `${layer === 0 ? 26 : 16}px`,
-                    opacity: layer === 0 ? 0.8 : 0.5,
-                    background: 'linear-gradient(180deg, rgba(186,230,253,0) 0%, rgba(224,242,254,0.95) 100%)',
-                    animationDuration: `${(0.68 + (i % 4) * 0.12).toFixed(2)}s`,
-                    animationDelay: `${((i % 8) * -0.18).toFixed(2)}s`,
-                  }}
-                />
-              );
-            })}
-          </div>
+          <RealisticRainCanvas
+            intensity={showStormLightning ? 'heavy' : 'normal'}
+            windDeg={showStormLightning ? 17 : 11}
+          />
         )}
 
         {/* Header Navigation & Display Mode Bar */}

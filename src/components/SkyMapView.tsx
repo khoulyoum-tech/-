@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../types';
 import { formatDigits } from '../data/adhkar';
+import { GyroSkyFinderPanel } from './GyroSkyFinderPanel';
 
 interface SkyMapViewProps {
   language: Language;
@@ -27,7 +28,7 @@ interface SkyMapViewProps {
   cityLabel?: string;
 }
 
-type SkyChartMode = 'hub' | 'sky' | 'explore3d' | 'moments';
+type SkyChartMode = 'hub' | 'sky' | 'ar_gyro' | 'explore3d' | 'moments';
 
 interface CelestialObject {
   id: string;
@@ -991,11 +992,16 @@ export const SkyMapView: React.FC<SkyMapViewProps> = ({
             </div>
           </div>
 
-          {/* Bottom Bar + Signature Circular Hamburger Menu Button */}
-          <div className="relative z-10 flex items-center justify-between pt-2">
-            <span className="text-[11px] font-bold text-slate-300/80">
-              {isFr ? 'Touchez une carte pour explorer le cosmos' : 'اختر إحدى البطاقات الثلاث لاستكشاف السماء والفضاء'}
-            </span>
+          {/* Bottom Bar + Gyro AR Shortcut + Signature Circular Hamburger Menu Button */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setMode('ar_gyro')}
+              className="min-h-[42px] px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-2 shadow-lg cursor-pointer transition"
+            >
+              <Compass className="w-4 h-4" />
+              <span>{isFr ? 'Pointer le ciel (Gyroscope AR)' : 'وجّه هاتفك للسماء الآن (جيرسكوب)'}</span>
+            </button>
             <button
               type="button"
               onClick={() => setHudMenuOpen((v) => !v)}
@@ -1038,6 +1044,20 @@ export const SkyMapView: React.FC<SkyMapViewProps> = ({
         </div>
       )}
 
+      {/* ==================== 1.5 LIVE GYROSCOPE AR SKY FINDER ==================== */}
+      {mode === 'ar_gyro' && (
+        <GyroSkyFinderPanel
+          language={language}
+          lat={lat}
+          lng={lng}
+          cityLabel={cityLabel}
+          bodies={allBodies}
+          constellationPairs={CONSTELLATION_LINES}
+          nightVisionRed={nightVisionRed}
+          onBack={() => setMode('sky')}
+        />
+      )}
+
       {/* ==================== 2. LIVE SKY CHART MODE ("عرض السماء الحي") ==================== */}
       {mode === 'sky' && (
         <div className="p-4 sm:p-6 space-y-5">
@@ -1067,6 +1087,14 @@ export const SkyMapView: React.FC<SkyMapViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMode('ar_gyro')}
+                className="min-h-[40px] px-3.5 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1.5 bg-emerald-500 text-slate-950 shadow"
+              >
+                <Compass className="w-4 h-4" />
+                <span>{isFr ? 'Boussole Gyro AR' : 'توجيه الجيرسكوب للسماء'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowConstellations((v) => !v)}

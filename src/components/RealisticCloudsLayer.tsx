@@ -1,116 +1,148 @@
 import React from 'react';
+import cloudOneImg from '../assets/images/real_white_cloud_one_1798761397991.jpg';
+import cloudTwoImg from '../assets/images/real_white_cloud_two_1798761397878.jpg';
+import cloudThreeImg from '../assets/images/real_white_cloud_three_1798761413315.jpg';
 
 export interface RealisticCloudsLayerProps {
   variant?: 'sky' | 'night' | 'storm';
   density?: 'light' | 'normal' | 'rich';
   speedFactor?: number;
+  skyOnly?: boolean;
+  distant?: boolean;
   className?: string;
 }
 
-interface CloudSpec {
+interface CloudPhotoSpec {
   id: string;
+  src: string;
   top: string;
-  widthPx: number;
+  widthPct: number;
+  minWidthPx: number;
   opacity: number;
   durationSec: number;
   delaySec: number;
-  scaleY: number;
-  shape: 'cumulus_a' | 'cumulus_b' | 'cumulus_c';
+  morphSec: number;
+  flipX?: boolean;
+  rotateDeg?: number;
   depth: 'far' | 'mid' | 'near';
 }
 
-const CLOUD_SPECS: CloudSpec[] = [
-  { id: 'rc1', top: '4%', widthPx: 290, opacity: 0.92, durationSec: 34, delaySec: -4, scaleY: 1, shape: 'cumulus_a', depth: 'near' },
-  { id: 'rc2', top: '16%', widthPx: 230, opacity: 0.84, durationSec: 46, delaySec: -18, scaleY: 0.94, shape: 'cumulus_b', depth: 'mid' },
-  { id: 'rc3', top: '8%', widthPx: 340, opacity: 0.95, durationSec: 38, delaySec: -26, scaleY: 1.05, shape: 'cumulus_c', depth: 'near' },
-  { id: 'rc4', top: '26%', widthPx: 195, opacity: 0.72, durationSec: 54, delaySec: -9, scaleY: 0.9, shape: 'cumulus_a', depth: 'far' },
-  { id: 'rc5', top: '36%', widthPx: 270, opacity: 0.8, durationSec: 42, delaySec: -21, scaleY: 0.98, shape: 'cumulus_b', depth: 'mid' },
-  { id: 'rc6', top: '19%', widthPx: 320, opacity: 0.88, durationSec: 49, delaySec: -33, scaleY: 1.02, shape: 'cumulus_c', depth: 'mid' },
+const CLOUD_PHOTO_SPECS: CloudPhotoSpec[] = [
+  {
+    id: 'pc1',
+    src: cloudThreeImg,
+    top: '-8%',
+    widthPct: 72,
+    minWidthPx: 280,
+    opacity: 0.92,
+    durationSec: 46,
+    delaySec: -6,
+    morphSec: 13,
+    depth: 'near',
+  },
+  {
+    id: 'pc2',
+    src: cloudTwoImg,
+    top: '4%',
+    widthPct: 78,
+    minWidthPx: 300,
+    opacity: 0.72,
+    durationSec: 58,
+    delaySec: -22,
+    morphSec: 16,
+    rotateDeg: -4,
+    depth: 'far',
+  },
+  {
+    id: 'pc3',
+    src: cloudOneImg,
+    top: '14%',
+    widthPct: 58,
+    minWidthPx: 240,
+    opacity: 0.88,
+    durationSec: 38,
+    delaySec: -14,
+    morphSec: 11,
+    flipX: true,
+    depth: 'mid',
+  },
+  {
+    id: 'pc4',
+    src: cloudThreeImg,
+    top: '28%',
+    widthPct: 68,
+    minWidthPx: 260,
+    opacity: 0.65,
+    durationSec: 52,
+    delaySec: -34,
+    morphSec: 15,
+    flipX: true,
+    depth: 'far',
+  },
+  {
+    id: 'pc5',
+    src: cloudOneImg,
+    top: '2%',
+    widthPct: 62,
+    minWidthPx: 250,
+    opacity: 0.84,
+    durationSec: 41,
+    delaySec: -29,
+    morphSec: 12,
+    depth: 'near',
+  },
+  {
+    id: 'pc6',
+    src: cloudTwoImg,
+    top: '22%',
+    widthPct: 84,
+    minWidthPx: 320,
+    opacity: 0.58,
+    durationSec: 64,
+    delaySec: -9,
+    morphSec: 18,
+    flipX: true,
+    rotateDeg: 3,
+    depth: 'far',
+  },
 ];
 
-const CloudSvg: React.FC<{
-  shape: CloudSpec['shape'];
-  variant: 'sky' | 'night' | 'storm';
-  uid: string;
-}> = ({ shape, variant, uid }) => {
-  const palette =
-    variant === 'storm'
-      ? { top: '#94A3B8', mid: '#475569', base: '#1E293B', rim: '#CBD5E1', rimOp: 0.45 }
-      : variant === 'night'
-        ? { top: '#93C5FD', mid: '#3B5278', base: '#1E293B', rim: '#DBEAFE', rimOp: 0.35 }
-        : { top: '#FFFFFF', mid: '#EEF4FA', base: '#CBD8E8', rim: '#FFFFFF', rimOp: 0.95 };
-
-  const gradId = `cg-${uid}`;
-  const shadowId = `cs-${uid}`;
-
-  const paths: Record<CloudSpec['shape'], string> = {
-    cumulus_a:
-      'M44 92 C24 92 10 80 10 64 C10 50 20 39 34 37 C38 20 53 8 72 8 C87 8 100 16 106 28 C113 24 122 22 131 24 C147 26 160 39 162 55 C175 56 186 66 186 78 C186 86 177 92 164 92 Z',
-    cumulus_b:
-      'M36 92 C18 92 8 81 8 67 C8 55 17 45 29 43 C32 29 44 19 59 19 C69 19 78 23 84 30 C92 17 107 8 124 8 C147 8 166 25 169 47 C181 50 190 61 190 73 C190 84 180 92 166 92 Z',
-    cumulus_c:
-      'M40 94 C20 94 8 82 8 66 C8 52 19 41 33 39 C38 25 51 16 66 16 C75 16 83 19 89 24 C98 12 113 5 130 5 C154 5 174 22 178 44 C188 46 196 55 196 67 C196 82 184 94 166 94 Z',
-  };
-
-  const highlightPaths: Record<CloudSpec['shape'], string> = {
-    cumulus_a:
-      'M42 52 C43 32 56 18 74 18 C88 18 99 26 104 37 C113 31 124 30 133 33 C145 37 154 47 155 58 C134 62 110 60 85 57 C66 55 52 57 42 52 Z',
-    cumulus_b:
-      'M36 52 C39 36 50 26 63 26 C72 26 80 30 85 37 C94 23 109 16 125 16 C144 16 160 30 162 49 C140 54 114 53 89 51 C66 49 48 56 36 52 Z',
-    cumulus_c:
-      'M40 52 C45 34 57 23 71 23 C80 23 88 27 94 33 C103 20 116 13 132 13 C152 13 169 27 171 47 C146 53 118 52 92 49 C69 47 52 55 40 52 Z',
-  };
-
-  return (
-    <svg
-      viewBox="0 0 206 102"
-      className="w-full h-auto block overflow-visible"
-      style={{
-        filter:
-          variant === 'storm'
-            ? 'drop-shadow(0 8px 14px rgba(15, 23, 42, 0.45))'
-            : variant === 'night'
-              ? 'drop-shadow(0 6px 14px rgba(2, 6, 23, 0.36))'
-              : 'drop-shadow(0 8px 14px rgba(15, 42, 74, 0.14))',
-      }}
-    >
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={palette.top} />
-          <stop offset="62%" stopColor={palette.mid} />
-          <stop offset="100%" stopColor={palette.base} />
-        </linearGradient>
-        <linearGradient id={shadowId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={palette.rim} stopOpacity={palette.rimOp} />
-          <stop offset="100%" stopColor={palette.rim} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {/* Crisp sculpted cumulus body */}
-      <path d={paths[shape]} fill={`url(#${gradId})`} />
-      {/* Sunlit crest lobes */}
-      <path d={highlightPaths[shape]} fill={`url(#${shadowId})`} />
-      {/* Flat atmospheric underside ridge for realistic cumulus volume */}
-      <ellipse
-        cx="102"
-        cy="86"
-        rx="68"
-        ry="5.5"
-        fill={palette.base}
-        opacity={variant === 'sky' ? 0.38 : 0.45}
-      />
-    </svg>
-  );
-};
-
+/**
+ * Photorealistic drifting white vapor clouds layer.
+ * Uses real high-resolution cloud photography isolated on pure black and composited
+ * via `mix-blend-mode: screen` + soft radial feather mask so zero box edge appears
+ * and clouds billow naturally like real white smoke across any sky backdrop.
+ */
 export const RealisticCloudsLayer: React.FC<RealisticCloudsLayerProps> = ({
   variant = 'sky',
   density = 'normal',
   speedFactor = 1,
+  skyOnly = false,
+  distant = false,
   className = '',
 }) => {
   const safeSpeed = Math.max(0.25, speedFactor);
   const count = density === 'light' ? 3 : density === 'rich' ? 6 : 4;
-  const specs = CLOUD_SPECS.slice(0, count);
+  const specs = CLOUD_PHOTO_SPECS.slice(0, count);
+
+  const imageFilter =
+    variant === 'storm'
+      ? 'brightness(0.58) contrast(1.38) grayscale(1)'
+      : variant === 'night'
+        ? 'brightness(0.76) contrast(1.28) sepia(0.16) hue-rotate(188deg) saturate(0.9)'
+        : 'brightness(1.06) contrast(1.26) saturate(0.22)';
+
+  const opacityScale = distant
+    ? variant === 'night'
+      ? 0.28
+      : variant === 'storm'
+        ? 0.42
+        : 0.38
+    : variant === 'night'
+      ? 0.58
+      : variant === 'storm'
+        ? 0.74
+        : 0.88;
 
   return (
     <div
@@ -118,39 +150,82 @@ export const RealisticCloudsLayer: React.FC<RealisticCloudsLayerProps> = ({
       className={`pointer-events-none select-none absolute inset-0 overflow-hidden ${className}`}
     >
       <style>{`
-        @keyframes zad-cloud-drift-ltr {
-          0% { transform: translate3d(-38vw, 0px, 0); }
-          100% { transform: translate3d(118vw, 0px, 0); }
+        @keyframes zad-real-cloud-drift {
+          0% { transform: translate3d(-78%, 0px, 0); }
+          100% { transform: translate3d(142%, 0px, 0); }
         }
-        @keyframes zad-cloud-bob {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-4px); }
+        @keyframes zad-real-cloud-billow {
+          0%, 100% { transform: scale(1) translateY(0px); }
+          50% { transform: scale(1.06, 1.035) translateY(-5px); }
         }
       `}</style>
-      {specs.map((c) => {
-        const duration = Math.round((c.durationSec / safeSpeed) * 10) / 10;
+      {/* Subtle natural aerial perspective sky scattering haze */}
+      <div
+        className="absolute inset-x-0 top-0 h-[48%] pointer-events-none"
+        style={{
+          background:
+            variant === 'storm'
+              ? 'linear-gradient(180deg, rgba(15, 23, 42, 0.28) 0%, transparent 100%)'
+              : variant === 'night'
+                ? 'linear-gradient(180deg, rgba(30, 58, 138, 0.16) 0%, transparent 100%)'
+                : 'linear-gradient(180deg, rgba(186, 230, 253, 0.18) 0%, transparent 100%)',
+        }}
+      />
+      {specs.map((c, idx) => {
+        const paceMul = distant ? 1.55 : 1;
+        const duration = Math.round(((c.durationSec * paceMul) / safeSpeed) * 10) / 10;
         const zDepth = c.depth === 'near' ? 3 : c.depth === 'mid' ? 2 : 1;
+        // Authentic atmospheric perspective: distant sky clouds stay soft and recessed behind architecture
+        const depthFilter = distant
+          ? `${imageFilter} blur(0.85px)`
+          : c.depth === 'far'
+            ? `${imageFilter} blur(0.6px)`
+            : imageFilter;
+        const resolvedTop = skyOnly
+          ? `${distant ? -8 + (idx % 3) * 16 : -14 + (idx % 3) * 14}%`
+          : c.top;
+        const resolvedWidthPct = skyOnly
+          ? Math.round(c.widthPct * (distant ? 0.44 : 0.62))
+          : c.widthPct;
+        const resolvedMinW = skyOnly
+          ? Math.round(c.minWidthPx * (distant ? 0.52 : 0.68))
+          : c.minWidthPx;
         return (
           <div
             key={c.id}
             style={{
               position: 'absolute',
-              top: c.top,
+              top: resolvedTop,
               left: 0,
-              width: `${c.widthPx}px`,
-              opacity: c.opacity,
+              width: `${resolvedWidthPct}%`,
+              minWidth: `${resolvedMinW}px`,
               zIndex: zDepth,
+              opacity: c.opacity * opacityScale,
+              mixBlendMode: distant ? 'lighten' : 'screen',
               willChange: 'transform',
-              animation: `zad-cloud-drift-ltr ${duration}s linear ${c.delaySec}s infinite`,
+              animation: `zad-real-cloud-drift ${duration}s linear ${c.delaySec}s infinite`,
             }}
           >
             <div
               style={{
-                transform: `scaleY(${c.scaleY})`,
-                animation: `zad-cloud-bob ${c.depth === 'near' ? 7 : 9}s ease-in-out ${c.delaySec / 2}s infinite`,
+                willChange: 'transform',
+                animation: `zad-real-cloud-billow ${c.morphSec}s ease-in-out ${c.delaySec / 2}s infinite`,
               }}
             >
-              <CloudSvg shape={c.shape} variant={variant} uid={`${variant}-${c.id}`} />
+              <img
+                src={c.src}
+                alt=""
+                draggable={false}
+                className="w-full h-auto block select-none"
+                style={{
+                  filter: depthFilter,
+                  transform: `${c.flipX ? 'scaleX(-1) ' : ''}${c.rotateDeg ? `rotate(${c.rotateDeg}deg)` : ''}`,
+                  maskImage:
+                    'radial-gradient(ellipse 46% 42% at 50% 50%, rgba(0,0,0,1) 54%, rgba(0,0,0,0) 100%)',
+                  WebkitMaskImage:
+                    'radial-gradient(ellipse 46% 42% at 50% 50%, rgba(0,0,0,1) 54%, rgba(0,0,0,0) 100%)',
+                }}
+              />
             </div>
           </div>
         );

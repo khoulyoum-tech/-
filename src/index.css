@@ -1159,7 +1159,7 @@ button:active .icon-3d-ceramic {
     transform: scale(1.03) translate3d(0%, 0%, 0);
   }
   50% {
-    transform: scale(1.11) translate3d(-1.8%, -1.1%, 0);
+    transform: scale(1.14) translate3d(-2.2%, -1.4%, 0);
   }
   100% {
     transform: scale(1.03) translate3d(0%, 0%, 0);
@@ -1168,27 +1168,27 @@ button:active .icon-3d-ceramic {
 
 @keyframes adhan-live-light-breath {
   0%, 100% {
-    opacity: 0.28;
-    transform: translate3d(-3%, 0, 0) scale(1);
+    opacity: 0.34;
+    transform: translate3d(-3.5%, 0, 0) scale(1);
   }
   50% {
-    opacity: 0.56;
-    transform: translate3d(3%, -2%, 0) scale(1.08);
+    opacity: 0.68;
+    transform: translate3d(3.5%, -2.5%, 0) scale(1.1);
   }
 }
 
 @keyframes adhan-live-mist-drift {
   0% {
     transform: translate3d(-6%, 0, 0);
-    opacity: 0.18;
+    opacity: 0.22;
   }
   50% {
-    transform: translate3d(6%, -1.5%, 0);
-    opacity: 0.34;
+    transform: translate3d(6%, -1.8%, 0);
+    opacity: 0.42;
   }
   100% {
     transform: translate3d(-6%, 0, 0);
-    opacity: 0.18;
+    opacity: 0.22;
   }
 }
 
@@ -1202,17 +1202,17 @@ button:active .icon-3d-ceramic {
 }
 
 .adhan-live-kb {
-  animation: adhan-live-ken-burns 26s ease-in-out infinite;
+  animation: adhan-live-ken-burns 20s ease-in-out infinite;
   will-change: transform;
 }
 
 .adhan-live-light {
-  animation: adhan-live-light-breath 11s ease-in-out infinite;
+  animation: adhan-live-light-breath 9.5s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .adhan-live-mist {
-  animation: adhan-live-mist-drift 19s ease-in-out infinite;
+  animation: adhan-live-mist-drift 15s ease-in-out infinite;
   will-change: transform, opacity;
 }
 

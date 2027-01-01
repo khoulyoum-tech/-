@@ -5,7 +5,7 @@ interface AppSplashScreenProps {
   language: Language;
 }
 
-const SPLASH_SESSION_KEY = 'zad_splash_shown_v1';
+const SPLASH_SESSION_KEY = 'zad_splash_shown_v2';
 
 export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({ language }) => {
   const [visible, setVisible] = useState<boolean>(() => {
@@ -24,8 +24,9 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({ language }) =>
     } catch {
       // ignore
     }
-    const fadeTimer = window.setTimeout(() => setFading(true), 1250);
-    const hideTimer = window.setTimeout(() => setVisible(false), 1700);
+    // Comfortable medium pace (~3.2s hold + 0.65s smooth fade-out)
+    const fadeTimer = window.setTimeout(() => setFading(true), 3200);
+    const hideTimer = window.setTimeout(() => setVisible(false), 3850);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(hideTimer);
@@ -36,7 +37,7 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({ language }) =>
 
   const dismiss = () => {
     setFading(true);
-    window.setTimeout(() => setVisible(false), 320);
+    window.setTimeout(() => setVisible(false), 360);
   };
 
   return (
@@ -44,7 +45,7 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({ language }) =>
       role="presentation"
       onClick={dismiss}
       dir={language === 'ar' ? 'rtl' : 'ltr'}
-      className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center select-none transition-opacity duration-500 ${
+      className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center select-none transition-opacity duration-700 ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{
@@ -52,16 +53,32 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({ language }) =>
           'radial-gradient(circle at 50% 24%, #0E6D76 0%, #063840 46%, #031B22 100%)',
       }}
     >
+      <style>{`
+        @keyframes zad-splash-bar-fill {
+          0% { transform: scaleX(0); }
+          100% { transform: scaleX(1); }
+        }
+        @keyframes zad-splash-emblem-in {
+          0% { opacity: 0; transform: scale(0.86) translateY(14px); }
+          100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes zad-splash-aura {
+          0%, 100% { opacity: 0.28; transform: translate(-50%, -50%) scale(0.95); }
+          50% { opacity: 0.52; transform: translate(-50%, -50%) scale(1.12); }
+        }
+      `}</style>
+
       {/* Subtle geometric golden glow */}
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none overflow-hidden"
       >
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] h-[360px] rounded-full blur-3xl opacity-35 animate-pulse"
+          className="absolute top-1/2 left-1/2 w-[380px] h-[380px] rounded-full blur-3xl"
           style={{
             background:
               'radial-gradient(circle, rgba(242, 198, 92, 0.55) 0%, rgba(16, 185, 129, 0.18) 55%, transparent 75%)',
+            animation: 'zad-splash-aura 3.4s ease-in-out infinite',
           }}
         />
         <div
@@ -75,14 +92,17 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({ language }) =>
       </div>
 
       {/* Main Emblem */}
-      <div className="relative z-10 flex flex-col items-center text-center px-6 space-y-5">
+      <div
+        className="relative z-10 flex flex-col items-center text-center px-6 space-y-5"
+        style={{ animation: 'zad-splash-emblem-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
+      >
         <div
           className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-[32px] p-1 shadow-2xl"
           style={{
             background:
               'linear-gradient(145deg, rgba(253,230,138,0.85), rgba(16,185,129,0.35), rgba(217,155,38,0.85))',
             boxShadow:
-              '0 20px 60px rgba(0,0,0,0.55), 0 0 40px rgba(242,198,92,0.28)',
+              '0 20px 60px rgba(0,0,0,0.55), 0 0 42px rgba(242,198,92,0.3)',
           }}
         >
           <img
@@ -112,20 +132,21 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({ language }) =>
           </p>
         </div>
 
-        {/* Sleek Animated Progress Bar */}
-        <div className="w-44 h-1.5 rounded-full bg-white/15 overflow-hidden mt-3">
+        {/* Smooth medium-pace progress bar (3.2s) */}
+        <div className="w-48 h-1.5 rounded-full bg-white/15 overflow-hidden mt-3">
           <div
-            className="h-full rounded-full animate-pulse"
+            className="h-full rounded-full origin-right"
             style={{
               width: '100%',
+              transformOrigin: language === 'ar' ? 'right center' : 'left center',
               background:
                 'linear-gradient(90deg, #10B981 0%, #FDE68A 50%, #0EA5E9 100%)',
-              animation: 'zad-splash-bar 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+              animation: 'zad-splash-bar-fill 3.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards',
             }}
           />
         </div>
 
-        <p className="text-[11px] text-white/55 pt-1">
+        <p className="text-[11px] text-white/60 pt-1">
           {language === 'ar' ? 'اضغط للتخطي' : language === 'fr' ? 'Appuyer pour passer' : 'Tap to skip'}
         </p>
       </div>

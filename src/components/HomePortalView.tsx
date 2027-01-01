@@ -1255,14 +1255,26 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
                 </div>
               )}
 
-              {/* Realistic Volumetric Drifting Sky Clouds in Mosque Sky (No cartoon SVG clouds) */}
+              {/* Distant high-altitude photographic clouds receding cleanly behind mosque domes & minarets */}
               {cloudsEnabled && resolvedMotion !== 'none' && (
-                <RealisticCloudsLayer
-                  variant={lightningActive ? 'storm' : isNightishScene ? 'night' : 'sky'}
-                  density="rich"
-                  speedFactor={motionFactor === 1 ? 0.85 : 1.3}
-                  className="z-[5]"
-                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[30%] overflow-hidden z-[4]"
+                  style={{
+                    maskImage:
+                      'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.68) 46%, rgba(0,0,0,0) 100%)',
+                    WebkitMaskImage:
+                      'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.68) 46%, rgba(0,0,0,0) 100%)',
+                  }}
+                >
+                  <RealisticCloudsLayer
+                    variant={lightningActive ? 'storm' : isNightishScene ? 'night' : 'sky'}
+                    density="normal"
+                    speedFactor={motionFactor === 1 ? 0.65 : 0.95}
+                    skyOnly
+                    distant
+                  />
+                </div>
               )}
 
               {/* Procedural Atmospheric Branching Lightning Overlay (Weather-Synced or Manual) */}
