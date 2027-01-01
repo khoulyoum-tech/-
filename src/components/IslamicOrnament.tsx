@@ -1095,6 +1095,8 @@ export const MushafManuscriptPageFrame: React.FC<{
         } shadow-inner`}
         style={{
           backgroundColor: paperBg,
+          isolation: 'isolate',
+          opacity: 1,
           backgroundImage: isNight
             ? 'radial-gradient(circle at 50% 18%, rgba(255,255,255,0.035), transparent 72%), repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 4px)'
             : 'radial-gradient(ellipse at 50% 14%, rgba(255,255,255,0.75) 0%, rgba(255,252,244,0.22) 55%, rgba(160,120,60,0.06) 100%), linear-gradient(90deg, rgba(110,74,32,0.09) 0%, rgba(110,74,32,0.018) 3.5%, transparent 10%, transparent 90%, rgba(110,74,32,0.018) 96.5%, rgba(110,74,32,0.09) 100%), repeating-linear-gradient(0deg, rgba(120,85,40,0.018) 0px, rgba(120,85,40,0.018) 1px, transparent 1px, transparent 4px)',
@@ -1106,48 +1108,48 @@ export const MushafManuscriptPageFrame: React.FC<{
             : 'none',
         }}
       >
-        {/* Integrated Right Frame Edge Medallion: الجزء (anchored strictly outside text margins) */}
+        {/* Integrated Right Frame Edge Medallion: الجزء (centered directly on the ornate frame border on ALL screens) */}
         {showMarginBadge && (rightEdgeBadge || marginBadgeText) && (
           <button
             type="button"
             onClick={onClickRightEdge || onClickJuz}
             aria-label={rightEdgeBadge || marginBadgeText}
             title={rightEdgeBadge || marginBadgeText}
-            className="hidden sm:flex absolute top-[38%] -translate-y-1/2 z-30 px-1 py-2 rounded-lg items-center justify-center font-extrabold shadow-md select-none leading-none cursor-pointer hover:brightness-95 active:scale-95 transition-transform"
+            className="flex absolute top-[38%] -translate-y-1/2 z-30 px-0.5 sm:px-1 py-1.5 sm:py-2 rounded-lg items-center justify-center font-extrabold shadow-md select-none leading-none cursor-pointer hover:brightness-95 active:scale-95 transition-transform"
             style={{
-              right: !showOuterFrame ? '-22px' : '-26px',
+              right: !showOuterFrame ? '-14px' : '-17px',
               writingMode: 'vertical-rl',
               textOrientation: 'mixed',
-              fontSize: '9.5px',
+              fontSize: '8.5px',
               letterSpacing: '0.01em',
               backgroundColor: edgeStyle === 'wursha_turquoise_bronze' ? '#DFF5F7' : symbolBg,
               color: edgeStyle === 'wursha_turquoise_bronze' ? '#0D444E' : (frameConfig?.symbolAccentColor || pillText),
               border: `1.5px solid ${edgeStyle === 'wursha_turquoise_bronze' ? '#1B8D9E' : symbolAccent}`,
-              boxShadow: `0 0 0 1px ${edgeStyle === 'wursha_turquoise_bronze' ? '#D9AE68' : frameGold}, 0 3px 8px rgba(0,0,0,0.18)`,
+              boxShadow: `0 0 0 1px ${edgeStyle === 'wursha_turquoise_bronze' ? '#D9AE68' : frameGold}, 0 2px 6px rgba(0,0,0,0.18)`,
             }}
           >
             {rightEdgeBadge || marginBadgeText}
           </button>
         )}
 
-        {/* Integrated Left Frame Edge Medallion: الربع / النصف / ثلاثة أرباع / الثمن (strictly outside text margins) */}
+        {/* Integrated Left Frame Edge Medallion: الربع / النصف / الثمن (centered directly on the ornate frame border on ALL screens) */}
         {showMarginBadge && leftEdgeBadge && (
           <button
             type="button"
             onClick={onClickJuz}
             aria-label={leftEdgeBadge}
             title={leftEdgeBadge}
-            className="hidden sm:flex absolute top-[38%] -translate-y-1/2 z-30 px-1 py-2 rounded-lg items-center justify-center font-extrabold shadow-md select-none leading-none cursor-pointer hover:brightness-95 active:scale-95 transition-transform"
+            className="flex absolute top-[38%] -translate-y-1/2 z-30 px-0.5 sm:px-1 py-1.5 sm:py-2 rounded-lg items-center justify-center font-extrabold shadow-md select-none leading-none cursor-pointer hover:brightness-95 active:scale-95 transition-transform"
             style={{
-              left: !showOuterFrame ? '-22px' : '-26px',
+              left: !showOuterFrame ? '-14px' : '-17px',
               writingMode: 'vertical-rl',
               textOrientation: 'mixed',
-              fontSize: '9.5px',
+              fontSize: '8.5px',
               letterSpacing: '0.01em',
               backgroundColor: edgeStyle === 'wursha_turquoise_bronze' ? '#FCF3E0' : symbolBg,
               color: edgeStyle === 'wursha_turquoise_bronze' ? '#6B4214' : (frameConfig?.symbolAccentColor || pillText),
               border: `1.5px solid ${edgeStyle === 'wursha_turquoise_bronze' ? '#C9963B' : frameGold}`,
-              boxShadow: `0 0 0 1px ${edgeStyle === 'wursha_turquoise_bronze' ? '#1B8D9E88' : symbolAccent}, 0 3px 8px rgba(0,0,0,0.18)`,
+              boxShadow: `0 0 0 1px ${edgeStyle === 'wursha_turquoise_bronze' ? '#1B8D9E88' : symbolAccent}, 0 2px 6px rgba(0,0,0,0.18)`,
             }}
           >
             {leftEdgeBadge}

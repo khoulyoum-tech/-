@@ -87,7 +87,11 @@ class AdhanForegroundService : Service() {
         muezzinName: String
     ): Notification {
         val openIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("openAdhan", true)
+            putExtra("prayerNameAr", prayerNameAr)
+            putExtra("prayerTime", prayerTime)
+            putExtra("nativeAdhanPlaying", true)
         }
         val openPi = PendingIntent.getActivity(
             this,
@@ -112,6 +116,13 @@ class AdhanForegroundService : Service() {
             "حان الآن وقت أذان $prayerNameAr"
         }
 
+        // Actively launch full-screen Adhan UI when screen wakes
+        try {
+            startActivity(openIntent)
+        } catch (_: Exception) {
+            // Android 10+ may restrict background activity launch; fullScreenIntent notification handles lock screen
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(applicationInfo.icon)
             .setContentTitle(title)
@@ -127,18 +138,29 @@ class AdhanForegroundService : Service() {
             .build()
     }
 
+    @Suppress("DEPRECATION")
     private fun acquireWakeLock() {
         try {
             if (wakeLock?.isHeld == true) return
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
             wakeLock = pm.newWakeLock(
-                PowerManager.PARTIAL_WAKE_LOCK,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
                 "AdhkarAlMuslim::AdhanWakeLock"
             ).apply {
                 acquire(4 * 60 * 1000L) // Safe 4-minute maximum
             }
         } catch (_: Exception) {
-            // Ignore wakelock failure
+            try {
+                val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                wakeLock = pm.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK,
+                    "AdhkarAlMuslim::AdhanWakeLockFallback"
+                ).apply {
+                    acquire(4 * 60 * 1000L)
+                }
+            } catch (_: Exception) {
+                // Ignore wakelock failure
+            }
         }
     }
 

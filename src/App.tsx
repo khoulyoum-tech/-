@@ -17,6 +17,8 @@ import {
   Clock,
   Compass,
   Disc,
+  Gamepad2,
+  GraduationCap,
   History,
   Home,
   LayoutGrid,
@@ -37,6 +39,7 @@ import {
   Trophy,
   UserCheck,
   UserPlus,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -279,7 +282,7 @@ import { FileConvertersSuiteView } from './components/FileConvertersSuiteView';
 import { AdhanAnimatedBackdrop, loadSavedLiveAdhanSceneId } from './components/AdhanAnimatedBackdrop';
 import { useCustomMedia } from './utils/customMediaStore';
 import { syncAdhanWebPushSchedule } from './utils/webPushClient';
-import { isNativeAndroidApp, scheduleNativeAdhanAlarms } from './utils/nativeAndroidAdhan';
+import { isNativeAndroidApp, scheduleNativeAdhanAlarms, stopNativeAdhan } from './utils/nativeAndroidAdhan';
 import { AppUpdatesView } from './components/AppUpdatesView';
 import { PublicServicesHubView } from './components/PublicServicesHubView';
 import { SectionDeveloperExtras } from './components/SectionDeveloperExtras';
@@ -836,6 +839,7 @@ export default function App() {
   const [dedicationConfig, setDedicationConfig] = useState<DedicationConfigRecord>(DEFAULT_DEDICATION_CONFIG);
   const [sectionToggles, setSectionToggles] = useState<SectionTogglesRecord>(DEFAULT_SECTION_TOGGLES);
   const [updateBannerDismissedVer, setUpdateBannerDismissedVer] = useState<string | null>(null);
+  const [dismissedBroadcastIds, setDismissedBroadcastIds] = useState<string[]>([]);
   const [bgAdhanEnabled, setBgAdhanEnabled] = useState<boolean>(() => {
     return localStorage.getItem('maalem_bg_adhan_enabled') !== 'false';
   });
@@ -903,7 +907,10 @@ export default function App() {
     }
   });
   const [navDragging, setNavDragging] = useState(false);
+  const [navHoldPct, setNavHoldPct] = useState(0);
   const navLongPressTimerRef = useRef<number | null>(null);
+  const navHoldProgressRafRef = useRef<number | null>(null);
+  const navFadeTimerRef = useRef<number | null>(null);
   const navDragOriginRef = useRef<{ startX: number; baseOffset: number } | null>(null);
   const [navExpandedInTool, setNavExpandedInTool] = useState(false);
   const navAutoHideEnabled = useMemo(() => {
@@ -913,9 +920,24 @@ export default function App() {
       return true;
     }
   }, []);
+  const scheduleNavAutoFade = useCallback(() => {
+    if (navFadeTimerRef.current) window.clearTimeout(navFadeTimerRef.current);
+    navFadeTimerRef.current = window.setTimeout(() => {
+      if (!navDragging) setNavExpandedInTool(false);
+    }, 4500);
+  }, [navDragging]);
   useEffect(() => {
     setNavExpandedInTool(false);
+    if (navFadeTimerRef.current) window.clearTimeout(navFadeTimerRef.current);
   }, [activeTab, activeToolId]);
+  useEffect(() => {
+    if (navExpandedInTool && activeTab === 'tool' && !navDragging) {
+      scheduleNavAutoFade();
+    }
+    return () => {
+      if (navFadeTimerRef.current) window.clearTimeout(navFadeTimerRef.current);
+    };
+  }, [navExpandedInTool, activeTab, navDragging, scheduleNavAutoFade]);
   const firedBgAdhanRef = useRef<Set<string>>(new Set());
   const [detailDhikr, setDetailDhikr] = useState<DhikrItem | null>(null);
   const [activeSpotlightModal, setActiveSpotlightModal] = useState<
@@ -1499,11 +1521,24 @@ export default function App() {
       const tebessaFallback = MUEZZINS_100.find((m) => m.city.en === 'Tebessa') ?? MUEZZINS_100[0];
       const muezzin =
         MUEZZINS_100.find((m) => m.id === savedMuezzinId) ?? tebessaFallback;
-      void startMuezzinAdhan(muezzin, {
-        isFajr: prayerKey === 'Fajr',
-        preferAuthenticVoice: adhanAlertCfg.useAuthenticVoice,
-        repeatCount: 1,
-      });
+      // Prevent DOUBLE Adhan audio when native Android Foreground Service already started Adhan during sleep
+      if (isNativeAndroidApp() && bgAdhanEnabled) {
+        if (document.visibilityState === 'visible') {
+          void stopNativeAdhan().finally(() => {
+            void startMuezzinAdhan(muezzin, {
+              isFajr: prayerKey === 'Fajr',
+              preferAuthenticVoice: adhanAlertCfg.useAuthenticVoice,
+              repeatCount: 1,
+            });
+          });
+        }
+      } else {
+        void startMuezzinAdhan(muezzin, {
+          isFajr: prayerKey === 'Fajr',
+          preferAuthenticVoice: adhanAlertCfg.useAuthenticVoice,
+          repeatCount: 1,
+        });
+      }
 
       if (
         typeof window !== 'undefined' &&
@@ -3606,6 +3641,36 @@ export default function App() {
               </span>
             </button>
 
+            {/* Quick Top Shortcuts: Games & Sheikhs beside Settings */}
+            <button
+              type="button"
+              onClick={() => openToolSection('games')}
+              aria-label={language === 'ar' ? 'الألعاب' : 'Games'}
+              title={language === 'ar' ? 'الألعاب التفاعلية' : 'Games'}
+              className="min-h-[34px] min-w-[34px] sm:min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
+              style={{
+                backgroundColor: activeTab === 'tool' && activeToolId === 'games' ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
+                color: 'var(--accent-primary)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <Gamepad2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => openToolSection('shaarawi_lessons')}
+              aria-label={language === 'ar' ? 'المشايخ والعلماء' : 'Sheikhs & Scholars'}
+              title={language === 'ar' ? 'دروس المشايخ والعلماء' : 'Sheikhs & Scholars'}
+              className="min-h-[34px] min-w-[34px] sm:min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
+              style={{
+                backgroundColor: activeTab === 'tool' && activeToolId === 'shaarawi_lessons' ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
+                color: 'var(--accent-gold)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <GraduationCap className="w-4 h-4" />
+            </button>
+
             {/* Strictly ONE Settings shortcut across the entire app */}
             <button
               type="button"
@@ -3627,6 +3692,63 @@ export default function App() {
       {/* Main Content */}
       <main className={`flex-1 w-full max-w-[100vw] min-w-0 overflow-x-clip ${containerMaxWidth} mx-auto px-2.5 sm:px-6 py-4 sm:py-7 space-y-6`}>
         <OfflineBanner language={language} />
+
+        {/* Developer Voice Broadcast / Live Note Banner */}
+        {(() => {
+          const activeBroadcast = broadcasts.find(
+            (b) => b.isActive && !dismissedBroadcastIds.includes(b.id)
+          );
+          if (!activeBroadcast) return null;
+          const isAudio = Boolean(activeBroadcast.streamUrl && /^https?:|^data:audio\//i.test(activeBroadcast.streamUrl));
+          return (
+            <div
+              className="w-full max-w-full min-w-0 rounded-2xl border px-3 py-2.5 shadow-md space-y-2"
+              style={{
+                background: 'linear-gradient(135deg, rgba(15,118,110,0.16), rgba(217,119,6,0.14))',
+                borderColor: 'var(--accent-gold)',
+              }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--accent-emerald)] text-white text-[10px] font-extrabold">
+                      <Volume2 className="w-3 h-3" />
+                      <span>{isAudio ? 'بصمة صوتية من المطور' : 'رسالة مباشرة من المطور'}</span>
+                    </span>
+                    <span className="text-xs font-extrabold text-[var(--text-primary)] truncate">
+                      {activeBroadcast.title}
+                    </span>
+                  </div>
+                  {activeBroadcast.message && (
+                    <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                      {activeBroadcast.message}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  aria-label="إغلاق الرسالة"
+                  onClick={() =>
+                    setDismissedBroadcastIds((prev) =>
+                      prev.includes(activeBroadcast.id) ? prev : [...prev, activeBroadcast.id]
+                    )
+                  }
+                  className="shrink-0 p-1 rounded-lg bg-black/10 hover:bg-black/20 text-[var(--text-secondary)] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {isAudio && (
+                <audio
+                  controls
+                  preload="none"
+                  src={activeBroadcast.streamUrl}
+                  className="w-full h-9 rounded-lg"
+                />
+              )}
+            </div>
+          );
+        })()}
 
         {/* Developer OTA App Update Moving Ticker Banner (visible to ALL users until installed) */}
         {(() => {
@@ -5446,7 +5568,7 @@ export default function App() {
       })()}
 
       {/* Modern Floating Glass Notification Banner */}
-      {activeToast && reminderSettings.topNotificationsVisible !== false && (
+      {activeToast && !activeBgAdhanAlert && reminderSettings.topNotificationsVisible !== false && (
         <div
           key={activeToast.text}
           role="status"
@@ -5629,48 +5751,90 @@ export default function App() {
         </div>
       )}
 
-      {/* Collapsed Bottom Handle Pill when auto-hidden inside a standalone tool */}
+      {/* Ultra-minimal Semi-Transparent Line Handle (no text label) when auto-hidden inside a tool */}
       {navAutoHideEnabled && activeTab === 'tool' && !navExpandedInTool && (
-        <button
-          type="button"
-          onClick={() => setNavExpandedInTool(true)}
-          aria-label={language === 'ar' ? 'إظهار شريط التنقل' : 'Show navigation dock'}
-          className="md:hidden fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 h-9 px-4 rounded-full shadow-lg flex items-center gap-2 text-xs font-extrabold cursor-pointer active:scale-95 transition-transform"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--bg-surface) 92%, transparent)',
-            color: 'var(--text-primary)',
-            border: '1.5px solid var(--accent-gold)',
-            backdropFilter: 'blur(12px)',
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={language === 'ar' ? 'إظهار القائمة السفلية' : 'Reveal navigation bar'}
+          onClick={() => {
+            setNavExpandedInTool(true);
+            scheduleNavAutoFade();
           }}
+          onPointerDown={() => {
+            if (navLongPressTimerRef.current) window.clearTimeout(navLongPressTimerRef.current);
+            navLongPressTimerRef.current = window.setTimeout(() => {
+              setNavExpandedInTool(true);
+              scheduleNavAutoFade();
+              if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+                navigator.vibrate?.(12);
+              }
+            }, 220);
+          }}
+          onPointerUp={() => {
+            if (navLongPressTimerRef.current) {
+              window.clearTimeout(navLongPressTimerRef.current);
+              navLongPressTimerRef.current = null;
+            }
+          }}
+          onPointerCancel={() => {
+            if (navLongPressTimerRef.current) {
+              window.clearTimeout(navLongPressTimerRef.current);
+              navLongPressTimerRef.current = null;
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setNavExpandedInTool(true);
+              scheduleNavAutoFade();
+            }
+          }}
+          className="md:hidden fixed bottom-0 left-1/2 -translate-x-1/2 z-40 h-7 w-28 flex items-end justify-center pb-2 cursor-pointer select-none touch-none"
         >
           <span
             aria-hidden="true"
-            className="w-7 h-1 rounded-full"
-            style={{ backgroundColor: 'var(--accent-gold)' }}
+            className="w-11 h-[3px] rounded-full transition-opacity duration-300 opacity-35 hover:opacity-75"
+            style={{ backgroundColor: currentTheme.isDark ? '#ffffff' : '#334155' }}
           />
-          <span>{language === 'ar' ? 'القائمة' : 'Menu'}</span>
-        </button>
+        </div>
       )}
 
-      {/* Upgraded Architectural & Floating Mobile Bottom Dock Bar (Long-press drag left/right + Auto-hide in tools) */}
+      {/* Upgraded Architectural & Floating Mobile Bottom Dock Bar (7s hold unlocks smooth drag left/right + gradual auto-fade in tools) */}
       <nav
         aria-label="Mobile navigation"
         onPointerDown={(e) => {
+          if (navAutoHideEnabled && activeTab === 'tool') {
+            scheduleNavAutoFade();
+          }
           if (navLongPressTimerRef.current) window.clearTimeout(navLongPressTimerRef.current);
+          if (navHoldProgressRafRef.current) cancelAnimationFrame(navHoldProgressRafRef.current);
           const startX = e.clientX;
           const baseOffset = navOffsetX;
+          const holdStart = performance.now();
+          const HOLD_MS = 7000;
+          const tick = (now: number) => {
+            const pct = Math.min(100, ((now - holdStart) / HOLD_MS) * 100);
+            setNavHoldPct(pct);
+            if (pct < 100) {
+              navHoldProgressRafRef.current = requestAnimationFrame(tick);
+            }
+          };
+          navHoldProgressRafRef.current = requestAnimationFrame(tick);
           navLongPressTimerRef.current = window.setTimeout(() => {
+            if (navHoldProgressRafRef.current) cancelAnimationFrame(navHoldProgressRafRef.current);
+            setNavHoldPct(100);
             setNavDragging(true);
             navDragOriginRef.current = { startX, baseOffset };
             if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-              navigator.vibrate?.(16);
+              navigator.vibrate?.([18, 30, 18]);
             }
-          }, 340);
+          }, HOLD_MS);
         }}
         onPointerMove={(e) => {
           if (!navDragging || !navDragOriginRef.current) return;
           const delta = e.clientX - navDragOriginRef.current.startX;
-          const clamped = Math.max(-90, Math.min(90, navDragOriginRef.current.baseOffset + delta));
+          const clamped = Math.max(-110, Math.min(110, navDragOriginRef.current.baseOffset + delta));
           setNavOffsetX(clamped);
         }}
         onPointerUp={() => {
@@ -5678,6 +5842,11 @@ export default function App() {
             window.clearTimeout(navLongPressTimerRef.current);
             navLongPressTimerRef.current = null;
           }
+          if (navHoldProgressRafRef.current) {
+            cancelAnimationFrame(navHoldProgressRafRef.current);
+            navHoldProgressRafRef.current = null;
+          }
+          setNavHoldPct(0);
           if (navDragging) {
             setNavDragging(false);
             navDragOriginRef.current = null;
@@ -5687,16 +5856,28 @@ export default function App() {
               // ignore storage errors
             }
           }
+          if (navAutoHideEnabled && activeTab === 'tool') {
+            scheduleNavAutoFade();
+          }
         }}
         onPointerCancel={() => {
           if (navLongPressTimerRef.current) {
             window.clearTimeout(navLongPressTimerRef.current);
             navLongPressTimerRef.current = null;
           }
+          if (navHoldProgressRafRef.current) {
+            cancelAnimationFrame(navHoldProgressRafRef.current);
+            navHoldProgressRafRef.current = null;
+          }
+          setNavHoldPct(0);
           setNavDragging(false);
           navDragOriginRef.current = null;
         }}
-        className={`md:hidden fixed z-40 grid items-center transition-all duration-200 ${
+        className={`md:hidden fixed z-40 grid items-center ${
+          navDragging
+            ? 'transition-none will-change-transform'
+            : 'transition-[transform,opacity] duration-500 ease-out'
+        } ${
           navAutoHideEnabled && activeTab === 'tool' && !navExpandedInTool
             ? 'translate-y-24 opacity-0 pointer-events-none'
             : 'translate-y-0 opacity-100'
@@ -5706,12 +5887,12 @@ export default function App() {
             : bottomNavStyle === 'mihrab_center_dock'
               ? 'bottom-0 left-0 right-0 h-[76px] px-1.5 rounded-t-[26px] shadow-[0_-8px_28px_rgba(0,0,0,0.18)]'
               : 'bottom-0 left-0 right-0 h-[72px] shadow-lg'
-        } ${navDragging ? 'ring-2 ring-[var(--accent-gold)] scale-[1.01]' : ''}`}
+        } ${navDragging ? 'ring-2 ring-[var(--accent-gold)] scale-[1.015]' : ''}`}
         style={{
           gridTemplateColumns: `repeat(${bottomNavItems.length + 1}, minmax(0, 1fr))`,
           transform:
-            navOffsetX !== 0 && !(navAutoHideEnabled && activeTab === 'tool' && !navExpandedInTool)
-              ? `translateX(${navOffsetX}px)`
+            !(navAutoHideEnabled && activeTab === 'tool' && !navExpandedInTool) && navOffsetX !== 0
+              ? `translate3d(${navOffsetX}px, 0, 0)`
               : undefined,
           backgroundColor: currentTheme.isDark
             ? 'color-mix(in srgb, var(--bg-canvas) 97%, transparent)'
@@ -5729,6 +5910,16 @@ export default function App() {
           paddingBottom: bottomNavStyle === 'floating_glass_dock' ? undefined : 'env(safe-area-inset-bottom, 0px)',
         }}
       >
+        {navHoldPct > 4 && !navDragging && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 h-[2px] rounded-full transition-none"
+            style={{
+              width: `${navHoldPct}%`,
+              backgroundColor: 'var(--accent-gold)',
+            }}
+          />
+        )}
         {bottomNavItems.map((navCfg) => {
           const isActive =
             (navCfg.action === 'home' && activeTab === 'adhkar' && adhkarSubTab === 'home') ||
@@ -6362,7 +6553,25 @@ export default function App() {
                   playsInline
                   className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
                 />
-                <AdhanAnimatedBackdrop sceneId={loadSavedLiveAdhanSceneId()} hidePhotoLayer />
+                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/65 pointer-events-none" />
+              </>
+            ) : savedWpId === 'custom_adhan_upload' && adhanCustomMedia?.kind === 'image' ? (
+              <>
+                <img
+                  src={adhanCustomMedia.objectUrl}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+                />
+                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/15 to-black/65 pointer-events-none" />
+              </>
+            ) : wp.imageUrl ? (
+              <>
+                <img
+                  src={wp.imageUrl}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+                />
+                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/15 to-black/65 pointer-events-none" />
               </>
             ) : (
               <AdhanAnimatedBackdrop sceneId={loadSavedLiveAdhanSceneId()} />
@@ -6385,6 +6594,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   stopAdhanPlayback();
+                  void stopNativeAdhan();
                   setActiveBgAdhanAlert(null);
                 }}
                 aria-label={t.actions.close}
@@ -6443,6 +6653,8 @@ export default function App() {
                   if (getEffectiveVolume('adhan') <= 0.001) {
                     updateAudioVolumeSettings({ masterVolume: 95, adhanVolume: 100, isMuted: false });
                   }
+                  stopAdhanPlayback();
+                  void stopNativeAdhan();
                   unlockAdhanAudioContext();
                   void startMuezzinAdhan(muezzin, {
                     isFajr: activeBgAdhanAlert.prayerKey === 'Fajr',
@@ -6480,6 +6692,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   stopAdhanPlayback();
+                  void stopNativeAdhan();
                   setActiveBgAdhanAlert(null);
                 }}
                 className="min-h-[48px] px-6 py-2.5 rounded-2xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-2 transition-colors"

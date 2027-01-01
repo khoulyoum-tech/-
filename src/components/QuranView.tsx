@@ -1015,9 +1015,9 @@ export const QuranView: React.FC<QuranViewProps> = ({
     };
   }, [suiteTab, inlineTranslationId, pageAyahs]);
 
-  // Load world reciters on audio tab
+  // Load ALL 400+ world reciters immediately so Mushaf reader & Audio tab share the full catalog
   useEffect(() => {
-    if (suiteTab !== 'audio' || worldReciters.length > 0 || worldLoading) return;
+    if (worldReciters.length > 0 || worldLoading) return;
     setWorldLoading(true);
     fetch('/api/quran/reciters')
       .then((r) => (r.ok ? r.json() : null))
@@ -1026,7 +1026,16 @@ export const QuranView: React.FC<QuranViewProps> = ({
       })
       .catch(() => undefined)
       .finally(() => setWorldLoading(false));
-  }, [suiteTab, worldReciters.length, worldLoading]);
+  }, [worldReciters.length, worldLoading]);
+
+  // Smoothly scroll the currently playing ayah into view inside the Mushaf as recitation advances
+  useEffect(() => {
+    if (audioState.status !== 'playing' || !audioState.surahNumber || !audioState.ayahNumber) return;
+    const el = document.querySelector(`[data-ayah-key="${audioState.surahNumber}:${audioState.ayahNumber}"]`);
+    if (el instanceof HTMLElement) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [audioState.status, audioState.surahNumber, audioState.ayahNumber]);
 
   // Load Tafsir for library tab (supports spa5k array schema + alquran.cloud fallback)
   const loadFullTafsir = useCallback(async (surahNum: number, tafsirId: string) => {
@@ -1551,8 +1560,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
           return r.name.includes(reciterSearch.trim()) || r.moshafName.includes(reciterSearch.trim());
         }
         return true;
-      })
-      .slice(0, 60);
+      });
   }, [worldReciters, riwayahFilter, reciterSearch]);
 
   const renderPageCanvas = (pNum: number, isFS = false) => {
@@ -1579,10 +1587,13 @@ export const QuranView: React.FC<QuranViewProps> = ({
     const quarterInHizbNum = firstPageQuarter && firstPageQuarter >= 1 ? ((firstPageQuarter - 1) % 4) + 1 : 1;
 
     return (
-      <div className={`mx-auto w-full ${isZoomed ? 'px-0' : 'px-1 sm:px-5'} ${widthClass}`}>
+      <div
+        className={`mx-auto w-full ${isZoomed ? 'px-0' : 'px-3 sm:px-6'} ${widthClass}`}
+        style={{ isolation: 'isolate', opacity: 1 }}
+      >
         <MushafManuscriptPageFrame
           surahLabel={`${formatDigits(surahMetaForPage.number)} · ${surahMetaForPage.nameAr}`}
-          juzHizbLabel={`جزء ${formatDigits(hizbEdge.juzNum)} حزب ${formatDigits(hizbEdge.hizbNum)} ربع ${formatDigits(quarterInHizbNum)}`}
+          juzHizbLabel={`الحزب ${formatDigits(hizbEdge.hizbNum)}`}
           rightEdgeBadge={hizbEdge.rightEdgeBadge}
           leftEdgeBadge={hizbEdge.leftEdgeBadge}
           pageNumberText={formatDigits(pNum)}
@@ -1761,6 +1772,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
                                 </span>
                               )}
                               <span
+                                data-ayah-key={`${a.surahNumber}:${a.numberInSurah}`}
                                 role="button"
                                 tabIndex={0}
                                 onClick={(e) => {
@@ -1774,7 +1786,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
                                   }
                                 }}
                                 className={`rounded-lg px-0.5 transition-colors cursor-pointer ${
-                                  isPlaying ? 'bg-amber-300/45 ring-1 ring-amber-500' : 'hover:bg-emerald-500/12'
+                                  isPlaying ? 'bg-amber-300/55 ring-2 ring-amber-500 shadow-xs' : 'hover:bg-emerald-500/12'
                                 }`}
                               >
                                 {effectiveShowTajweed || colorizeHarakat || !symbolsConfig.showWaqfMarks
@@ -3937,7 +3949,22 @@ export const QuranView: React.FC<QuranViewProps> = ({
                         id="ayah-modal-reciter"
                         value={activeReciter.id}
                         onChange={(e) => {
-                          const next = QURAN_RECITERS.find((r) => r.id === e.target.value);
+                          const val = e.target.value;
+                          if (val.startsWith('world:')) {
+                            const worldObj = worldReciters.find((w) => `world:${w.id}` === val);
+                            if (worldObj) {
+                              const surahPad = String(selectedAyah.surahNumber).padStart(3, '0');
+                              const url = `${worldObj.serverUrl.replace(/\/?$/, '/')}${surahPad}.mp3`;
+                              setPlayingSurahUrl(url);
+                              if (surahAudioRef.current) surahAudioRef.current.pause();
+                              const au = new Audio(url);
+                              surahAudioRef.current = au;
+                              au.play().catch(() => undefined);
+                              showToast(`تشغيل سورة ${selectedAyah.surahNameAr} — ${worldObj.name}`);
+                            }
+                            return;
+                          }
+                          const next = QURAN_RECITERS.find((r) => r.id === val);
                           if (!next) return;
                           setQuranAudioReciter(next.id);
                           if (
@@ -3960,19 +3987,30 @@ export const QuranView: React.FC<QuranViewProps> = ({
                         className="w-full min-h-[36px] px-2.5 rounded-xl border text-xs font-bold outline-none"
                         style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
                       >
-                        {QURAN_RECITERS.map((r) => {
-                          const riwayahLabel =
-                            r.riwayah === 'warsh'
-                              ? 'ورش'
-                              : r.riwayah === 'qalun'
-                                ? 'قالون'
-                                : 'حفص';
-                          return (
-                            <option key={r.id} value={r.id}>
-                              {r.name.ar} ({riwayahLabel})
-                            </option>
-                          );
-                        })}
+                        <optgroup label="القراء المعتمدون (تلاوة آية بآية مع التحديد)">
+                          {QURAN_RECITERS.map((r) => {
+                            const riwayahLabel =
+                              r.riwayah === 'warsh'
+                                ? 'ورش'
+                                : r.riwayah === 'qalun'
+                                  ? 'قالون'
+                                  : 'حفص';
+                            return (
+                              <option key={r.id} value={r.id}>
+                                {r.name.ar} ({riwayahLabel})
+                              </option>
+                            );
+                          })}
+                        </optgroup>
+                        {worldReciters.length > 0 && (
+                          <optgroup label={`مكتبة القراء العالمية (${formatDigits(worldReciters.length)} قارئ بجميع الروايات)`}>
+                            {worldReciters.map((w) => (
+                              <option key={`world:${w.id}`} value={`world:${w.id}`}>
+                                {w.name} — {w.moshafName}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
                       </select>
                     </div>
                     <div className="w-[82px]">

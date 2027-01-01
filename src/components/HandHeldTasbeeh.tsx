@@ -9,6 +9,13 @@ import {
   toggleBuiltinElementHidden,
   resetSectionContentControls,
 } from '../utils/onlineContentManager';
+import {
+  TASBEEH_102_PRESETS,
+  TASBEEH_CATEGORY_LABELS,
+  TASBEEH_SHAPE_LABELS,
+  TasbeehBeadShape,
+  TasbeehPreset100,
+} from '../data/tasbeeh100Presets';
 
 export type BeadMaterialSound = 'amber' | 'wood' | 'crystal' | 'stone';
 
@@ -29,6 +36,8 @@ export interface HandTasbeehPreset {
   fr: string;
   en: string;
   subtitleAr: string;
+  beadShape?: TasbeehBeadShape;
+  category?: TasbeehPreset100['category'];
   beadHighlight: string;
   beadMid: string;
   beadShadow: string;
@@ -56,91 +65,13 @@ interface HandHeldTasbeehProps {
 
 const DEFAULT_HAND_PRESETS: HandTasbeehPreset[] = [
   {
-    id: 'amber_kahraba',
-    ar: 'كهرمان عسلي',
-    fr: 'Ambre miel',
-    en: 'Honey Amber',
-    subtitleAr: 'حبات كهرمان شفافة تنزلق بين الإبهام والسبابة',
-    beadHighlight: '#FDE68A',
-    beadMid: '#D97706',
-    beadShadow: '#78350F',
-    cordColor: '#92400E',
-    metalColor: '#F59E0B',
-    bgStart: '#1C140C',
-    bgEnd: '#3B2310',
-    skinTone: 'warm',
-    defaultMaterial: 'amber',
-  },
-  {
-    id: 'turquoise_silver',
-    ar: 'فيروز وفضة',
-    fr: 'Turquoise',
-    en: 'Turquoise',
-    subtitleAr: 'خرز فيروز سيناء بلمسات فضية مطروقة',
-    beadHighlight: '#A5F3FC',
-    beadMid: '#0891B2',
-    beadShadow: '#164E63',
-    cordColor: '#334155',
-    metalColor: '#E2E8F0',
-    bgStart: '#071B24',
-    bgEnd: '#0F3647',
-    skinTone: 'olive',
-    defaultMaterial: 'stone',
-  },
-  {
-    id: 'pearl_gold',
-    ar: 'لؤلؤ وذهب',
-    fr: 'Perle & or',
-    en: 'Pearl & Gold',
-    subtitleAr: 'لؤلؤ أبيض مضيء على خيط حريري ذهبي',
-    beadHighlight: '#FFFFFF',
-    beadMid: '#E2E8F0',
-    beadShadow: '#64748B',
-    cordColor: '#B45309',
-    metalColor: '#FBBF24',
-    bgStart: '#131A26',
-    bgEnd: '#2A2319',
-    skinTone: 'light',
-    defaultMaterial: 'crystal',
-  },
-  {
-    id: 'olivewood_onyx',
-    ar: 'خشب زيتون',
-    fr: 'Bois d’olivier',
-    en: 'Olivewood',
-    subtitleAr: 'خشب زيتون عتيق بصوت ناعم ودافئ',
-    beadHighlight: '#D6B28E',
-    beadMid: '#8C5E3C',
-    beadShadow: '#3D2514',
-    cordColor: '#451A03',
-    metalColor: '#D97706',
-    bgStart: '#141B14',
-    bgEnd: '#272017',
-    skinTone: 'warm',
-    defaultMaterial: 'wood',
-  },
-  {
-    id: 'emerald_jade',
-    ar: 'زمرد وجاد',
-    fr: 'Émeraude',
-    en: 'Emerald Jade',
-    subtitleAr: 'حجر يشم أخضر فاخر بلمعة ملكية',
-    beadHighlight: '#6EE7B7',
-    beadMid: '#047857',
-    beadShadow: '#064E3B',
-    cordColor: '#065F46',
-    metalColor: '#FBBF24',
-    bgStart: '#051A14',
-    bgEnd: '#0B3328',
-    skinTone: 'olive',
-    defaultMaterial: 'stone',
-  },
-  {
     id: 'theme_sync',
     ar: 'حسب الثيم',
     fr: 'Thème actif',
     en: 'Match Theme',
     subtitleAr: 'خرز متزامن تلقائياً مع ثيم السبحة النشط',
+    beadShape: 'round',
+    category: 'gemstone',
     beadHighlight: '#FDE68A',
     beadMid: '#0F766E',
     beadShadow: '#134E4A',
@@ -151,6 +82,7 @@ const DEFAULT_HAND_PRESETS: HandTasbeehPreset[] = [
     skinTone: 'warm',
     defaultMaterial: 'amber',
   },
+  ...TASBEEH_102_PRESETS,
 ];
 
 const CUSTOM_PRESETS_KEY = 'maalem_hand_tasbeeh_custom_presets_v1';
@@ -269,8 +201,20 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
     return list.length > 0 ? list : [DEFAULT_HAND_PRESETS[0]];
   }, [allPresets, hiddenIds]);
 
+  const [categoryFilter, setCategoryFilter] = useState<'all' | TasbeehPreset100['category']>('all');
+  const [shapeFilter, setShapeFilter] = useState<'all' | TasbeehBeadShape>('all');
+  const [galleryOpen, setGalleryOpen] = useState(false);
+
+  const filteredGalleryPresets = useMemo(() => {
+    return visiblePresets.filter((p) => {
+      if (categoryFilter !== 'all' && p.category && p.category !== categoryFilter) return false;
+      if (shapeFilter !== 'all' && (p.beadShape || 'round') !== shapeFilter) return false;
+      return true;
+    });
+  }, [visiblePresets, categoryFilter, shapeFilter]);
+
   const [presetId, setPresetId] = useState<string>(() => {
-    return localStorage.getItem('maalem_hand_tasbeeh_preset_v2') || 'amber_kahraba';
+    return localStorage.getItem('maalem_hand_tasbeeh_preset_v2') || 'tasbeeh_base_1';
   });
 
   const [material, setMaterial] = useState<BeadMaterialSound>(() => {
@@ -530,52 +474,152 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
 
   return (
     <div className="w-full max-w-md mx-auto space-y-3 select-none">
-      {/* Preset Selector Strip + Developer Manage Button */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar flex-1">
-          {visiblePresets.map((p) => {
-            const active = activePreset.id === p.id;
-            const dotMid = p.id === 'theme_sync' ? theme.beadMid : p.beadMid;
-            const dotHi = p.id === 'theme_sync' ? theme.beadHighlight : p.beadHighlight;
-            const dotSh = p.id === 'theme_sync' ? theme.beadShadow : p.beadShadow;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => pickPreset(p)}
-                className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border text-[11px] font-bold transition cursor-pointer active:scale-95"
-                style={{
-                  borderColor: active ? 'var(--accent-primary)' : 'var(--border-subtle)',
-                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
-                  color: active ? 'var(--accent-primary)' : 'var(--text-primary)',
-                }}
-              >
-                <span
-                  className="w-4 h-4 rounded-full shrink-0 border border-white/40 shadow-inner"
+      {/* Preset Selector Strip + Full 102-Model Gallery Toggle + Developer Manage Button */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar flex-1">
+            {filteredGalleryPresets.slice(0, 24).map((p) => {
+              const active = activePreset.id === p.id;
+              const dotMid = p.id === 'theme_sync' ? theme.beadMid : p.beadMid;
+              const dotHi = p.id === 'theme_sync' ? theme.beadHighlight : p.beadHighlight;
+              const dotSh = p.id === 'theme_sync' ? theme.beadShadow : p.beadShadow;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => pickPreset(p)}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border text-[11px] font-bold transition cursor-pointer active:scale-95"
                   style={{
-                    background: `radial-gradient(circle at 30% 28%, ${dotHi}, ${dotMid} 58%, ${dotSh})`,
+                    borderColor: active ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
+                    color: active ? 'var(--accent-primary)' : 'var(--text-primary)',
                   }}
-                />
-                <span>{p[language]}</span>
-              </button>
-            );
-          })}
-        </div>
+                >
+                  <span
+                    className="w-4 h-4 rounded-full shrink-0 border border-white/40 shadow-inner"
+                    style={{
+                      background: `radial-gradient(circle at 30% 28%, ${dotHi}, ${dotMid} 58%, ${dotSh})`,
+                    }}
+                  />
+                  <span>{p[language]}</span>
+                </button>
+              );
+            })}
+          </div>
 
-        {isDeveloper && (
           <button
             type="button"
-            onClick={() => setDevPanelOpen((v) => !v)}
+            onClick={() => setGalleryOpen((v) => !v)}
             className="shrink-0 min-h-[34px] px-2.5 rounded-xl border text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
             style={{
-              backgroundColor: devPanelOpen ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
-              color: devPanelOpen ? 'var(--accent-contrast)' : 'var(--accent-primary)',
+              backgroundColor: galleryOpen ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
+              color: galleryOpen ? 'var(--accent-contrast)' : 'var(--accent-primary)',
               borderColor: 'var(--accent-primary)',
             }}
           >
-            <Wrench className="w-3.5 h-3.5" />
-            <span>إدارة</span>
+            <span>{galleryOpen ? 'إغلاق المعرض' : `معرض ${formatDigits(visiblePresets.length)} شكل`}</span>
           </button>
+
+          {isDeveloper && (
+            <button
+              type="button"
+              onClick={() => setDevPanelOpen((v) => !v)}
+              className="shrink-0 min-h-[34px] px-2.5 rounded-xl border text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+              style={{
+                backgroundColor: devPanelOpen ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
+                color: devPanelOpen ? 'var(--accent-contrast)' : 'var(--accent-primary)',
+                borderColor: 'var(--accent-primary)',
+              }}
+            >
+              <Wrench className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Full 102-Model Filterable Tasbih Gallery Drawer */}
+        {galleryOpen && (
+          <div
+            className="rounded-2xl p-3 border space-y-2.5"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
+              {TASBEEH_CATEGORY_LABELS.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.id)}
+                  className="shrink-0 px-2.5 py-1 rounded-xl text-[10.5px] font-bold border cursor-pointer"
+                  style={{
+                    backgroundColor: categoryFilter === cat.id ? 'var(--accent-primary)' : 'var(--bg-surface-alt)',
+                    color: categoryFilter === cat.id ? 'var(--accent-contrast)' : 'var(--text-secondary)',
+                    borderColor: categoryFilter === cat.id ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                  }}
+                >
+                  {cat.ar}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setShapeFilter('all')}
+                className="shrink-0 px-2.5 py-1 rounded-xl text-[10.5px] font-bold border cursor-pointer"
+                style={{
+                  backgroundColor: shapeFilter === 'all' ? 'var(--gold-soft)' : 'var(--bg-surface-alt)',
+                  color: shapeFilter === 'all' ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  borderColor: shapeFilter === 'all' ? 'var(--accent-gold)' : 'var(--border-subtle)',
+                }}
+              >
+                جميع القصّات
+              </button>
+              {(Object.keys(TASBEEH_SHAPE_LABELS) as TasbeehBeadShape[]).map((sh) => (
+                <button
+                  key={sh}
+                  type="button"
+                  onClick={() => setShapeFilter(sh)}
+                  className="shrink-0 px-2.5 py-1 rounded-xl text-[10.5px] font-bold border cursor-pointer"
+                  style={{
+                    backgroundColor: shapeFilter === sh ? 'var(--gold-soft)' : 'var(--bg-surface-alt)',
+                    color: shapeFilter === sh ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                    borderColor: shapeFilter === sh ? 'var(--accent-gold)' : 'var(--border-subtle)',
+                  }}
+                >
+                  {TASBEEH_SHAPE_LABELS[sh]}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-56 overflow-y-auto pr-1">
+              {filteredGalleryPresets.map((p) => {
+                const active = activePreset.id === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      pickPreset(p);
+                      setGalleryOpen(false);
+                    }}
+                    className="flex items-center gap-2 p-2 rounded-xl border text-right cursor-pointer transition hover:brightness-95"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
+                      borderColor: active ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                    }}
+                  >
+                    <span
+                      className="w-6 h-6 shrink-0 border border-white/40 shadow-sm"
+                      style={{
+                        borderRadius: p.beadShape === 'faceted' ? '30%' : p.beadShape === 'flat' ? '40% / 50%' : p.beadShape === 'barmili' ? '6px' : '9999px',
+                        background: `radial-gradient(circle at 30% 28%, ${p.beadHighlight}, ${p.beadMid} 58%, ${p.beadShadow})`,
+                      }}
+                    />
+                    <span className="text-[10.5px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+                      {p.ar}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
       </div>
 
@@ -989,15 +1033,55 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
                   </>
                 ) : (
                   <>
-                    {/* Main 3D Bead Sphere */}
-                    <circle
-                      cx="0"
-                      cy="0"
-                      r={r.toFixed(1)}
-                      fill={isNearPinch ? 'url(#ht-bead-active)' : 'url(#ht-bead)'}
-                      stroke={isNearPinch ? activePreset.metalColor : 'rgba(255,255,255,0.22)'}
-                      strokeWidth={isNearPinch ? '1.8' : '0.8'}
-                    />
+                    {/* Realistic Bead Shape Rendering (Round / Oval / Barmili / Faceted / Flat Disc) */}
+                    {activePreset.beadShape === 'barmili' ? (
+                      <rect
+                        x={(-r * 0.85).toFixed(1)}
+                        y={(-r * 1.12).toFixed(1)}
+                        width={(r * 1.7).toFixed(1)}
+                        height={(r * 2.24).toFixed(1)}
+                        rx={(r * 0.42).toFixed(1)}
+                        fill={isNearPinch ? 'url(#ht-bead-active)' : 'url(#ht-bead)'}
+                        stroke={isNearPinch ? activePreset.metalColor : 'rgba(255,255,255,0.28)'}
+                        strokeWidth={isNearPinch ? '1.8' : '0.85'}
+                      />
+                    ) : activePreset.beadShape === 'oval' ? (
+                      <ellipse
+                        cx="0"
+                        cy="0"
+                        rx={(r * 0.82).toFixed(1)}
+                        ry={(r * 1.18).toFixed(1)}
+                        fill={isNearPinch ? 'url(#ht-bead-active)' : 'url(#ht-bead)'}
+                        stroke={isNearPinch ? activePreset.metalColor : 'rgba(255,255,255,0.25)'}
+                        strokeWidth={isNearPinch ? '1.8' : '0.85'}
+                      />
+                    ) : activePreset.beadShape === 'flat' ? (
+                      <ellipse
+                        cx="0"
+                        cy="0"
+                        rx={(r * 1.15).toFixed(1)}
+                        ry={(r * 0.68).toFixed(1)}
+                        fill={isNearPinch ? 'url(#ht-bead-active)' : 'url(#ht-bead)'}
+                        stroke={isNearPinch ? activePreset.metalColor : 'rgba(255,255,255,0.25)'}
+                        strokeWidth={isNearPinch ? '1.8' : '0.85'}
+                      />
+                    ) : activePreset.beadShape === 'faceted' ? (
+                      <polygon
+                        points={`${0},${(-r * 1.08).toFixed(1)} ${(r * 0.92).toFixed(1)},${(-r * 0.45).toFixed(1)} ${(r * 0.92).toFixed(1)},${(r * 0.45).toFixed(1)} ${0},${(r * 1.08).toFixed(1)} ${(-r * 0.92).toFixed(1)},${(r * 0.45).toFixed(1)} ${(-r * 0.92).toFixed(1)},${(-r * 0.45).toFixed(1)}`}
+                        fill={isNearPinch ? 'url(#ht-bead-active)' : 'url(#ht-bead)'}
+                        stroke={isNearPinch ? activePreset.metalColor : 'rgba(255,255,255,0.34)'}
+                        strokeWidth={isNearPinch ? '1.8' : '0.9'}
+                      />
+                    ) : (
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r={r.toFixed(1)}
+                        fill={isNearPinch ? 'url(#ht-bead-active)' : 'url(#ht-bead)'}
+                        stroke={isNearPinch ? activePreset.metalColor : 'rgba(255,255,255,0.22)'}
+                        strokeWidth={isNearPinch ? '1.8' : '0.8'}
+                      />
+                    )}
                     {/* Crisp window-reflection specular highlight */}
                     <ellipse
                       cx={(-r * 0.34).toFixed(1)}
@@ -1006,7 +1090,7 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
                       ry={(r * 0.17).toFixed(1)}
                       transform={`rotate(-32 ${(-r * 0.34).toFixed(1)} ${(-r * 0.36).toFixed(1)})`}
                       fill="#FFFFFF"
-                      opacity="0.88"
+                      opacity="0.9"
                     />
                     {/* Subtle warm bounce light from finger below */}
                     <ellipse
@@ -1015,7 +1099,7 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
                       rx={(r * 0.34).toFixed(1)}
                       ry={(r * 0.12).toFixed(1)}
                       fill={activePreset.beadHighlight}
-                      opacity="0.28"
+                      opacity="0.32"
                     />
                   </>
                 )}

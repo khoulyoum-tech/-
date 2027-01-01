@@ -20,6 +20,7 @@ import {
 import { Language } from '../types';
 import { formatDigits } from '../data/adhkar';
 import { GyroSkyFinderPanel } from './GyroSkyFinderPanel';
+import { EXTRA_CELESTIAL_OBJECTS } from '../data/skyCatalogData';
 
 interface SkyMapViewProps {
   language: Language;
@@ -32,7 +33,7 @@ type SkyChartMode = 'hub' | 'sky' | 'ar_gyro' | 'explore3d' | 'moments';
 
 interface CelestialObject {
   id: string;
-  kind: 'star' | 'planet' | 'sun' | 'moon' | 'cluster';
+  kind: 'star' | 'planet' | 'sun' | 'moon' | 'cluster' | 'nebula' | 'galaxy';
   nameAr: string;
   nameFr: string;
   arabicLoreAr: string;
@@ -140,7 +141,33 @@ const CONSTELLATION_LINES: Array<{
     id: 'ursa_major',
     nameAr: 'بنات نعش الكبرى',
     nameFr: 'Grande Ourse',
-    pairs: [['dubhe', 'merak']],
+    pairs: [
+      ['dubhe', 'merak'],
+      ['dubhe', 'alioth'],
+      ['alioth', 'mizar'],
+      ['mizar', 'alkaid'],
+    ],
+  },
+  {
+    id: 'cassiopeia',
+    nameAr: 'ذات الكرسي (W)',
+    nameFr: 'Cassiopée',
+    pairs: [['caph', 'schedar']],
+  },
+  {
+    id: 'gemini',
+    nameAr: 'التوأمان',
+    nameFr: 'Gémeaux',
+    pairs: [['castor', 'pollux']],
+  },
+  {
+    id: 'orion_belt_nebula',
+    nameAr: 'سيف وسديم الجبار',
+    nameFr: 'Épée & Nébuleuse d’Orion',
+    pairs: [
+      ['betelgeuse', 'bellatrix'],
+      ['alnilam', 'm42_orion_nebula'],
+    ],
   },
   {
     id: 'summer_triangle',
@@ -156,7 +183,10 @@ const CONSTELLATION_LINES: Array<{
     id: 'taurus_chain',
     nameAr: 'الثور والثريا',
     nameFr: 'Taureau & Pléiades',
-    pairs: [['aldebaran', 'pleiades']],
+    pairs: [
+      ['aldebaran', 'pleiades'],
+      ['pleiades', 'alcyone'],
+    ],
   },
 ];
 
@@ -556,9 +586,20 @@ export const SkyMapView: React.FC<SkyMapViewProps> = ({
 
   const lstHours = useMemo(() => computeLSTHours(viewDate, lng), [viewDate, lng]);
 
+  // Auto-enter fullscreen mode when opening the Sky Map experience
+  useEffect(() => {
+    const win = window as unknown as {
+      ZadDisplayBridge?: { setFullscreen?: (fs: boolean) => void };
+    };
+    win.ZadDisplayBridge?.setFullscreen?.(true);
+    return () => {
+      win.ZadDisplayBridge?.setFullscreen?.(false);
+    };
+  }, []);
+
   const allBodies = useMemo(() => {
     const solar = computeSolarSystemBodies(viewDate);
-    return [...solar, ...BRIGHT_STARS].map((obj) => {
+    return [...solar, ...BRIGHT_STARS, ...EXTRA_CELESTIAL_OBJECTS].map((obj) => {
       const horiz = projectToHorizon(obj.raHours, obj.decDeg, lstHours, lat);
       const r = ((90 - horiz.altDeg) / 90) * 205;
       const azRad = (horiz.azDeg * Math.PI) / 180;

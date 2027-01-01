@@ -1,11 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Compass, Crosshair, Navigation, RefreshCw, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  Compass,
+  Crosshair,
+  Globe2,
+  Lock,
+  Maximize2,
+  Minimize2,
+  Navigation,
+  RefreshCw,
+  Sparkles,
+  Telescope,
+  Unlock,
+  X,
+  ZoomIn,
+} from 'lucide-react';
 import { Language } from '../types';
 import { formatDigits } from '../data/adhkar';
+import { getCelestialScience, SkyScientificDetails } from '../data/skyCatalogData';
 
 export interface GyroSkyBody {
   id: string;
-  kind: 'star' | 'planet' | 'sun' | 'moon' | 'cluster';
+  kind: 'star' | 'planet' | 'sun' | 'moon' | 'cluster' | 'nebula' | 'galaxy';
   nameAr: string;
   nameFr: string;
   arabicLoreAr: string;
@@ -16,6 +32,8 @@ export interface GyroSkyBody {
   color: string;
   constellationId?: string;
 }
+
+type StabilityMode = 'ultra' | 'balanced' | 'fast';
 
 interface GyroSkyFinderPanelProps {
   language: Language;
@@ -43,11 +61,297 @@ function azToCardinalAr(az: number): string {
   return dirs[Math.round(normalizeDeg360(az) / 45) % 8];
 }
 
+function computeLocalObserverNote(science: SkyScientificDetails, altDeg: number, lat: number, cityLabel: string): string {
+  const earthRadiusKm = 6371;
+  const horizOffsetKm = Math.round(earthRadiusKm * Math.cos((Math.max(0, altDeg) * Math.PI) / 180));
+  if (science.distanceFromEarthAu && science.distanceFromEarthAu < 0.01) {
+    // Moon live distance approximation considering altitude above observer
+    const moonCenterKm = 384400;
+    const obsKm = Math.round(moonCenterKm - earthRadiusKm * Math.sin((altDeg * Math.PI) / 180));
+    return `${formatDigits(obsKm.toLocaleString('en-US'))} كم من ${cityLabel} (فرق ارتفاع ${formatDigits(Math.round(altDeg))}°)`;
+  }
+  if (science.distanceFromEarthAu && science.distanceFromEarthAu <= 1.05) {
+    const sunKm = Math.round(149597870 - earthRadiusKm * Math.sin((altDeg * Math.PI) / 180));
+    return `${formatDigits(sunKm.toLocaleString('en-US'))} كم تقريباً من موقعك (${cityLabel} · خط عرض ${formatDigits(lat.toFixed(2))}°)`;
+  }
+  return `يبعد عنا نحو ${science.distanceFromEarthAr} · فرق موقعك السطحي ${formatDigits(horizOffsetKm)} كم لا يغيّر زاويته`;
+}
+
+/** Close-up animated telescopic modal for any selected star, planet, moon, sun, nebula or galaxy */
+const CelestialCloseUpModal: React.FC<{
+  body: GyroSkyBody;
+  lat: number;
+  cityLabel: string;
+  onClose: () => void;
+}> = ({ body, lat, cityLabel, onClose }) => {
+  const [zoomScale, setZoomScale] = useState(1.25);
+  const science = useMemo(
+    () => getCelestialScience(body.id, body.kind, body.arabicLoreAr),
+    [body.id, body.kind, body.arabicLoreAr]
+  );
+
+  const visualStyle = useMemo(() => {
+    switch (body.id) {
+      case 'sun':
+        return {
+          gradient: 'radial-gradient(circle at 35% 32%, #fffbeb 0%, #fde047 34%, #f97316 74%, #9a3412 100%)',
+          shadow: '0 0 80px rgba(251, 146, 60, 0.85), inset -18px -20px 36px rgba(124, 45, 18, 0.65)',
+          hasRing: false,
+        };
+      case 'moon':
+        return {
+          gradient: 'radial-gradient(circle at 32% 30%, #f8fafc 0%, #cbd5e1 44%, #64748b 78%, #1e293b 100%)',
+          shadow: '0 0 55px rgba(226, 232, 240, 0.45), inset -22px -18px 42px rgba(15, 23, 42, 0.82)',
+          hasRing: false,
+        };
+      case 'saturn':
+        return {
+          gradient: 'radial-gradient(circle at 32% 28%, #fef9c3 0%, #eab308 50%, #713f12 96%)',
+          shadow: '0 0 55px rgba(250, 204, 21, 0.55), inset -16px -14px 32px rgba(66, 32, 6, 0.72)',
+          hasRing: true,
+        };
+      case 'jupiter':
+        return {
+          gradient: 'linear-gradient(172deg, #fef3c7 0%, #fdba74 18%, #9a3412 34%, #fde68a 48%, #c2410c 64%, #fed7aa 78%, #431407 100%)',
+          shadow: '0 0 58px rgba(251, 191, 36, 0.45), inset -22px -12px 34px rgba(15, 10, 8, 0.76)',
+          hasRing: false,
+        };
+      case 'mars':
+        return {
+          gradient: 'radial-gradient(circle at 30% 28%, #fdba74 0%, #ea580c 52%, #7c2d12 94%)',
+          shadow: '0 0 50px rgba(234, 88, 12, 0.52), inset -18px -14px 36px rgba(67, 20, 7, 0.75)',
+          hasRing: false,
+        };
+      case 'venus':
+        return {
+          gradient: 'radial-gradient(circle at 30% 28%, #fefce8 0%, #facc15 48%, #a16207 95%)',
+          shadow: '0 0 55px rgba(250, 204, 21, 0.55), inset -16px -12px 34px rgba(113, 63, 18, 0.65)',
+          hasRing: false,
+        };
+      case 'uranus':
+        return {
+          gradient: 'radial-gradient(circle at 32% 28%, #ecfeff 0%, #67e8f9 48%, #0e7490 95%)',
+          shadow: '0 0 52px rgba(103, 232, 249, 0.55), inset -16px -14px 34px rgba(8, 51, 68, 0.7)',
+          hasRing: false,
+        };
+      case 'neptune':
+        return {
+          gradient: 'radial-gradient(circle at 32% 28%, #dbeafe 0%, #3b82f6 52%, #1e3a8a 96%)',
+          shadow: '0 0 52px rgba(59, 130, 246, 0.6), inset -18px -14px 34px rgba(15, 23, 42, 0.78)',
+          hasRing: false,
+        };
+      default:
+        return {
+          gradient: `radial-gradient(circle at 46% 46%, #ffffff 0%, ${body.color} 38%, ${body.color}88 68%, transparent 100%)`,
+          shadow: `0 0 70px ${body.color}, 0 0 130px ${body.color}66`,
+          hasRing: body.kind === 'galaxy',
+        };
+    }
+  }, [body.id, body.color, body.kind]);
+
+  const kindLabel =
+    body.kind === 'sun'
+      ? 'نجم مركزي'
+      : body.kind === 'moon'
+        ? 'تابع قمري'
+        : body.kind === 'planet'
+          ? 'كوكب'
+          : body.kind === 'galaxy'
+            ? 'مجرة حلزونية'
+            : body.kind === 'nebula'
+              ? 'سديم نجمي'
+              : body.kind === 'cluster'
+                ? 'عنقود نجمي'
+                : 'نجم';
+
+  return (
+    <div
+      className="fixed inset-0 z-[9995] bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      onClick={onClose}
+      dir="rtl"
+    >
+      <div
+        className="relative w-full max-w-lg rounded-3xl border border-sky-400/35 bg-[#060f24] text-white shadow-2xl overflow-hidden my-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top Bar */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-slate-950/70">
+          <div className="flex items-center gap-2 min-w-0">
+            <Telescope className="w-5 h-5 text-amber-300 shrink-0" />
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-extrabold truncate text-amber-200">{body.nameAr}</h3>
+              <p className="text-[11px] text-sky-300">
+                {kindLabel} · القدر الظاهري {formatDigits(body.mag.toFixed(2))} · {science.constellationAr}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Live Close-Up Telescopic Viewport */}
+        <div className="relative h-56 sm:h-64 flex items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,_#0f2147_0%,_#030816_75%)]">
+          {/* Background micro-stars */}
+          <div className="absolute inset-0 pointer-events-none opacity-65">
+            {Array.from({ length: 42 }, (_, i) => (
+              <span
+                key={i}
+                className="absolute rounded-full bg-white animate-pulse"
+                style={{
+                  left: `${(i * 37 + 11) % 100}%`,
+                  top: `${(i * 53 + 7) % 100}%`,
+                  width: i % 5 === 0 ? 2.2 : 1.3,
+                  height: i % 5 === 0 ? 2.2 : 1.3,
+                  animationDelay: `${(i % 7) * 0.35}s`,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Close-Up Celestial Sphere / Star Diffraction Spikes */}
+          <div
+            className="relative flex items-center justify-center transition-transform duration-300 ease-out"
+            style={{ transform: `scale(${zoomScale})` }}
+          >
+            {/* Star/Nebula diffraction rays */}
+            {(body.kind === 'star' || body.kind === 'cluster' || body.kind === 'nebula') && (
+              <>
+                <div
+                  className="absolute w-48 h-0.5 rounded-full opacity-75 blur-[0.5px]"
+                  style={{ background: `linear-gradient(90deg, transparent, ${body.color}, transparent)` }}
+                />
+                <div
+                  className="absolute w-0.5 h-48 rounded-full opacity-75 blur-[0.5px]"
+                  style={{ background: `linear-gradient(180deg, transparent, ${body.color}, transparent)` }}
+                />
+              </>
+            )}
+
+            {/* Saturn / Galaxy Ring */}
+            {visualStyle.hasRing && (
+              <div
+                className="absolute w-56 h-16 rounded-[50%] pointer-events-none"
+                style={{
+                  border:
+                    body.kind === 'galaxy'
+                      ? `6px solid ${body.color}88`
+                      : '10px solid rgba(253, 224, 71, 0.55)',
+                  transform: body.kind === 'galaxy' ? 'rotate(-24deg)' : 'rotate(-16deg)',
+                  boxShadow:
+                    body.kind === 'galaxy'
+                      ? `0 0 28px ${body.color}55`
+                      : '0 0 22px rgba(253, 224, 71, 0.35)',
+                }}
+              />
+            )}
+
+            {/* Main Animated Body */}
+            <div
+              className={`rounded-full relative ${body.kind === 'sun' ? 'animate-pulse' : ''}`}
+              style={{
+                width: body.kind === 'star' ? 68 : 112,
+                height: body.kind === 'star' ? 68 : 112,
+                background: visualStyle.gradient,
+                boxShadow: visualStyle.shadow,
+              }}
+            >
+              {body.id === 'moon' && (
+                <>
+                  <span className="absolute top-6 left-7 w-5 h-5 rounded-full bg-slate-500/35" />
+                  <span className="absolute bottom-7 right-6 w-7 h-7 rounded-full bg-slate-600/30" />
+                  <span className="absolute top-12 right-9 w-3.5 h-3.5 rounded-full bg-slate-500/30" />
+                </>
+              )}
+              {body.id === 'jupiter' && (
+                <span className="absolute bottom-7 left-7 w-7 h-4 rounded-full bg-red-700/70 blur-[1px]" />
+              )}
+            </div>
+          </div>
+
+          {/* Interactive Zoom Controls */}
+          <div className="absolute bottom-3 left-3 flex items-center gap-1.5 bg-black/60 border border-white/15 rounded-full px-2.5 py-1 text-[11px] font-bold">
+            <ZoomIn className="w-3.5 h-3.5 text-sky-300" />
+            <input
+              type="range"
+              min={0.75}
+              max={2.1}
+              step={0.05}
+              value={zoomScale}
+              onChange={(e) => setZoomScale(Number(e.target.value))}
+              className="w-20 accent-sky-400 cursor-pointer"
+              aria-label="تكبير الجرم السماوي"
+            />
+            <span className="tabular-nums text-sky-200">{formatDigits(Math.round(zoomScale * 100))}%</span>
+          </div>
+
+          {/* Live Az/Alt Badge */}
+          <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/60 border border-white/15 text-[10.5px] font-bold tabular-nums text-amber-200">
+            السمت {formatDigits(Math.round(body.azDeg))}° · الارتفاع {formatDigits(Math.round(body.altDeg))}°
+          </span>
+        </div>
+
+        {/* Rich Scientific Telemetry Cards */}
+        <div className="p-4 space-y-3 text-xs max-h-[52vh] overflow-y-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+              <div className="text-[10px] text-sky-300 font-bold mb-0.5">البعد عن الأرض</div>
+              <div className="font-extrabold text-white">{science.distanceFromEarthAr}</div>
+            </div>
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+              <div className="text-[10px] text-emerald-300 font-bold mb-0.5">بالنسبة لموقعك الآن</div>
+              <div className="font-bold text-slate-100 leading-snug">
+                {computeLocalObserverNote(science, body.altDeg, lat, cityLabel)}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+              <div className="text-[10px] text-amber-300 font-bold mb-0.5">سرعة الدوران الذاتي</div>
+              <div className="font-bold text-white">{science.rotationSpeedAr}</div>
+            </div>
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+              <div className="text-[10px] text-violet-300 font-bold mb-0.5">السرعة المدارية / الحركة</div>
+              <div className="font-bold text-white">{science.orbitalSpeedAr}</div>
+            </div>
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+              <div className="text-[10px] text-rose-300 font-bold mb-0.5">القطر / الحجم</div>
+              <div className="font-bold text-white">{science.diameterAr}</div>
+            </div>
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-2.5">
+              <div className="text-[10px] text-cyan-300 font-bold mb-0.5">درجة الحرارة والفئة</div>
+              <div className="font-bold text-white">
+                {science.temperatureAr} · {science.spectralClass}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-3 space-y-1">
+            <div className="text-[10.5px] text-amber-300 font-extrabold">الاكتشاف والتوثيق التاريخي</div>
+            <p className="text-slate-100 leading-relaxed">{science.discoveryAr}</p>
+          </div>
+
+          <div className="rounded-2xl bg-sky-500/10 border border-sky-400/30 p-3 space-y-1">
+            <div className="text-[10.5px] text-sky-300 font-extrabold">حقيقة علمية وتراثية</div>
+            <p className="text-slate-100 leading-relaxed">{science.factAr}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 /**
  * Live Gyroscope / Compass AR Sky Finder ("توجيه الهاتف نحو السماء").
- * Projects real-time astronomical Alt/Az coordinates of stars, Moon, Sun, planets,
- * and constellation lines into the user's live phone camera FOV using DeviceOrientation
- * (with true-north Android `deviceorientationabsolute` support + smooth touch aiming fallback).
+ * Upgraded with:
+ * - Multi-stage low-pass circular smoothing + dead-zone jitter suppression ("فائق الثبات")
+ * - One-tap View Freeze / Lock button
+ * - Live shooting stars/meteors & twinkling multi-color starfield
+ * - Tap ANY star/planet/nebula/galaxy to open Close-Up Telescopic Zoom & full science card
+ * - True fullscreen viewport mode
  */
 export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
   language,
@@ -62,49 +366,99 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
   const isFr = language === 'fr';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Target pointing angles (az: 0=N, 90=E, 180=S, 270=W; alt: -15..90 deg)
   const [headingAz, setHeadingAz] = useState(180);
   const [pitchAlt, setPitchAlt] = useState(32);
   const [gyroActive, setGyroActive] = useState(false);
   const [gyroStatus, setGyroStatus] = useState<'idle' | 'active' | 'denied' | 'unsupported'>('idle');
+  const [viewLocked, setViewLocked] = useState(false);
+  const [stabilityMode, setStabilityMode] = useState<StabilityMode>('ultra');
   const [showLabels, setShowLabels] = useState(true);
   const [showLines, setShowLines] = useState(true);
+  const [isFullscreenMode, setIsFullscreenMode] = useState(false);
+  const [zoomedBody, setZoomedBody] = useState<GyroSkyBody | null>(null);
+
+  const viewLockedRef = useRef(viewLocked);
+  viewLockedRef.current = viewLocked;
+  const stabilityRef = useRef<StabilityMode>(stabilityMode);
+  stabilityRef.current = stabilityMode;
 
   const smoothAzRef = useRef(180);
   const smoothAltRef = useRef(32);
   const targetAzRef = useRef(180);
   const targetAltRef = useRef(32);
-  const dragRef = useRef<{ active: boolean; x: number; y: number; az: number; alt: number }>({
+  const filteredSensorAzRef = useRef<number | null>(null);
+  const filteredSensorAltRef = useRef<number | null>(null);
+  const dragRef = useRef<{ active: boolean; moved: boolean; x: number; y: number; az: number; alt: number }>({
     active: false,
+    moved: false,
     x: 0,
     y: 0,
     az: 180,
     alt: 32,
   });
 
+  // Sync native Android fullscreen when entering / leaving AR Sky Finder fullscreen
+  useEffect(() => {
+    const win = window as unknown as {
+      ZadDisplayBridge?: { setFullscreen?: (fs: boolean) => void };
+    };
+    win.ZadDisplayBridge?.setFullscreen?.(isFullscreenMode);
+  }, [isFullscreenMode]);
+
   const handleOrientation = useCallback((e: DeviceOrientationEvent) => {
+    if (viewLockedRef.current || dragRef.current.active) return;
+
     const evt = e as DeviceOrientationEvent & { webkitCompassHeading?: number };
-    let az: number | null = null;
+    let rawAz: number | null = null;
     if (typeof evt.webkitCompassHeading === 'number' && Number.isFinite(evt.webkitCompassHeading)) {
-      az = evt.webkitCompassHeading;
+      rawAz = normalizeDeg360(evt.webkitCompassHeading);
     } else if (typeof e.alpha === 'number' && Number.isFinite(e.alpha)) {
-      az = normalizeDeg360(360 - e.alpha);
+      rawAz = normalizeDeg360(360 - e.alpha);
     }
 
-    // beta = 90° when phone stands vertically facing horizon; >90° tilts up toward zenith
-    let alt = 28;
+    // Properly map phone vertical pitch (beta ≈ 90° facing horizon, >90° tilted up toward zenith)
+    let rawAlt: number | null = null;
     if (typeof e.beta === 'number' && Number.isFinite(e.beta)) {
-      alt = Math.max(-18, Math.min(89, e.beta - 90 + (e.beta > 90 ? 0 : 12)));
-      // Clamp cleanly when user tilts phone overhead (pointing upward into the sky)
-      alt = Math.max(-15, Math.min(89, (e.beta - 45)));
+      // Smooth mapping that handles phone held upright (beta ~ 75..180) AND flat overhead
+      const clampedBeta = Math.max(0, Math.min(180, e.beta));
+      rawAlt = Math.max(-15, Math.min(89, clampedBeta - 65));
     }
-    if (az !== null) {
-      targetAzRef.current = az;
-      targetAltRef.current = alt;
+
+    const mode = stabilityRef.current;
+    const sensorAlpha = mode === 'ultra' ? 0.08 : mode === 'balanced' ? 0.16 : 0.3;
+    const deadZone = mode === 'ultra' ? 1.35 : mode === 'balanced' ? 0.75 : 0.3;
+
+    if (rawAz !== null) {
+      if (filteredSensorAzRef.current === null) {
+        filteredSensorAzRef.current = rawAz;
+      } else {
+        const diff = shortestAngleDiff(rawAz, filteredSensorAzRef.current);
+        if (Math.abs(diff) > deadZone) {
+          filteredSensorAzRef.current = normalizeDeg360(filteredSensorAzRef.current + diff * sensorAlpha);
+        }
+      }
+      targetAzRef.current = filteredSensorAzRef.current;
+    }
+
+    if (rawAlt !== null) {
+      if (filteredSensorAltRef.current === null) {
+        filteredSensorAltRef.current = rawAlt;
+      } else {
+        const diffAlt = rawAlt - filteredSensorAltRef.current;
+        if (Math.abs(diffAlt) > deadZone * 0.85) {
+          filteredSensorAltRef.current = filteredSensorAltRef.current + diffAlt * sensorAlpha;
+        }
+      }
+      targetAltRef.current = filteredSensorAltRef.current;
     }
   }, []);
 
   const enableGyroscope = useCallback(async () => {
+    if (gyroActive) {
+      setGyroActive(false);
+      setGyroStatus('idle');
+      return;
+    }
     if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
       setGyroStatus('unsupported');
       return;
@@ -120,31 +474,41 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
           return;
         }
       }
+      filteredSensorAzRef.current = null;
+      filteredSensorAltRef.current = null;
+      setViewLocked(false);
       setGyroActive(true);
       setGyroStatus('active');
     } catch {
       setGyroStatus('denied');
     }
-  }, []);
+  }, [gyroActive]);
 
   useEffect(() => {
     if (!gyroActive) return;
-    window.addEventListener('deviceorientationabsolute', handleOrientation as EventListener, true);
-    window.addEventListener('deviceorientation', handleOrientation, true);
+    const handler = handleOrientation as EventListener;
+    // Prefer absolute true-north orientation on Android Chrome/WebView
+    const supportsAbs = 'ondeviceorientationabsolute' in window;
+    if (supportsAbs) {
+      window.addEventListener('deviceorientationabsolute', handler, true);
+    } else {
+      window.addEventListener('deviceorientation', handler, true);
+    }
     return () => {
-      window.removeEventListener('deviceorientationabsolute', handleOrientation as EventListener, true);
-      window.removeEventListener('deviceorientation', handleOrientation, true);
+      window.removeEventListener('deviceorientationabsolute', handler, true);
+      window.removeEventListener('deviceorientation', handler, true);
     };
   }, [gyroActive, handleOrientation]);
 
-  // Background deep starfield seeded deterministically
+  // Background deep starfield seeded deterministically with spectral tints
   const deepStars = useMemo(
     () =>
-      Array.from({ length: 240 }, (_, i) => ({
+      Array.from({ length: 280 }, (_, i) => ({
         az: (i * 137.508) % 360,
         alt: -6 + ((i * 29.73) % 95),
-        r: i % 11 === 0 ? 1.9 : i % 4 === 0 ? 1.25 : 0.75,
+        r: i % 15 === 0 ? 2.0 : i % 5 === 0 ? 1.3 : 0.72,
         phase: (i * 0.87) % (Math.PI * 2),
+        color: i % 9 === 0 ? '#bae6fd' : i % 13 === 0 ? '#fde68a' : i % 17 === 0 ? '#fbcfe8' : '#f8fafc',
       })),
     []
   );
@@ -157,7 +521,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       const dAz = shortestAngleDiff(b.azDeg, headingAz);
       const dAlt = b.altDeg - pitchAlt;
       const dist = Math.hypot(dAz, dAlt);
-      if (dist < bestDist && dist <= 20) {
+      if (dist < bestDist && dist <= 18) {
         bestDist = dist;
         best = b;
       }
@@ -165,7 +529,10 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
     return best;
   }, [bodies, headingAz, pitchAlt]);
 
-  // Main high-FPS live perspective Canvas loop
+  // Store projected screen coords for accurate tap-to-zoom hit-testing
+  const projectedScreenRef = useRef<Array<{ body: GyroSkyBody; x: number; y: number; r: number }>>([]);
+
+  // Main high-FPS live perspective Canvas loop with shooting stars & Milky Way
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -176,8 +543,12 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
     let rafId = 0;
     let lastHudUpdate = 0;
     const byId = Object.fromEntries(bodies.map((b) => [b.id, b]));
-    const FOV_X = 76; // degrees horizontal
-    const FOV_Y = 62; // degrees vertical
+    const FOV_X = 76;
+    const FOV_Y = 62;
+
+    // Periodic realistic shooting stars
+    const meteors: Array<{ x: number; y: number; vx: number; vy: number; life: number; maxLife: number }> = [];
+    let nextMeteorTime = performance.now() + 2600;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -200,12 +571,24 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
     };
 
     const draw = (now: number) => {
-      // Smooth low-pass angular interpolation so gyro never shakes
-      const dAz = shortestAngleDiff(targetAzRef.current, smoothAzRef.current);
-      smoothAzRef.current = normalizeDeg360(smoothAzRef.current + dAz * 0.14);
-      smoothAltRef.current = smoothAltRef.current + (targetAltRef.current - smoothAltRef.current) * 0.14;
+      const mode = stabilityRef.current;
+      const lerpK = viewLockedRef.current
+        ? 0
+        : dragRef.current.active
+          ? 0.28
+          : mode === 'ultra'
+            ? 0.055
+            : mode === 'balanced'
+              ? 0.1
+              : 0.18;
 
-      if (now - lastHudUpdate > 140) {
+      if (lerpK > 0) {
+        const dAz = shortestAngleDiff(targetAzRef.current, smoothAzRef.current);
+        smoothAzRef.current = normalizeDeg360(smoothAzRef.current + dAz * lerpK);
+        smoothAltRef.current = smoothAltRef.current + (targetAltRef.current - smoothAltRef.current) * lerpK;
+      }
+
+      if (now - lastHudUpdate > 160) {
         lastHudUpdate = now;
         setHeadingAz(Math.round(smoothAzRef.current));
         setPitchAlt(Math.round(smoothAltRef.current));
@@ -217,34 +600,75 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       const cAlt = smoothAltRef.current;
       const t = now * 0.001;
 
-      // Sky gradient shifts naturally with viewing altitude
+      // Sky gradient shifts naturally with altitude
       const zenithRatio = Math.max(0, Math.min(1, cAlt / 75));
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       if (nightVisionRed) {
         bg.addColorStop(0, '#0c0202');
         bg.addColorStop(1, '#2b0909');
       } else {
-        bg.addColorStop(0, zenithRatio > 0.5 ? '#020617' : '#040b1d');
-        bg.addColorStop(0.7, '#09152f');
-        bg.addColorStop(1, '#12264a');
+        bg.addColorStop(0, zenithRatio > 0.5 ? '#020512' : '#03091a');
+        bg.addColorStop(0.65, '#08142e');
+        bg.addColorStop(1, '#102447');
       }
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle atmospheric Milky Way diagonal dust glow
+      // Subtle animated Milky Way nebula ribbon
       if (!nightVisionRed) {
-        const mw = ctx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.35, w * 0.72);
-        mw.addColorStop(0, 'rgba(99, 102, 241, 0.12)');
-        mw.addColorStop(0.5, 'rgba(56, 189, 248, 0.06)');
+        const mw = ctx.createRadialGradient(
+          w * (0.45 + Math.sin(t * 0.08) * 0.05),
+          h * 0.34,
+          12,
+          w * 0.5,
+          h * 0.35,
+          w * 0.78
+        );
+        mw.addColorStop(0, 'rgba(129, 140, 248, 0.14)');
+        mw.addColorStop(0.45, 'rgba(56, 189, 248, 0.07)');
         mw.addColorStop(1, 'transparent');
         ctx.fillStyle = mw;
         ctx.fillRect(0, 0, w, h);
       }
 
+      // Live Shooting Stars (Meteors)
+      if (now > nextMeteorTime && meteors.length < 2) {
+        meteors.push({
+          x: Math.random() * w * 0.7 + w * 0.15,
+          y: Math.random() * h * 0.35,
+          vx: (Math.random() > 0.5 ? 1 : -1) * (160 + Math.random() * 140),
+          vy: 75 + Math.random() * 90,
+          life: 0,
+          maxLife: 0.75 + Math.random() * 0.45,
+        });
+        nextMeteorTime = now + 4500 + Math.random() * 5500;
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.life += 0.016;
+        if (m.life >= m.maxLife) {
+          meteors.splice(i, 1);
+          continue;
+        }
+        const progress = m.life / m.maxLife;
+        const alpha = Math.sin(progress * Math.PI) * 0.85;
+        const mx = m.x + m.vx * m.life;
+        const my = m.y + m.vy * m.life;
+        const grad = ctx.createLinearGradient(mx, my, mx - m.vx * 0.18, my - m.vy * 0.18);
+        grad.addColorStop(0, nightVisionRed ? `rgba(252,165,165,${alpha})` : `rgba(255,255,255,${alpha})`);
+        grad.addColorStop(1, 'transparent');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(mx - m.vx * 0.18, my - m.vy * 0.18);
+        ctx.stroke();
+      }
+
       // Horizon ground silhouette line (Alt = 0°)
       const horizonY = h * 0.5 + (cAlt / FOV_Y) * h;
       if (horizonY < h) {
-        ctx.fillStyle = nightVisionRed ? 'rgba(30, 6, 6, 0.85)' : 'rgba(6, 12, 24, 0.82)';
+        ctx.fillStyle = nightVisionRed ? 'rgba(30, 6, 6, 0.88)' : 'rgba(5, 11, 22, 0.84)';
         ctx.fillRect(0, Math.max(0, horizonY), w, h - Math.max(0, horizonY));
         ctx.strokeStyle = nightVisionRed ? 'rgba(220, 38, 38, 0.55)' : 'rgba(56, 189, 248, 0.45)';
         ctx.lineWidth = 1.5;
@@ -253,25 +677,24 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
         ctx.lineTo(w, horizonY);
         ctx.stroke();
 
-        // Cardinal compass labels along the horizon
         const cardinals = [
-          { az: 0, label: isFr ? 'N · 0°' : 'شمال N' },
+          { az: 0, label: isFr ? 'N' : 'شمال' },
           { az: 45, label: 'NE' },
-          { az: 90, label: isFr ? 'E · 90°' : 'شرق E' },
+          { az: 90, label: isFr ? 'E' : 'شرق' },
           { az: 135, label: 'SE' },
-          { az: 180, label: isFr ? 'S · 180°' : 'جنوب S' },
+          { az: 180, label: isFr ? 'S' : 'جنوب' },
           { az: 225, label: 'SW' },
-          { az: 270, label: isFr ? 'W · 270°' : 'غرب W' },
+          { az: 270, label: isFr ? 'W' : 'غرب' },
           { az: 315, label: 'NW' },
         ];
-        ctx.font = 'bold 13px sans-serif';
+        ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
         for (const c of cardinals) {
           const p = project(c.az, 2, w, h, cAz, cAlt);
           if (!p) continue;
           ctx.fillStyle = c.az === 0 ? '#fbbf24' : '#7dd3fc';
-          ctx.fillText(c.label, p.x, horizonY + 18);
-          ctx.fillRect(p.x - 1, horizonY - 6, 2, 12);
+          ctx.fillText(c.label, p.x, horizonY + 17);
+          ctx.fillRect(p.x - 1, horizonY - 5, 2, 10);
         }
       }
 
@@ -279,19 +702,19 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       for (const s of deepStars) {
         const p = project(s.az, s.alt, w, h, cAz, cAlt);
         if (!p || p.y > horizonY) continue;
-        const tw = 0.5 + 0.5 * Math.sin(t * 2.1 + s.phase);
-        ctx.fillStyle = nightVisionRed
-          ? `rgba(252, 165, 165, ${0.28 + tw * 0.55})`
-          : `rgba(241, 245, 249, ${0.25 + tw * 0.65})`;
+        const tw = 0.42 + 0.58 * Math.sin(t * 2.1 + s.phase);
+        ctx.globalAlpha = 0.28 + tw * 0.68;
+        ctx.fillStyle = nightVisionRed ? '#fca5a5' : s.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
 
-      // Constellation lines
+      // Constellation Lines
       if (showLines) {
-        ctx.strokeStyle = nightVisionRed ? 'rgba(239, 68, 68, 0.48)' : 'rgba(125, 211, 252, 0.52)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = nightVisionRed ? 'rgba(239, 68, 68, 0.48)' : 'rgba(125, 211, 252, 0.5)';
+        ctx.lineWidth = 1.35;
         for (const con of constellationPairs) {
           for (const [aId, bId] of con.pairs) {
             const a = byId[aId];
@@ -308,7 +731,8 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
         }
       }
 
-      // Real named stars, Moon, Sun, planets
+      // Real named stars, Moon, Sun, planets, nebulae & galaxies
+      const hitList: Array<{ body: GyroSkyBody; x: number; y: number; r: number }> = [];
       for (const b of bodies) {
         const p = project(b.azDeg, b.altDeg, w, h, cAz, cAlt);
         if (!p) continue;
@@ -318,36 +742,51 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
             ? 14
             : b.kind === 'moon'
               ? 12
-              : b.kind === 'planet'
-                ? 7.5
-                : Math.max(3, 6.2 - b.mag * 1.15);
+              : b.kind === 'galaxy' || b.kind === 'nebula'
+                ? 9
+                : b.kind === 'planet'
+                  ? 7.5
+                  : Math.max(3.2, 6.4 - b.mag * 1.1);
+
+        hitList.push({ body: b, x: p.x, y: p.y, r: Math.max(22, radius * 2.5) });
 
         ctx.save();
-        ctx.globalAlpha = belowHorizon ? 0.35 : 1;
+        ctx.globalAlpha = belowHorizon ? 0.34 : 1;
 
-        const glow = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, radius * 3.2);
+        const glow = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, radius * 3.4);
         glow.addColorStop(0, nightVisionRed ? '#f87171' : b.color);
         glow.addColorStop(1, 'transparent');
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, radius * 3.2, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, radius * 3.4, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = nightVisionRed ? '#fecaca' : b.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-        ctx.fill();
+        if (b.kind === 'galaxy') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(-0.45);
+          ctx.fillStyle = nightVisionRed ? '#fca5a5' : b.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, radius * 1.5, radius * 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } else {
+          ctx.fillStyle = nightVisionRed ? '#fecaca' : b.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         if (showLabels) {
-          ctx.font = 'bold 12px sans-serif';
+          ctx.font = 'bold 11.5px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#ffffff';
-          ctx.shadowColor = 'rgba(0,0,0,0.9)';
+          ctx.shadowColor = 'rgba(0,0,0,0.92)';
           ctx.shadowBlur = 5;
           ctx.fillText(isFr ? b.nameFr : b.nameAr, p.x, p.y - radius - 8);
         }
         ctx.restore();
       }
+      projectedScreenRef.current = hitList;
 
       rafId = requestAnimationFrame(draw);
     };
@@ -359,49 +798,128 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
     };
   }, [bodies, constellationPairs, deepStars, isFr, nightVisionRed, showLabels, showLines]);
 
+  const handleCanvasTap = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let best: GyroSkyBody | null = null;
+    let bestDist = Infinity;
+    for (const item of projectedScreenRef.current) {
+      const d = Math.hypot(item.x - x, item.y - y);
+      if (d <= item.r && d < bestDist) {
+        bestDist = d;
+        best = item.body;
+      }
+    }
+    if (best) {
+      setZoomedBody(best);
+    }
+  };
+
   return (
-    <div className="p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <div
+      className={
+        isFullscreenMode
+          ? 'fixed inset-0 z-[9990] bg-[#040b1d] p-3 sm:p-4 flex flex-col gap-3 overflow-y-auto'
+          : 'p-3 sm:p-5 space-y-3'
+      }
+    >
+      {/* Top Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          onClick={onBack}
-          className="min-h-[40px] px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          onClick={() => {
+            if (isFullscreenMode) setIsFullscreenMode(false);
+            else onBack();
+          }}
+          className="min-h-[38px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{isFr ? 'Retour' : 'العودة لخريطة السماء'}</span>
+          <span>{isFullscreenMode ? 'إنهاء ملء الشاشة' : isFr ? 'Retour' : 'رجوع'}</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => void enableGyroscope()}
-            className="min-h-[40px] px-3.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[38px] px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
             style={{
               backgroundColor: gyroActive ? '#10b981' : '#0ea5e9',
               color: '#04121f',
             }}
           >
-            <Navigation className="w-4 h-4" />
-            <span>
-              {gyroActive
-                ? 'الجيرسكوب نشط · وجّه هاتفك للسماء'
-                : 'تفعيل الجيرسكوب والتوجيه الحي'}
-            </span>
+            <Navigation className="w-3.5 h-3.5" />
+            <span>{gyroActive ? 'الجيرسكوب نشط' : 'تشغيل الجيرسكوب'}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setViewLocked((v) => !v)}
+            className="min-h-[38px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer border"
+            style={{
+              backgroundColor: viewLocked ? '#f59e0b' : 'rgba(255,255,255,0.1)',
+              color: viewLocked ? '#111827' : '#ffffff',
+              borderColor: viewLocked ? '#fbbf24' : 'rgba(255,255,255,0.15)',
+            }}
+            title="تثبيت أو تحرير حركة السماء"
+          >
+            {viewLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+            <span>{viewLocked ? 'مثبّت' : 'تثبيت'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsFullscreenMode((v) => !v)}
+            className="min-h-[38px] w-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+            aria-label="ملء الشاشة"
+            title="ملء الشاشة"
+          >
+            {isFullscreenMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Stabilization & Layers Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="inline-flex items-center gap-1 bg-white/5 border border-white/10 p-1 rounded-xl">
+          <span className="px-1.5 text-sky-300 font-bold">الثبات:</span>
+          {(
+            [
+              { id: 'ultra', label: 'فائق الثبات' },
+              { id: 'balanced', label: 'متوازن' },
+              { id: 'fast', label: 'سريع' },
+            ] as const
+          ).map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setStabilityMode(m.id)}
+              className="px-2 py-1 rounded-lg font-bold cursor-pointer transition-colors"
+              style={{
+                backgroundColor: stabilityMode === m.id ? '#0ea5e9' : 'transparent',
+                color: stabilityMode === m.id ? '#04121f' : '#e2e8f0',
+              }}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setShowLines((v) => !v)}
-            className="min-h-[40px] px-3 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl font-bold bg-white/10 hover:bg-white/15 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 inline me-1" />
-            {showLines ? 'الخطوط: مفعلة' : 'الخطوط: مخفية'}
+            {showLines ? 'الرسومات ✓' : 'الرسومات'}
           </button>
           <button
             type="button"
             onClick={() => setShowLabels((v) => !v)}
-            className="min-h-[40px] px-3 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl font-bold bg-white/10 hover:bg-white/15 cursor-pointer"
           >
-            {showLabels ? 'الأسماء: ظاهرة' : 'الأسماء: مخفية'}
+            {showLabels ? 'الأسماء ✓' : 'الأسماء'}
           </button>
         </div>
       </div>
@@ -411,6 +929,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
         onPointerDown={(e) => {
           dragRef.current = {
             active: true,
+            moved: false,
             x: e.clientX,
             y: e.clientY,
             az: targetAzRef.current,
@@ -421,98 +940,153 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
           if (!dragRef.current.active) return;
           const dx = e.clientX - dragRef.current.x;
           const dy = e.clientY - dragRef.current.y;
-          targetAzRef.current = normalizeDeg360(dragRef.current.az - dx * 0.28);
-          targetAltRef.current = Math.max(-15, Math.min(89, dragRef.current.alt + dy * 0.24));
+          if (Math.hypot(dx, dy) > 6) dragRef.current.moved = true;
+          if (dragRef.current.moved && !viewLocked) {
+            targetAzRef.current = normalizeDeg360(dragRef.current.az - dx * 0.24);
+            targetAltRef.current = Math.max(-15, Math.min(89, dragRef.current.alt + dy * 0.2));
+          }
         }}
-        onPointerUp={() => {
+        onPointerUp={(e) => {
+          const wasTap = !dragRef.current.moved;
           dragRef.current.active = false;
+          if (wasTap) handleCanvasTap(e);
         }}
         onPointerLeave={() => {
           dragRef.current.active = false;
         }}
-        className="relative w-full h-[380px] sm:h-[460px] rounded-3xl overflow-hidden border border-sky-400/40 shadow-2xl touch-none cursor-grab active:cursor-grabbing select-none"
+        className={`relative w-full rounded-3xl overflow-hidden border border-sky-400/40 shadow-2xl touch-none cursor-grab active:cursor-grabbing select-none ${
+          isFullscreenMode ? 'flex-1 min-h-[56vh]' : 'h-[380px] sm:h-[460px]'
+        }`}
       >
         <canvas ref={canvasRef} className="w-full h-full block" />
 
         {/* Center Target Crosshair Reticle */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
         >
           <Crosshair
-            className="w-10 h-10 opacity-80"
+            className="w-9 h-9 opacity-80"
             style={{ color: lockedBody ? '#fbbf24' : '#7dd3fc' }}
           />
           {lockedBody && (
-            <span className="px-3 py-1 rounded-full bg-black/70 border border-amber-400/60 text-amber-200 text-xs font-extrabold whitespace-nowrap">
+            <span className="px-2.5 py-0.5 rounded-full bg-black/70 border border-amber-400/60 text-amber-200 text-[11px] font-extrabold whitespace-nowrap">
               {isFr ? lockedBody.nameFr : lockedBody.nameAr}
             </span>
           )}
         </div>
 
-        {/* Live Telemetry HUD */}
-        <div className="pointer-events-none absolute top-3 inset-x-3 flex items-center justify-between text-[11px] font-bold text-white">
-          <span className="px-3 py-1 rounded-full bg-black/55 border border-white/15 flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5 text-sky-300" />
-            <span>
-              {azToCardinalAr(headingAz)} · {formatDigits(headingAz)}°
+        {/* Crisp Non-Overlapping Corner Telemetry Pills */}
+        <div className="pointer-events-none absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2 text-[10.5px] font-bold text-white">
+          <span className="max-w-[48%] px-2.5 py-1 rounded-full bg-black/55 border border-white/15 flex items-center gap-1 truncate backdrop-blur-xs">
+            <Compass className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+            <span className="truncate">
+              {azToCardinalAr(headingAz)} {formatDigits(headingAz)}°
             </span>
           </span>
-          <span className="px-3 py-1 rounded-full bg-black/55 border border-white/15 tabular-nums">
-            الارتفاع: {formatDigits(pitchAlt)}° · {cityLabel}
+          <span className="max-w-[48%] px-2.5 py-1 rounded-full bg-black/55 border border-white/15 tabular-nums truncate backdrop-blur-xs">
+            {formatDigits(pitchAlt)}° · {cityLabel}
           </span>
         </div>
 
-        {/* Status tip at bottom */}
-        <div className="pointer-events-none absolute bottom-3 inset-x-3 flex items-center justify-between text-[11px] text-sky-100/90">
-          <span className="px-3 py-1 rounded-full bg-black/55">
-            {gyroStatus === 'active'
-              ? 'وجّه هاتفك لأي جهة في السماء لرؤية النجوم الحقيقية مكانها'
-              : gyroStatus === 'denied'
-                ? 'تم رفض إذن الجيرسكوب — يمكنك السحب باللمس لتوجيه السماء'
-                : gyroStatus === 'unsupported'
-                  ? 'جهازك لا يدعم الجيرسكوب حالياً — استخدم السحب باللمس'
-                  : 'اضغط «تفعيل الجيرسكوب» أو اسحب الشاشة بإصبعك للتوجيه'}
-          </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              targetAzRef.current = 180;
-              targetAltRef.current = 32;
-            }}
-            className="pointer-events-auto p-1.5 rounded-full bg-black/55 border border-white/20 text-white cursor-pointer"
-            title="إعادة التوجيه"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        {/* Tiny Floating Re-center Button */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setViewLocked(false);
+            targetAzRef.current = 180;
+            targetAltRef.current = 32;
+          }}
+          className="absolute bottom-2.5 left-2.5 p-2 rounded-full bg-black/60 border border-white/20 text-white cursor-pointer"
+          title="إعادة التوجيه للجنوب"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+        </button>
       </div>
 
-      {/* Locked Celestial Body Info Card */}
-      <div className="rounded-2xl border border-sky-400/25 bg-slate-900/75 p-4 text-sm space-y-1.5">
+      {/* Status caption kept BELOW canvas so it never covers stars */}
+      <div className="flex items-center justify-between gap-2 text-[11px] text-sky-200/90 px-1">
+        <span>
+          {viewLocked
+            ? 'المنظور مثبّت — انقر على أي نجم أو كوكب لتقريبه عن كثب.'
+            : gyroStatus === 'active'
+              ? 'الجيرسكوب مثبّت بمرشح مضاد للاهتزاز — انقر على أي جرم لتقريبه.'
+              : gyroStatus === 'denied'
+                ? 'تم رفض إذن الحساس — يمكنك السحب باللمس لتوجيه السماء.'
+                : gyroStatus === 'unsupported'
+                  ? 'الجهاز لا يدعم الجيرسكوب — استخدم السحب باللمس.'
+                  : 'انقر على أي نجم أو كوكب لتقريبه وعرض بعده وسرعة دورانه.'}
+        </span>
+      </div>
+
+      {/* Locked Celestial Body Info Card with Close-Up Zoom Button */}
+      <div className="rounded-2xl border border-sky-400/25 bg-slate-900/80 p-3.5 text-sm space-y-2">
         {lockedBody ? (
           <>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-extrabold text-amber-300 text-base">
-                {isFr ? lockedBody.nameFr : lockedBody.nameAr}
-              </h3>
-              <span className="text-[11px] font-bold text-sky-300">
-                السمت {formatDigits(Math.round(lockedBody.azDeg))}° · الارتفاع{' '}
-                {formatDigits(Math.round(lockedBody.altDeg))}°
-              </span>
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-amber-300 text-base truncate">
+                  {isFr ? lockedBody.nameFr : lockedBody.nameAr}
+                </h3>
+                <span className="text-[11px] font-bold text-sky-300">
+                  السمت {formatDigits(Math.round(lockedBody.azDeg))}° · الارتفاع{' '}
+                  {formatDigits(Math.round(lockedBody.altDeg))}°
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setZoomedBody(lockedBody)}
+                className="shrink-0 min-h-[38px] px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Telescope className="w-4 h-4" />
+                <span>تقريب عن كثب</span>
+              </button>
             </div>
             <p className="text-xs text-slate-200 leading-relaxed">
               {isFr ? lockedBody.arabicLoreFr : lockedBody.arabicLoreAr}
             </p>
           </>
         ) : (
-          <p className="text-xs text-slate-300">
-            وجّه المؤشر (علامة +) نحو أي نجم أو كوكب أو القمر لعرض اسمه ومعلوماته الفلكية الفورية.
-            الإحداثيات الحالية: {formatDigits(lat.toFixed(2))}° شمال · {formatDigits(lng.toFixed(2))}° شرق.
-          </p>
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+            <span className="flex items-center gap-1.5">
+              <Globe2 className="w-4 h-4 text-sky-400 shrink-0" />
+              <span>
+                موقعك: {cityLabel} ({formatDigits(lat.toFixed(2))}°N · {formatDigits(lng.toFixed(2))}°E)
+              </span>
+            </span>
+            <span className="text-amber-300 font-bold shrink-0">انقر أي نجم للتقريب</span>
+          </div>
         )}
       </div>
+
+      {/* Quick Select Notable Stars & Planets Strip */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        {bodies.slice(0, 18).map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => {
+              targetAzRef.current = b.azDeg;
+              targetAltRef.current = Math.max(-10, Math.min(85, b.altDeg));
+              setZoomedBody(b);
+            }}
+            className="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-sky-500/20 border border-white/10 text-[11px] font-bold text-slate-100 flex items-center gap-1.5 cursor-pointer"
+          >
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
+            <span>{b.nameAr}</span>
+          </button>
+        ))}
+      </div>
+
+      {zoomedBody && (
+        <CelestialCloseUpModal
+          body={zoomedBody}
+          lat={lat}
+          cityLabel={cityLabel}
+          onClose={() => setZoomedBody(null)}
+        />
+      )}
     </div>
   );
 };

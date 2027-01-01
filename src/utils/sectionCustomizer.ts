@@ -1,5 +1,6 @@
 import { ArabicFontFamily, FontScale, Language } from '../types';
 import { CustomIconId } from './iconCustomizer';
+import { ARABESQUE_100_BACKGROUNDS, getArabesquePatternCss } from '../data/arabesque100Backgrounds';
 
 export type BottomNavActionId =
   | 'home'
@@ -220,7 +221,8 @@ export type DedicationBackdropId =
   | 'sahara_golden_dunes'
   | 'andalusian_night_fountain'
   | 'granada_ivory_gold'
-  | 'qairawan_midnight_jade';
+  | 'qairawan_midnight_jade'
+  | `arabesque_${string}`;
 
 export interface DedicationBackdropPreset {
   id: DedicationBackdropId;
@@ -491,6 +493,15 @@ export const DEDICATION_BACKDROP_PRESETS: DedicationBackdropPreset[] = [
     defaultAccent: '#5EEAD4',
     defaultTextColor: '#F0FDFA',
   },
+  ...ARABESQUE_100_BACKGROUNDS.map((a) => ({
+    id: a.id as DedicationBackdropId,
+    labelAr: a.labelAr,
+    labelEn: a.labelAr,
+    bgCss: `${getArabesquePatternCss(a)}, ${a.bgGradient}`,
+    isDark: a.isDark,
+    defaultAccent: a.borderColor,
+    defaultTextColor: a.textColor,
+  })),
 ];
 
 export interface GiftFrameOrnamentOption {

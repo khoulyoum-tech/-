@@ -282,7 +282,17 @@ export type QiblaCompassThemeId =
   | 'precision_360_nw'
   | 'royal_3d_brass'
   | 'sapphire_3d_glass'
-  | 'emerald_3d_marble';
+  | 'emerald_3d_marble'
+  | 'moroccan_zellij_compass'
+  | 'ottoman_tulip_gold'
+  | 'alhambra_terracotta'
+  | 'celestial_star_compass'
+  | 'sahara_dunes_amber'
+  | 'kaaba_kiswah_royal'
+  | 'crystal_ivory_pearl'
+  | 'algerian_atlas_emerald'
+  | 'rose_quartz_sunset'
+  | 'cyber_carbon_neon';
 
 export type RecitationVoiceRole = 'al_durahim' | 'alafasy' | 'husary' | 'minshawi';
 
