@@ -34,6 +34,7 @@ import {
 } from '../utils/bookExporter';
 import { useHistoryBackStep } from '../utils/appHistory';
 import { ShaarawiLessonsView } from './ShaarawiLessonsView';
+import { CleanWebReaderHub, ISLAMWEB_PRESETS, MIDAD_PRESETS } from './CleanWebReaderHub';
 
 interface FatwasAndBookletsViewProps {
   language: Language;
@@ -68,6 +69,7 @@ export const FatwasAndBookletsView: React.FC<FatwasAndBookletsViewProps> = ({
   const [readFullBookletMode, setReadFullBookletMode] = useState(false);
   const [activeFatwa, setActiveFatwa] = useState<FatwaItem | null>(null);
   const [copiedFatwa, setCopiedFatwa] = useState(false);
+  const [externalReader, setExternalReader] = useState<'none' | 'islamweb' | 'midad'>('none');
 
   useHistoryBackStep(Boolean(activeBooklet), () => setActiveBooklet(null));
   useHistoryBackStep(Boolean(activeFatwa), () => setActiveFatwa(null));
@@ -520,6 +522,58 @@ export const FatwasAndBookletsView: React.FC<FatwasAndBookletsViewProps> = ({
               </span>
             </div>
           </div>
+        )}
+      </div>
+
+      {/* Zero-Ad Offline External Islamic Sources (Islamweb & Midad) */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setExternalReader((v) => (v === 'islamweb' ? 'none' : 'islamweb'))}
+            className="min-h-[38px] px-4 rounded-xl text-xs font-extrabold border cursor-pointer transition"
+            style={{
+              backgroundColor: externalReader === 'islamweb' ? '#047857' : 'var(--bg-surface)',
+              color: externalReader === 'islamweb' ? '#FFFFFF' : 'var(--text-primary)',
+              borderColor: externalReader === 'islamweb' ? '#047857' : 'var(--border-subtle)',
+            }}
+          >
+            {externalReader === 'islamweb' ? 'إخفاء إسلام ويب (بدون إعلانات)' : 'تصفح فتاوى ومكتبة إسلام ويب (بدون إعلانات)'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setExternalReader((v) => (v === 'midad' ? 'none' : 'midad'))}
+            className="min-h-[38px] px-4 rounded-xl text-xs font-extrabold border cursor-pointer transition"
+            style={{
+              backgroundColor: externalReader === 'midad' ? '#1D4ED8' : 'var(--bg-surface)',
+              color: externalReader === 'midad' ? '#FFFFFF' : 'var(--text-primary)',
+              borderColor: externalReader === 'midad' ? '#1D4ED8' : 'var(--border-subtle)',
+            }}
+          >
+            {externalReader === 'midad' ? 'إخفاء موقع مداد (بدون إعلانات)' : 'تصفح فتاوى ودروس مداد (بدون إعلانات)'}
+          </button>
+        </div>
+
+        {externalReader === 'islamweb' && (
+          <CleanWebReaderHub
+            siteId="islamweb"
+            title="شبكة إسلام ويب (islamweb.net) — بدون إعلانات وأوفلاين"
+            subtitle="مركز الفتوى، الاستشارات، المقالات، المكتبة الإسلامية، الصوتيات، السيرة النبوية وركن البنين والبنات مع الحفظ التلقائي بدون إنترنت."
+            accentColor="#047857"
+            presets={ISLAMWEB_PRESETS}
+            autoLoadFirst
+          />
+        )}
+
+        {externalReader === 'midad' && (
+          <CleanWebReaderHub
+            siteId="midad"
+            title="موقع مداد (midad.com) — بدون إعلانات وأوفلاين"
+            subtitle="موسوعة المقالات، الخطب، المحاضرات، الكتب، الفتاوى والتلاوات القرآنية مصفّاة بالكامل من الإعلانات ومحفوظة للقراءة بدون إنترنت."
+            accentColor="#1D4ED8"
+            presets={MIDAD_PRESETS}
+            autoLoadFirst
+          />
         )}
       </div>
 

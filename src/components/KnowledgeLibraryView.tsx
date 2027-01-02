@@ -94,6 +94,7 @@ import {
 } from '../utils/sectionListPrefs';
 
 import { AccessRole } from '../firebase';
+import { CleanWebReaderHub, ISLAMWEB_PRESETS, MIDAD_PRESETS } from './CleanWebReaderHub';
 
 interface KnowledgeLibraryViewProps {
   language: Language;
@@ -210,6 +211,7 @@ export const KnowledgeLibraryView: React.FC<KnowledgeLibraryViewProps> = ({
   const [bookPage, setBookPage] = useState(1);
   const [storyFilter, setStoryFilter] = useState<'all' | KidsStory['section']>('all');
   const [activeBook, setActiveBook] = useState<ReaderBookInput | null>(null);
+  const [externalLibSource, setExternalLibSource] = useState<'none' | 'midad' | 'islamweb'>('none');
   const [activeBookChapterIdx, setActiveBookChapterIdx] = useState(0);
   const [activeStory, setActiveStory] = useState<KidsStory | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<DetailModalState>(null);
@@ -948,6 +950,58 @@ export const KnowledgeLibraryView: React.FC<KnowledgeLibraryViewProps> = ({
             />
           ) : (
             <>
+              {/* Integrated Zero-Ad Offline Islamic Libraries (Midad & Islamweb) */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setExternalLibSource((v) => (v === 'midad' ? 'none' : 'midad'))}
+                    className="min-h-[40px] px-4 rounded-2xl text-xs font-extrabold border cursor-pointer transition"
+                    style={{
+                      backgroundColor: externalLibSource === 'midad' ? '#1D4ED8' : activeLibraryTheme.cardBg,
+                      color: externalLibSource === 'midad' ? '#FFFFFF' : activeLibraryTheme.textPrimary,
+                      borderColor: externalLibSource === 'midad' ? '#1D4ED8' : activeLibraryTheme.borderColor,
+                    }}
+                  >
+                    {externalLibSource === 'midad' ? 'إغلاق مكتبة مداد' : 'موقع مداد (كتب · مقالات · خطب · صوتيات — بلا إعلانات)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExternalLibSource((v) => (v === 'islamweb' ? 'none' : 'islamweb'))}
+                    className="min-h-[40px] px-4 rounded-2xl text-xs font-extrabold border cursor-pointer transition"
+                    style={{
+                      backgroundColor: externalLibSource === 'islamweb' ? '#047857' : activeLibraryTheme.cardBg,
+                      color: externalLibSource === 'islamweb' ? '#FFFFFF' : activeLibraryTheme.textPrimary,
+                      borderColor: externalLibSource === 'islamweb' ? '#047857' : activeLibraryTheme.borderColor,
+                    }}
+                  >
+                    {externalLibSource === 'islamweb' ? 'إغلاق إسلام ويب' : 'إسلام ويب (المكتبة · المقالات · الفتاوى · الاستشارات — بلا إعلانات)'}
+                  </button>
+                </div>
+
+                {externalLibSource === 'midad' && (
+                  <CleanWebReaderHub
+                    siteId="midad"
+                    title="موقع مداد (midad.com) — بدون إعلانات وأوفلاين"
+                    subtitle="مقالات، خطب، محاضرات، كتب، فتاوى، وتلاوات قرآنية — تُحفظ تلقائياً للتصفح بدون إنترنت."
+                    accentColor="#1D4ED8"
+                    presets={MIDAD_PRESETS}
+                    autoLoadFirst
+                  />
+                )}
+
+                {externalLibSource === 'islamweb' && (
+                  <CleanWebReaderHub
+                    siteId="islamweb"
+                    title="شبكة إسلام ويب (islamweb.net) — بدون إعلانات وأوفلاين"
+                    subtitle="المكتبة الإسلامية، الفتاوى، الاستشارات، المقالات، القرآن والسيرة — بدون إعلانات وتدعم الحفظ بدون إنترنت."
+                    accentColor="#047857"
+                    presets={ISLAMWEB_PRESETS}
+                    autoLoadFirst
+                  />
+                )}
+              </div>
+
               {/* Prominent Always-Visible Academic & Islamic Disciplines Directory (23 Fields) */}
               <div
                 className="rounded-3xl p-4 sm:p-5 space-y-3"

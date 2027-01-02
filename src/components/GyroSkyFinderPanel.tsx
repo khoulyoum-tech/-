@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Compass,
@@ -169,7 +170,7 @@ const CelestialCloseUpModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-[9995] bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[99998] bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       onClick={onClose}
       dir="rtl"
     >
@@ -416,12 +417,22 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
     alt: 32,
   });
 
-  // Sync native Android fullscreen when entering / leaving AR Sky Finder fullscreen
+  const zoomFovScaleRef = useRef(1);
+  const targetFovScaleRef = useRef(1);
+
+  // Sync native Android fullscreen & lock body scroll when entering / leaving AR Sky Finder fullscreen
   useEffect(() => {
     const win = window as unknown as {
       ZadDisplayBridge?: { setFullscreen?: (fs: boolean) => void };
     };
     win.ZadDisplayBridge?.setFullscreen?.(isFullscreenMode);
+    if (!isFullscreenMode) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      win.ZadDisplayBridge?.setFullscreen?.(false);
+    };
   }, [isFullscreenMode]);
 
   const handleOrientation = useCallback((e: DeviceOrientationEvent) => {
@@ -562,8 +573,8 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
     let rafId = 0;
     let lastHudUpdate = 0;
     const byId = Object.fromEntries(bodies.map((b) => [b.id, b]));
-    const FOV_X = 76;
-    const FOV_Y = 62;
+    const BASE_FOV_X = 76;
+    const BASE_FOV_Y = 62;
 
     // Periodic realistic shooting stars
     const meteors: Array<{ x: number; y: number; vx: number; vy: number; life: number; maxLife: number }> = [];
@@ -579,13 +590,13 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    const project = (az: number, alt: number, w: number, h: number, cAz: number, cAlt: number) => {
+    const project = (az: number, alt: number, w: number, h: number, cAz: number, cAlt: number, fx: number, fy: number) => {
       const dAz = shortestAngleDiff(az, cAz);
       const dAlt = alt - cAlt;
-      if (Math.abs(dAz) > FOV_X * 0.72 || Math.abs(dAlt) > FOV_Y * 0.72) return null;
+      if (Math.abs(dAz) > fx * 0.72 || Math.abs(dAlt) > fy * 0.72) return null;
       return {
-        x: w * 0.5 + (dAz / FOV_X) * w,
-        y: h * 0.5 - (dAlt / FOV_Y) * h,
+        x: w * 0.5 + (dAz / fx) * w,
+        y: h * 0.5 - (dAlt / fy) * h,
       };
     };
 
@@ -606,6 +617,9 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
         smoothAzRef.current = normalizeDeg360(smoothAzRef.current + dAz * lerpK);
         smoothAltRef.current = smoothAltRef.current + (targetAltRef.current - smoothAltRef.current) * lerpK;
       }
+      zoomFovScaleRef.current += (targetFovScaleRef.current - zoomFovScaleRef.current) * 0.08;
+      const FOV_X = BASE_FOV_X * zoomFovScaleRef.current;
+      const FOV_Y = BASE_FOV_Y * zoomFovScaleRef.current;
 
       if (now - lastHudUpdate > 160) {
         lastHudUpdate = now;
@@ -687,32 +701,32 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       // Horizon ground silhouette line (Alt = 0°)
       const horizonY = h * 0.5 + (cAlt / FOV_Y) * h;
       if (horizonY < h) {
-        ctx.fillStyle = nightVisionRed ? 'rgba(30, 6, 6, 0.88)' : 'rgba(5, 11, 22, 0.84)';
+        ctx.fillStyle = localNightRed || nightVisionRed ? 'rgba(30, 6, 6, 0.9)' : 'rgba(4, 10, 22, 0.88)';
         ctx.fillRect(0, Math.max(0, horizonY), w, h - Math.max(0, horizonY));
-        ctx.strokeStyle = nightVisionRed ? 'rgba(220, 38, 38, 0.55)' : 'rgba(56, 189, 248, 0.45)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = localNightRed || nightVisionRed ? 'rgba(220, 38, 38, 0.6)' : 'rgba(56, 189, 248, 0.5)';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(0, horizonY);
         ctx.lineTo(w, horizonY);
         ctx.stroke();
 
         const cardinals = [
-          { az: 0, label: isFr ? 'N' : 'شمال' },
+          { az: 0, label: 'N' },
           { az: 45, label: 'NE' },
-          { az: 90, label: isFr ? 'E' : 'شرق' },
+          { az: 90, label: 'E' },
           { az: 135, label: 'SE' },
-          { az: 180, label: isFr ? 'S' : 'جنوب' },
+          { az: 180, label: 'S' },
           { az: 225, label: 'SW' },
-          { az: 270, label: isFr ? 'W' : 'غرب' },
+          { az: 270, label: 'W' },
           { az: 315, label: 'NW' },
         ];
-        ctx.font = 'bold 12px sans-serif';
+        ctx.font = 'bold 13px sans-serif';
         ctx.textAlign = 'center';
         for (const c of cardinals) {
-          const p = project(c.az, 2, w, h, cAz, cAlt);
+          const p = project(c.az, 2, w, h, cAz, cAlt, FOV_X, FOV_Y);
           if (!p) continue;
           ctx.fillStyle = c.az === 0 ? '#fbbf24' : '#7dd3fc';
-          ctx.fillText(c.label, p.x, horizonY + 17);
+          ctx.fillText(c.label, p.x, horizonY + 18);
           ctx.fillRect(p.x - 1, horizonY - 5, 2, 10);
         }
       }
@@ -720,14 +734,14 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       // Dotted golden Ecliptic line (Star Chart style)
       if (showEcliptic) {
         ctx.save();
-        ctx.strokeStyle = localNightRed || nightVisionRed ? 'rgba(248,113,113,0.55)' : 'rgba(245, 185, 66, 0.72)';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = localNightRed || nightVisionRed ? 'rgba(248,113,113,0.55)' : 'rgba(245, 185, 66, 0.78)';
+        ctx.lineWidth = 1.7;
         ctx.setLineDash([12, 7]);
         ctx.beginPath();
         let started = false;
         for (let az = 0; az <= 360; az += 4) {
           const eclAlt = 34 + 23.4 * Math.sin(((az - 110) * Math.PI) / 180);
-          const p = project(az, eclAlt, w, h, cAz, cAlt);
+          const p = project(az, eclAlt, w, h, cAz, cAlt, FOV_X, FOV_Y);
           if (!p) {
             started = false;
             continue;
@@ -745,7 +759,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
 
       // Twinkling deep background stars
       for (const s of deepStars) {
-        const p = project(s.az, s.alt, w, h, cAz, cAlt);
+        const p = project(s.az, s.alt, w, h, cAz, cAlt, FOV_X, FOV_Y);
         if (!p || p.y > horizonY) continue;
         const tw = 0.42 + 0.58 * Math.sin(t * 2.1 + s.phase);
         ctx.globalAlpha = 0.28 + tw * 0.68;
@@ -756,22 +770,49 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       }
       ctx.globalAlpha = 1;
 
-      // Constellation Lines
+      // Constellation Lines + Faint Blue Artwork Glow (Star Chart Infinite style)
       if (showLines) {
-        ctx.strokeStyle = nightVisionRed ? 'rgba(239, 68, 68, 0.48)' : 'rgba(125, 211, 252, 0.5)';
-        ctx.lineWidth = 1.35;
         for (const con of constellationPairs) {
+          let sumX = 0;
+          let sumY = 0;
+          let cnt = 0;
+          const segs: Array<[{ x: number; y: number }, { x: number; y: number }]> = [];
           for (const [aId, bId] of con.pairs) {
             const a = byId[aId];
             const b = byId[bId];
             if (!a || !b) continue;
-            const pa = project(a.azDeg, a.altDeg, w, h, cAz, cAlt);
-            const pb = project(b.azDeg, b.altDeg, w, h, cAz, cAlt);
+            const pa = project(a.azDeg, a.altDeg, w, h, cAz, cAlt, FOV_X, FOV_Y);
+            const pb = project(b.azDeg, b.altDeg, w, h, cAz, cAlt, FOV_X, FOV_Y);
             if (!pa || !pb) continue;
+            segs.push([pa, pb]);
+            sumX += pa.x + pb.x;
+            sumY += pa.y + pb.y;
+            cnt += 2;
+          }
+          if (cnt > 0 && !localNightRed && !nightVisionRed) {
+            const cx = sumX / cnt;
+            const cy = sumY / cnt;
+            const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, 85);
+            aura.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+            aura.addColorStop(1, 'transparent');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = localNightRed || nightVisionRed ? 'rgba(239, 68, 68, 0.5)' : 'rgba(125, 211, 252, 0.62)';
+          ctx.lineWidth = 1.45;
+          for (const [pa, pb] of segs) {
             ctx.beginPath();
             ctx.moveTo(pa.x, pa.y);
             ctx.lineTo(pb.x, pb.y);
             ctx.stroke();
+          }
+          if (cnt > 0 && showLabels) {
+            ctx.font = '600 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = localNightRed || nightVisionRed ? 'rgba(252,165,165,0.75)' : 'rgba(125,211,252,0.72)';
+            ctx.fillText(con.nameAr, sumX / cnt, sumY / cnt - 14);
           }
         }
       }
@@ -779,7 +820,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       // Real named stars, Moon, Sun, planets, nebulae & galaxies
       const hitList: Array<{ body: GyroSkyBody; x: number; y: number; r: number }> = [];
       for (const b of bodies) {
-        const p = project(b.azDeg, b.altDeg, w, h, cAz, cAlt);
+        const p = project(b.azDeg, b.altDeg, w, h, cAz, cAlt, FOV_X, FOV_Y);
         if (!p) continue;
         const belowHorizon = b.altDeg < 0;
         const radius =
@@ -861,115 +902,68 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
     }
   };
 
-  return (
+  const content = (
     <div
       className={
         isFullscreenMode
-          ? 'fixed inset-0 z-[9990] bg-[#040b1d] p-3 sm:p-4 flex flex-col gap-3 overflow-y-auto'
-          : 'p-3 sm:p-5 space-y-3'
+          ? 'fixed inset-0 z-[99990] w-screen h-[100dvh] bg-[#020512] flex flex-col overflow-hidden select-none text-white'
+          : 'p-3 sm:p-5 space-y-3 text-white'
       }
+      dir="rtl"
     >
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            if (isFullscreenMode) setIsFullscreenMode(false);
-            else onBack();
-          }}
-          className="min-h-[38px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>{isFullscreenMode ? 'إنهاء ملء الشاشة' : isFr ? 'Retour' : 'رجوع'}</span>
-        </button>
-
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Inline Compact Controls (hidden in Fullscreen so sky fills 100% edge-to-edge!) */}
+      {!isFullscreenMode && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => void enableGyroscope()}
-            className="min-h-[38px] px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-            style={{
-              backgroundColor: gyroActive ? '#10b981' : '#0ea5e9',
-              color: '#04121f',
-            }}
+            onClick={onBack}
+            className="min-h-[38px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
-            <Navigation className="w-3.5 h-3.5" />
-            <span>{gyroActive ? 'الجيرسكوب نشط' : 'تشغيل الجيرسكوب'}</span>
+            <ArrowLeft className="w-4 h-4" />
+            <span>{isFr ? 'Retour' : 'رجوع'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setViewLocked((v) => !v)}
-            className="min-h-[38px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer border"
-            style={{
-              backgroundColor: viewLocked ? '#f59e0b' : 'rgba(255,255,255,0.1)',
-              color: viewLocked ? '#111827' : '#ffffff',
-              borderColor: viewLocked ? '#fbbf24' : 'rgba(255,255,255,0.15)',
-            }}
-            title="تثبيت أو تحرير حركة السماء"
-          >
-            {viewLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-            <span>{viewLocked ? 'مثبّت' : 'تثبيت'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsFullscreenMode((v) => !v)}
-            className="min-h-[38px] w-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-            aria-label="ملء الشاشة"
-            title="ملء الشاشة"
-          >
-            {isFullscreenMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Stabilization & Layers Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="inline-flex items-center gap-1 bg-white/5 border border-white/10 p-1 rounded-xl">
-          <span className="px-1.5 text-sky-300 font-bold">الثبات:</span>
-          {(
-            [
-              { id: 'ultra', label: 'فائق الثبات' },
-              { id: 'balanced', label: 'متوازن' },
-              { id: 'fast', label: 'سريع' },
-            ] as const
-          ).map((m) => (
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
-              key={m.id}
               type="button"
-              onClick={() => setStabilityMode(m.id)}
-              className="px-2 py-1 rounded-lg font-bold cursor-pointer transition-colors"
+              onClick={() => void enableGyroscope()}
+              className="min-h-[38px] px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
               style={{
-                backgroundColor: stabilityMode === m.id ? '#0ea5e9' : 'transparent',
-                color: stabilityMode === m.id ? '#04121f' : '#e2e8f0',
+                backgroundColor: gyroActive ? '#10b981' : '#0ea5e9',
+                color: '#04121f',
               }}
             >
-              {m.label}
+              <Navigation className="w-3.5 h-3.5" />
+              <span>{gyroActive ? 'الجيرسكوب نشط' : 'تشغيل الجيرسكوب'}</span>
             </button>
-          ))}
-        </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowLines((v) => !v)}
-            className="px-2.5 py-1.5 rounded-xl font-bold bg-white/10 hover:bg-white/15 cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 inline me-1" />
-            {showLines ? 'الرسومات ✓' : 'الرسومات'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowLabels((v) => !v)}
-            className="px-2.5 py-1.5 rounded-xl font-bold bg-white/10 hover:bg-white/15 cursor-pointer"
-          >
-            {showLabels ? 'الأسماء ✓' : 'الأسماء'}
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() => setViewLocked((v) => !v)}
+              className="min-h-[38px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer border"
+              style={{
+                backgroundColor: viewLocked ? '#f59e0b' : 'rgba(255,255,255,0.1)',
+                color: viewLocked ? '#111827' : '#ffffff',
+                borderColor: viewLocked ? '#fbbf24' : 'rgba(255,255,255,0.15)',
+              }}
+            >
+              {viewLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+              <span>{viewLocked ? 'مثبّت' : 'تثبيت'}</span>
+            </button>
 
-      {/* Live AR Sky Viewport */}
+            <button
+              type="button"
+              onClick={() => setIsFullscreenMode(true)}
+              className="min-h-[38px] px-3 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <Maximize2 className="w-4 h-4" />
+              <span>ملء الشاشة</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Live AR Sky Viewport — Edge-to-Edge in Fullscreen (Star Chart Infinite style) */}
       <div
         onPointerDown={(e) => {
           dragRef.current = {
@@ -987,8 +981,8 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
           const dy = e.clientY - dragRef.current.y;
           if (Math.hypot(dx, dy) > 6) dragRef.current.moved = true;
           if (dragRef.current.moved && !viewLocked) {
-            targetAzRef.current = normalizeDeg360(dragRef.current.az - dx * 0.24);
-            targetAltRef.current = Math.max(-15, Math.min(89, dragRef.current.alt + dy * 0.2));
+            targetAzRef.current = normalizeDeg360(dragRef.current.az - dx * 0.24 * zoomFovScaleRef.current);
+            targetAltRef.current = Math.max(-15, Math.min(89, dragRef.current.alt + dy * 0.2 * zoomFovScaleRef.current));
           }
         }}
         onPointerUp={(e) => {
@@ -999,9 +993,11 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
         onPointerLeave={() => {
           dragRef.current.active = false;
         }}
-        className={`relative w-full rounded-3xl overflow-hidden border border-sky-400/40 shadow-2xl touch-none cursor-grab active:cursor-grabbing select-none ${
-          isFullscreenMode ? 'flex-1 min-h-[56vh]' : 'h-[380px] sm:h-[460px]'
-        }`}
+        className={
+          isFullscreenMode
+            ? 'relative w-screen h-[100dvh] flex-1 overflow-hidden touch-none cursor-grab active:cursor-grabbing select-none'
+            : 'relative w-full h-[380px] sm:h-[460px] rounded-3xl overflow-hidden border border-sky-400/40 shadow-2xl touch-none cursor-grab active:cursor-grabbing select-none'
+        }
       >
         <canvas ref={canvasRef} className="w-full h-full block" />
 
@@ -1011,7 +1007,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
           className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
         >
           <Crosshair
-            className="w-9 h-9 opacity-80"
+            className="w-9 h-9 opacity-75"
             style={{ color: lockedBody ? '#fbbf24' : '#7dd3fc' }}
           />
           {lockedBody && (
@@ -1021,21 +1017,78 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
           )}
         </div>
 
-        {/* Crisp Non-Overlapping Corner Telemetry Pills (Star Chart Infinite HUD) */}
-        <div className="pointer-events-none absolute top-3 inset-x-3 flex items-center justify-between gap-2 text-[11px] font-bold text-white">
-          <span className="max-w-[54%] px-2.5 py-1 rounded-full bg-black/60 border border-white/15 flex items-center gap-1 truncate backdrop-blur-xs">
-            <Compass className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-            <span className="truncate">
-              {azToCardinalAr(headingAz)} {formatDigits(headingAz)}° · {formatDigits(pitchAlt)}°
+        {/* Minimal Floating Top Overlay (Matches Star Chart Infinite: Clock Top-Right, Controls Top-Left) */}
+        <div className="pointer-events-none absolute top-3 inset-x-3 flex items-start justify-between gap-2 text-[11px] font-bold text-white" dir="ltr">
+          <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap max-w-[65%]">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onBack();
+              }}
+              aria-label="رجوع"
+              className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 flex items-center justify-center backdrop-blur-sm cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void enableGyroscope();
+              }}
+              className="h-9 px-3 rounded-full text-[11px] font-extrabold flex items-center gap-1 border backdrop-blur-sm cursor-pointer"
+              style={{
+                backgroundColor: gyroActive ? 'rgba(16,185,129,0.88)' : 'rgba(0,0,0,0.6)',
+                color: gyroActive ? '#022c22' : '#ffffff',
+                borderColor: gyroActive ? '#34d399' : 'rgba(255,255,255,0.22)',
+              }}
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>{gyroActive ? 'AR' : 'Gyro'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setViewLocked((v) => !v);
+              }}
+              aria-label="تثبيت السماء"
+              className="w-9 h-9 rounded-full flex items-center justify-center border backdrop-blur-sm cursor-pointer"
+              style={{
+                backgroundColor: viewLocked ? 'rgba(245,158,11,0.9)' : 'rgba(0,0,0,0.6)',
+                color: viewLocked ? '#111827' : '#ffffff',
+                borderColor: viewLocked ? '#fbbf24' : 'rgba(255,255,255,0.22)',
+              }}
+            >
+              {viewLocked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+            </button>
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 h-9 rounded-full bg-black/55 border border-white/15 backdrop-blur-sm text-[11px]">
+              <Compass className="w-3.5 h-3.5 text-sky-300" />
+              <span>{azToCardinalAr(headingAz)} {formatDigits(headingAz)}° · {formatDigits(pitchAlt)}°</span>
             </span>
-          </span>
-          <span className="px-3 py-1 rounded-full bg-black/65 border border-white/15 tabular-nums font-mono text-sm tracking-wider backdrop-blur-xs">
-            {liveClock}
-          </span>
+          </div>
+
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            <span className="px-3 h-9 rounded-full bg-black/60 border border-white/20 tabular-nums font-mono text-sm tracking-wider backdrop-blur-sm inline-flex items-center">
+              {liveClock}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsFullscreenMode((v) => !v);
+              }}
+              aria-label="تبديل ملء الشاشة"
+              className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 flex items-center justify-center backdrop-blur-sm cursor-pointer"
+            >
+              {isFullscreenMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
 
         {/* Bottom-left Selected Celestial Body Caption (Star Chart style) */}
-        <div className="absolute bottom-3 left-3 max-w-[60%] bg-black/65 backdrop-blur-sm border border-white/15 rounded-2xl px-3 py-2 text-white">
+        <div className="absolute bottom-4 left-3 max-w-[58%] bg-black/60 backdrop-blur-sm border border-white/15 rounded-2xl px-3.5 py-2 text-white" dir="rtl">
           <div className="text-sm font-extrabold truncate text-amber-200">
             {lockedBody ? (isFr ? lockedBody.nameFr : lockedBody.nameAr) : cityLabel}
           </div>
@@ -1049,6 +1102,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                targetFovScaleRef.current = 0.62;
                 setZoomedBody(lockedBody);
               }}
               className="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
@@ -1060,7 +1114,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
         </div>
 
         {/* Iconic 3 Floating Circular Action Buttons Bottom-Right (Home / Search / Menu) */}
-        <div className="absolute bottom-3 right-3 flex items-center gap-2">
+        <div className="absolute bottom-4 right-3 flex items-center gap-2" dir="ltr">
           <button
             type="button"
             onClick={(e) => {
@@ -1068,10 +1122,10 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
               setViewLocked(false);
               targetAzRef.current = 180;
               targetAltRef.current = 32;
+              targetFovScaleRef.current = 1;
             }}
             aria-label="إعادة التوجيه"
-            title="إعادة التوجيه للسماء"
-            className="w-11 h-11 rounded-full bg-black/75 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer"
+            className="w-11 h-11 rounded-full bg-black/70 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer backdrop-blur-sm"
           >
             <Home className="w-5 h-5" />
           </button>
@@ -1082,8 +1136,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
               setCatalogOpen(true);
             }}
             aria-label="البحث الفلكي"
-            title="البحث في الأجرام السماوية"
-            className="w-11 h-11 rounded-full bg-black/75 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer"
+            className="w-11 h-11 rounded-full bg-black/70 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer backdrop-blur-sm"
           >
             <Search className="w-5 h-5" />
           </button>
@@ -1094,21 +1147,20 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
               setSettingsOpen(true);
             }}
             aria-label="إعدادات السماء"
-            title="إعدادات خريطة السماء"
-            className="w-11 h-11 rounded-full bg-black/75 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer"
+            className="w-11 h-11 rounded-full bg-black/70 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer backdrop-blur-sm"
           >
             <Menu className="w-5 h-5" />
           </button>
         </div>
       </div>
 
-      {/* Star Chart Style Celestial Search & Catalog Modal */}
+      {/* Star Chart Style Celestial Search & Catalog Modal (with Bottom Icon Tab Bar!) */}
       {catalogOpen && (
         <div
-          className="fixed inset-0 z-[9996] bg-black/88 backdrop-blur-md flex flex-col p-3 sm:p-5 text-white"
+          className="fixed inset-0 z-[99995] bg-black/90 backdrop-blur-md flex flex-col text-white"
           dir="rtl"
         >
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/15 bg-[#040916]">
             <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
               <Search className="w-5 h-5 text-sky-300" />
               <span>البحث الفلكي والموسوعة السماوية</span>
@@ -1121,40 +1173,17 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <input
-            type="text"
-            value={catalogQuery}
-            onChange={(e) => setCatalogQuery(e.target.value)}
-            placeholder="ابحث عن كوكب، نجم، مجرة، سديم أو زخة شهب..."
-            className="my-3 w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm outline-none"
-          />
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar shrink-0">
-            {(
-              [
-                { id: 'solar', label: 'المجموعة الشمسية' },
-                { id: 'stars', label: 'النجوم اللامعة' },
-                { id: 'constellations', label: 'الأبراج والكوكبات' },
-                { id: 'messier', label: 'أجرام عميقة (M)' },
-                { id: 'meteors', label: 'زخات الشهب' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCatalogTab(tab.id)}
-                className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer border"
-                style={{
-                  backgroundColor: catalogTab === tab.id ? '#0ea5e9' : 'rgba(255,255,255,0.08)',
-                  color: catalogTab === tab.id ? '#04121f' : '#ffffff',
-                  borderColor: catalogTab === tab.id ? '#38bdf8' : 'rgba(255,255,255,0.12)',
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="px-4 py-2.5 bg-[#040916]">
+            <input
+              type="text"
+              value={catalogQuery}
+              onChange={(e) => setCatalogQuery(e.target.value)}
+              placeholder="ابحث عن كوكب، نجم، مجرة، سديم أو زخة شهب..."
+              className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm outline-none"
+            />
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-white/10 pr-1">
+          <div className="flex-1 overflow-y-auto divide-y divide-white/10 px-4">
             {catalogTab === 'meteors' ? (
               [
                 { name: 'زخة الرباعيات (Quadrantids)', date: '1 - 5 يناير', rate: '120 شهاباً/ساعة' },
@@ -1188,6 +1217,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
                       if (star) {
                         targetAzRef.current = star.azDeg;
                         targetAltRef.current = Math.max(0, Math.min(82, star.altDeg));
+                        targetFovScaleRef.current = 0.85;
                         setViewLocked(false);
                       }
                       setCatalogOpen(false);
@@ -1217,6 +1247,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
                     onClick={() => {
                       targetAzRef.current = b.azDeg;
                       targetAltRef.current = Math.max(-10, Math.min(85, b.altDeg));
+                      targetFovScaleRef.current = 0.62;
                       setViewLocked(false);
                       setCatalogOpen(false);
                       setZoomedBody(b);
@@ -1243,54 +1274,117 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
                 ))
             )}
           </div>
+
+          {/* Bottom Icon Category Bar matching Star Chart Infinite video */}
+          <div className="grid grid-cols-5 border-t border-white/15 bg-[#050b18] px-1 py-2 shrink-0">
+            {(
+              [
+                { id: 'solar', label: 'الشمسية', Icon: Globe2 },
+                { id: 'stars', label: 'النجوم', Icon: Sparkles },
+                { id: 'constellations', label: 'الأبراج', Icon: Compass },
+                { id: 'messier', label: 'عميقة', Icon: Telescope },
+                { id: 'meteors', label: 'الشهب', Icon: ZoomIn },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = catalogTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setCatalogTab(id)}
+                  className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10.5px] font-bold cursor-pointer"
+                  style={{
+                    color: active ? '#38bdf8' : 'rgba(255,255,255,0.68)',
+                    backgroundColor: active ? 'rgba(56,189,248,0.14)' : 'transparent',
+                  }}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* Star Chart Style Sky Settings Drawer */}
+      {/* Star Chart Style Full-Height Dark Settings Screen */}
       {settingsOpen && (
         <div
-          className="fixed inset-0 z-[9996] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 text-white"
+          className="fixed inset-0 z-[99995] bg-[#04070f]/95 backdrop-blur-md flex flex-col text-white"
           dir="rtl"
-          onClick={() => setSettingsOpen(false)}
         >
-          <div
-            className="w-full max-w-md rounded-3xl bg-[#070f21] border border-white/20 overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/15">
-              <h3 className="font-extrabold text-base">إعدادات خريطة السماء</h3>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(false)}
-                className="w-8 h-8 rounded-full border border-white/50 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/15 bg-black">
+            <h3 className="font-extrabold text-lg">الإعدادات</h3>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              className="w-9 h-9 rounded-full border-2 border-white/80 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto divide-y divide-white/10">
+            <div className="px-4 py-2 text-xs font-bold text-slate-400 bg-white/[0.04]">الوضع</div>
+            <label className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-white/5">
+              <span className="text-sm font-bold">وضع الرؤية الليلية (أحمر)</span>
+              <input type="checkbox" checked={localNightRed} onChange={(e) => setLocalNightRed(e.target.checked)} className="w-5 h-5 accent-rose-500" />
+            </label>
+            <div className="flex items-center justify-between px-4 py-3.5">
+              <span className="text-sm font-bold">حساسية وثبات الجيرسكوب</span>
+              <div className="inline-flex items-center gap-1 bg-white/10 p-1 rounded-lg text-[11px]">
+                {(
+                  [
+                    { id: 'ultra', label: 'فائق' },
+                    { id: 'balanced', label: 'متوازن' },
+                    { id: 'fast', label: 'سريع' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setStabilityMode(m.id)}
+                    className="px-2.5 py-1 rounded font-bold cursor-pointer"
+                    style={{
+                      backgroundColor: stabilityMode === m.id ? '#ffffff' : 'transparent',
+                      color: stabilityMode === m.id ? '#000000' : '#ffffff',
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="p-4 space-y-2.5 text-sm">
-              <label className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 cursor-pointer">
-                <span>وضع الرؤية الليلية (أحمر)</span>
-                <input type="checkbox" checked={localNightRed} onChange={(e) => setLocalNightRed(e.target.checked)} className="w-4 h-4 accent-rose-500" />
-              </label>
-              <label className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 cursor-pointer">
-                <span>خط دائرة البروج الذهبي</span>
-                <input type="checkbox" checked={showEcliptic} onChange={(e) => setShowEcliptic(e.target.checked)} className="w-4 h-4 accent-amber-400" />
-              </label>
-              <label className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 cursor-pointer">
-                <span>خطوط ورسومات الأبراج</span>
-                <input type="checkbox" checked={showLines} onChange={(e) => setShowLines(e.target.checked)} className="w-4 h-4 accent-sky-400" />
-              </label>
-              <label className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 cursor-pointer">
-                <span>أسماء النجوم والكواكب</span>
-                <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} className="w-4 h-4 accent-sky-400" />
-              </label>
+
+            <div className="px-4 py-2 text-xs font-bold text-slate-400 bg-white/[0.04]">العرض</div>
+            <label className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-white/5">
+              <span className="text-sm font-bold">خط دائرة البروج الذهبي</span>
+              <input type="checkbox" checked={showEcliptic} onChange={(e) => setShowEcliptic(e.target.checked)} className="w-5 h-5 accent-amber-400" />
+            </label>
+            <label className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-white/5">
+              <span className="text-sm font-bold">خطوط ورسومات الأبراج</span>
+              <input type="checkbox" checked={showLines} onChange={(e) => setShowLines(e.target.checked)} className="w-5 h-5 accent-sky-400" />
+            </label>
+            <label className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-white/5">
+              <span className="text-sm font-bold">أسماء النجوم والكواكب</span>
+              <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} className="w-5 h-5 accent-sky-400" />
+            </label>
+
+            <div className="px-4 py-2 text-xs font-bold text-slate-400 bg-white/[0.04]">الموقع</div>
+            <div className="flex items-center justify-between px-4 py-3.5 text-sm">
+              <span className="font-bold">{cityLabel}</span>
+              <span className="text-xs text-sky-300 font-mono">
+                {formatDigits(lat.toFixed(2))}°N · {formatDigits(lng.toFixed(2))}°E
+              </span>
+            </div>
+
+            <div className="p-4">
               <button
                 type="button"
                 onClick={() => {
                   setSettingsOpen(false);
                   onBack();
                 }}
-                className="w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold cursor-pointer"
+                className="w-full py-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold cursor-pointer"
               >
                 الخروج من خريطة السماء
               </button>
@@ -1304,9 +1398,17 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
           body={zoomedBody}
           lat={lat}
           cityLabel={cityLabel}
-          onClose={() => setZoomedBody(null)}
+          onClose={() => {
+            targetFovScaleRef.current = 1;
+            setZoomedBody(null);
+          }}
         />
       )}
     </div>
   );
+
+  if (isFullscreenMode && typeof document !== 'undefined') {
+    return createPortal(content, document.body);
+  }
+  return content;
 };

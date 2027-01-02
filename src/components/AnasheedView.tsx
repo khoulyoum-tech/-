@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   ChevronDown,
@@ -11,6 +12,8 @@ import {
   Heart,
   ListMusic,
   Loader2,
+  Maximize2,
+  Minimize2,
   Music,
   Pause,
   Play,
@@ -23,6 +26,7 @@ import {
   Square,
   User,
   Volume2,
+  X,
   Youtube,
 } from 'lucide-react';
 import { Language } from '../types';
@@ -81,7 +85,8 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
   const [youtubeTracks, setYoutubeTracks] = useState<YouTubeNasheedDto[]>([]);
   const [youtubeLoading, setYoutubeLoading] = useState(false);
   const [activeYoutubeVideo, setActiveYoutubeVideo] = useState<YouTubeNasheedDto | null>(null);
-  const [audioOnlyYoutube, setAudioOnlyYoutube] = useState<boolean>(true);
+  const [audioOnlyYoutube, setAudioOnlyYoutube] = useState<boolean>(false);
+  const [ytScreenMode, setYtScreenMode] = useState<'mini' | 'medium'>('mini');
   const [showLyrics, setShowLyrics] = useState(false);
 
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -315,65 +320,42 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
   const handlePlayNasheed = async (item: NasheedItem) => {
     if (activeNasheed.id === item.id && !activeArchiveTrack && (isPlaying || isLoadingAudio)) {
       stopAllPlayback();
+      setActiveYoutubeVideo(null);
       return;
     }
 
     stopAllPlayback();
     const sessionId = playSessionRef.current;
     setActiveArchiveTrack(null);
-    setActiveYoutubeVideo(null);
     setActiveNasheed(item);
     setShowLyrics(false);
     setAudioNotice(null);
     setIsLoadingAudio(true);
 
-    // 1. Try direct registered real MP3 URL quickly if present
-    if (item.audioUrl) {
-      const ok = await tryPlayDirectAudio(item.audioUrl, sessionId);
-      if (playSessionRef.current !== sessionId) return;
-      if (ok) {
-        setIsLoadingAudio(false);
-        setIsPlaying(true);
-        setPlaybackModeLabel(
-          `${removePercussion ? 'بث حقيقي (مرشّح بدون إيقاع)' : 'بث صوتي حقيقي مباشر'} — ${item.munshidName}`
-        );
-        return;
-      }
-    }
+    // Strictly query YouTube using the EXACT authentic munshid name & track title (never misattribute!)
+    const exactMunshid = item.munshidName.split('(')[0].trim();
+    const cleanTitle = item.title.replace(/^الشريط\s+\d+\s*[—-]\s*/, '').split('/')[0].trim();
+    const strictQuery = `${exactMunshid} ${cleanTitle}`.trim();
 
-    if (item.fallbackAudioUrl) {
-      const okFb = await tryPlayDirectAudio(item.fallbackAudioUrl, sessionId);
-      if (playSessionRef.current !== sessionId) return;
-      if (okFb) {
-        setIsLoadingAudio(false);
-        setIsPlaying(true);
-        setPlaybackModeLabel(`بث صوتي حقيقي — ${item.munshidName}`);
-        return;
-      }
-    }
-
-    // 2. Immediately resolve the real YouTube recording (privacy-enhanced youtube-nocookie + audio-only mode)
-    const ytItems = await searchLiveYoutubeAnasheed(
-      `${item.munshidName.split('(')[0].trim()} ${item.title.replace(/^الشريط\s+\d+\s*[—-]\s*/, '').split('/')[0].trim()}`,
-      removePercussion
-    );
+    const ytItems = await searchLiveYoutubeAnasheed(strictQuery, removePercussion);
     if (playSessionRef.current !== sessionId) return;
     setIsLoadingAudio(false);
+
     if (ytItems.length > 0) {
       setActiveYoutubeVideo(ytItems[0]);
       setIsPlaying(true);
-      setPlaybackModeLabel(`تسجيل حقيقي مباشر من يوتيوب (${item.munshidName})`);
+      setPlaybackModeLabel(`يوتيوب مباشر · ${exactMunshid} — ${ytItems[0].title}`);
       return;
     }
 
-    // 3. Fallback directly to YouTubeEmbedPlayer search-resolve (never stuck on broken archive error!)
+    // Direct mini YouTube search-resolve embed (always plays the authentic recording inside the mini screen!)
     setActiveYoutubeVideo({
       videoId: '',
-      title: `${item.title} — ${item.munshidName}`,
-      channel: 'يوتيوب مباشر (وضع الصوت فقط)',
+      title: `${cleanTitle} — ${exactMunshid}`,
+      channel: `${exactMunshid} (بحث مباشر من يوتيوب)`,
     });
     setIsPlaying(true);
-    setPlaybackModeLabel(`جاري التشغيل عبر يوتيوب المباشر (${item.munshidName})`);
+    setPlaybackModeLabel(`شاشة يوتيوب المصغرة · ${exactMunshid}`);
   };
 
   const handleStepNasheed = (delta: -1 | 1) => {
@@ -660,86 +642,115 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
         </div>
       </section>
 
-      {/* Active Real YouTube Munshid Player with Audio-Only Mode */}
-      {activeYoutubeVideo && (
-        <section className="rounded-3xl border border-rose-500/40 bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3 shadow-[var(--shadow-card)]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--text-primary)] min-w-0">
-              {audioOnlyYoutube ? (
-                <Volume2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              ) : (
-                <Youtube className="w-4 h-4 text-rose-600 shrink-0" />
-              )}
-              <span className="truncate">{activeYoutubeVideo.title}</span>
+      {/* Active Real YouTube Munshid Mini Screen (Floating Mini / Inline Medium / Audio-Only) */}
+      {activeYoutubeVideo && (() => {
+        const ytPlayerBox = (
+          <section
+            className={
+              ytScreenMode === 'mini'
+                ? 'fixed bottom-4 start-4 z-[9000] w-[280px] sm:w-[320px] rounded-2xl border-2 border-rose-500/60 bg-[var(--bg-surface)] p-2.5 space-y-2 shadow-2xl'
+                : 'rounded-3xl border border-rose-500/40 bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3 shadow-[var(--shadow-card)]'
+            }
+            dir="rtl"
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-[var(--text-primary)] min-w-0">
+                {audioOnlyYoutube ? (
+                  <Volume2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                ) : (
+                  <Youtube className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                )}
+                <span className="truncate">{activeYoutubeVideo.title}</span>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setAudioOnlyYoutube((v) => !v)}
+                  className="h-7 px-2 rounded-lg text-[10px] font-bold cursor-pointer border"
+                  style={{
+                    backgroundColor: audioOnlyYoutube ? '#10B981' : 'var(--bg-surface-alt)',
+                    color: audioOnlyYoutube ? '#052E16' : 'var(--text-primary)',
+                    borderColor: 'var(--border-subtle)',
+                  }}
+                  title="وضع الصوت فقط"
+                >
+                  {audioOnlyYoutube ? 'فيديو' : 'صوت'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setYtScreenMode((m) => (m === 'mini' ? 'medium' : 'mini'))}
+                  aria-label={ytScreenMode === 'mini' ? 'توسيط الشاشة' : 'تصغير الشاشة'}
+                  className="w-7 h-7 rounded-lg bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer"
+                >
+                  {ytScreenMode === 'mini' ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveYoutubeVideo(null);
+                    setIsPlaying(false);
+                  }}
+                  aria-label="إغلاق شاشة يوتيوب"
+                  className="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setAudioOnlyYoutube((v) => !v)}
-                className="min-h-[32px] px-3 rounded-xl text-xs font-bold cursor-pointer"
-                style={{
-                  backgroundColor: audioOnlyYoutube ? '#10B981' : 'var(--bg-surface-alt)',
-                  color: audioOnlyYoutube ? '#052E16' : 'var(--text-primary)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                {audioOnlyYoutube ? 'الاستماع الصوتي فقط ✓' : 'إخفاء الفيديو (صوت فقط)'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveYoutubeVideo(null)}
-                className="min-h-[32px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-xs font-bold cursor-pointer"
-              >
-                إغلاق المشغل
-              </button>
-            </div>
-          </div>
 
-          <div className="w-full max-w-3xl mx-auto relative rounded-2xl overflow-hidden">
-            <YouTubeEmbedPlayer
-              key={activeYoutubeVideo.videoId}
-              videoId={activeYoutubeVideo.videoId}
-              title={activeYoutubeVideo.title}
-              searchFallbackQuery={activeYoutubeVideo.title}
-              autoplay
-            />
-            {audioOnlyYoutube && (
-              <div
-                aria-label="وضع الاستماع الصوتي بدون فيديو"
-                className="absolute inset-x-0 top-0 bottom-[44px] z-20 flex flex-col items-center justify-center text-center p-4 gap-2 pointer-events-none"
-                style={{
-                  background: 'linear-gradient(135deg, #064E3B 0%, #0F172A 55%, #1E293B 100%)',
-                }}
-              >
-                <div className="w-16 h-16 rounded-full bg-amber-400/20 border border-amber-400/60 flex items-center justify-center animate-pulse">
-                  <Music className="w-8 h-8 text-amber-300" />
+            <div className={ytScreenMode === 'mini' ? 'w-full relative rounded-xl overflow-hidden' : 'w-full max-w-2xl mx-auto relative rounded-2xl overflow-hidden'}>
+              <YouTubeEmbedPlayer
+                key={`${activeYoutubeVideo.videoId}-${activeYoutubeVideo.title}`}
+                videoId={activeYoutubeVideo.videoId}
+                title={activeYoutubeVideo.title}
+                searchFallbackQuery={activeYoutubeVideo.title}
+                autoplay
+              />
+              {audioOnlyYoutube && (
+                <div
+                  aria-label="وضع الاستماع الصوتي بدون فيديو"
+                  className="absolute inset-x-0 top-0 bottom-[40px] z-20 flex flex-col items-center justify-center text-center p-3 gap-1.5 pointer-events-none"
+                  style={{
+                    background: 'linear-gradient(135deg, #064E3B 0%, #0F172A 55%, #1E293B 100%)',
+                  }}
+                >
+                  <div className="w-10 h-10 rounded-full bg-amber-400/20 border border-amber-400/60 flex items-center justify-center animate-pulse">
+                    <Music className="w-5 h-5 text-amber-300" />
+                  </div>
+                  <div className="text-[11px] font-extrabold text-amber-200 line-clamp-1">
+                    {activeYoutubeVideo.title}
+                  </div>
+                  <div className="text-[10px] text-emerald-100/80 line-clamp-1">
+                    {activeYoutubeVideo.channel} · صوت فقط
+                  </div>
                 </div>
-                <div className="text-sm font-extrabold text-amber-200 line-clamp-1 max-w-md">
-                  {activeYoutubeVideo.title}
-                </div>
-                <div className="text-[11px] text-emerald-100/80">
-                  {activeYoutubeVideo.channel} · وضع الاستماع الصوتي فقط (اضغط «إظهار الفيديو» أعلاه للمشاهدة)
-                </div>
+              )}
+            </div>
+
+            {ytScreenMode === 'medium' && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  المصدر الحقيقي: {activeYoutubeVideo.channel} — بدون نسب خاطئ لأي منشد.
+                </span>
+                {activeYoutubeVideo.videoId && (
+                  <a
+                    href={`https://www.youtube.com/watch?v=${activeYoutubeVideo.videoId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[32px] px-3 rounded-xl bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>فتح على يوتيوب</span>
+                  </a>
+                )}
               </div>
             )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-[var(--text-muted)]">
-              يُحفظ التشغيل الصوتي من يوتيوب مباشرةً مع إمكانية إخفاء الصورة أو فتح الألبوم الكامل.
-            </span>
-            <a
-              href={`https://www.youtube.com/watch?v=${activeYoutubeVideo.videoId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[34px] px-3 rounded-xl bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>فتح على يوتيوب مباشرة</span>
-            </a>
-          </div>
-        </section>
-      )}
+          </section>
+        );
+        return ytScreenMode === 'mini' && typeof document !== 'undefined'
+          ? createPortal(ytPlayerBox, document.body)
+          : ytPlayerBox;
+      })()}
 
       {/* Live Archive.org Audio Tracks Results */}
       {archiveTracks.length > 0 && (

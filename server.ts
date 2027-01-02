@@ -7539,6 +7539,210 @@ async function startServer(): Promise<void> {
     });
   });
 
+  // Strict allowlisted, zero-ad structured reader endpoint for eddirasa.com, midad.com, and islamweb.net
+  const CLEAN_READER_ALLOWED_HOSTS = new Set([
+    'eddirasa.com',
+    'www.eddirasa.com',
+    'midad.com',
+    'www.midad.com',
+    'islamweb.net',
+    'www.islamweb.net',
+  ]);
+  const cleanReaderCache = new Map<
+    string,
+    {
+      expiresAt: number;
+      data: {
+        url: string;
+        domain: string;
+        title: string;
+        description: string;
+        blocks: Array<{ type: 'h2' | 'h3' | 'p' | 'li'; text: string }>;
+        links: Array<{ label: string; url: string }>;
+        fetchedAt: number;
+      };
+    }
+  >();
+
+  const validateCleanReaderUrl = (raw: string): URL | null => {
+    try {
+      const parsed = new URL(raw.trim());
+      if (parsed.protocol !== 'https:') return null;
+      if (parsed.port && parsed.port !== '443') return null;
+      if (!CLEAN_READER_ALLOWED_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+      parsed.hash = '';
+      return parsed;
+    } catch {
+      return null;
+    }
+  };
+
+  const decodeBasicEntities = (input: string): string =>
+    input
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&laquo;/gi, '«')
+      .replace(/&raquo;/gi, '»')
+      .replace(/&#(\d+);/g, (_, code: string) => {
+        const n = Number(code);
+        return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
+      })
+      .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => {
+        const n = parseInt(hex, 16);
+        return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
+      });
+
+  const stripHtmlToText = (frag: string): string =>
+    decodeBasicEntities(frag.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+
+  app.get('/api/reader/clean-fetch', async (req, res) => {
+    const rawUrl = String(req.query.url || '').trim();
+    const initialUrl = validateCleanReaderUrl(rawUrl);
+    if (!initialUrl) {
+      res.status(400).json({ error: 'النطاق غير مدعوم. المواقع المسموحة: eddirasa.com و midad.com و islamweb.net' });
+      return;
+    }
+
+    const cacheKey = initialUrl.toString();
+    const cached = cleanReaderCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.status(200).json(cached.data);
+      return;
+    }
+
+    try {
+      let currentUrl = initialUrl;
+      let html = '';
+      for (let hop = 0; hop < 3; hop += 1) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        const upstream = await fetch(currentUrl.toString(), {
+          redirect: 'manual',
+          signal: controller.signal,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; ZadAlMuslimReader/1.0; +https://eddirasa.com)',
+            Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'ar,fr;q=0.8,en;q=0.6',
+          },
+        }).finally(() => clearTimeout(timer));
+
+        if (upstream.status >= 300 && upstream.status < 400) {
+          const loc = upstream.headers.get('location');
+          if (!loc) break;
+          const nextResolved = validateCleanReaderUrl(new URL(loc, currentUrl).toString());
+          if (!nextResolved) {
+            res.status(403).json({ error: 'تم حظر إعادة توجيه خارج المواقع الموثقة.' });
+            return;
+          }
+          currentUrl = nextResolved;
+          continue;
+        }
+
+        if (!upstream.ok) {
+          res.status(502).json({ error: `تعذّر فتح الصفحة حالياً (رمز ${upstream.status}).` });
+          return;
+        }
+
+        const ct = upstream.headers.get('content-type') || '';
+        if (!ct.includes('text/html') && !ct.includes('application/xhtml')) {
+          res.status(415).json({ error: 'الصفحة المطلوبة ليست صفحة نصية قابلة للقراءة.' });
+          return;
+        }
+
+        const textBuf = await upstream.text();
+        html = textBuf.slice(0, 2_200_000);
+        break;
+      }
+
+      if (!html) {
+        res.status(502).json({ error: 'لم يتم استلام محتوى من الموقع.' });
+        return;
+      }
+
+      const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const descMatch =
+        html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i) ||
+        html.match(/<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i);
+      const title = stripHtmlToText(titleMatch ? titleMatch[1] : currentUrl.hostname).slice(0, 180);
+      const description = stripHtmlToText(descMatch ? descMatch[1] : '').slice(0, 320);
+
+      // Strip scripts, styles, ads, iframes, noscript, svgs, forms, nav headers/footers
+      let cleaned = html
+        .replace(/<!--[\s\S]*?-->/g, ' ')
+        .replace(/<(script|style|iframe|ins|noscript|svg|canvas|form|button|select|option|textarea)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<(header|footer|aside)[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+
+      const mainMatch = cleaned.match(/<(main|article)[^>]*>([\s\S]*?)<\/\1>/i);
+      const contentRegion = mainMatch ? mainMatch[2] : cleaned;
+
+      // Extract clean structured text blocks (zero raw HTML sent to client)
+      const blocks: Array<{ type: 'h2' | 'h3' | 'p' | 'li'; text: string }> = [];
+      const seenBlocks = new Set<string>();
+      const blockRegex = /<(h1|h2|h3|h4|p|li)[^>]*>([\s\S]*?)<\/\1>/gi;
+      let match: RegExpExecArray | null;
+      while ((match = blockRegex.exec(contentRegion)) !== null && blocks.length < 180) {
+        const tag = match[1].toLowerCase();
+        const text = stripHtmlToText(match[2]);
+        if (text.length < 8 || text.length > 2200) continue;
+        if (/(adsbygoogle|cookie|javascript|سياسة الخصوصية|جميع الحقوق محفوظة|إعلان)/i.test(text) && text.length < 90) {
+          continue;
+        }
+        const key = text.slice(0, 120);
+        if (seenBlocks.has(key)) continue;
+        seenBlocks.add(key);
+        const type: 'h2' | 'h3' | 'p' | 'li' =
+          tag === 'h1' || tag === 'h2' ? 'h2' : tag === 'h3' || tag === 'h4' ? 'h3' : tag === 'li' ? 'li' : 'p';
+        blocks.push({ type, text });
+      }
+
+      // Extract same-site navigable links (strictly filtered to allowlisted HTTPS hosts)
+      const links: Array<{ label: string; url: string }> = [];
+      const seenLinks = new Set<string>();
+      const linkRegex = /<a[^>]+href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+      while ((match = linkRegex.exec(cleaned)) !== null && links.length < 55) {
+        const href = decodeBasicEntities(match[1].trim());
+        if (!href || /^(javascript:|mailto:|tel:|data:)/i.test(href)) continue;
+        let resolved: URL | null = null;
+        try {
+          resolved = validateCleanReaderUrl(new URL(href, currentUrl).toString());
+        } catch {
+          resolved = null;
+        }
+        if (!resolved) continue;
+        if (/\.(jpg|jpeg|png|gif|svg|webp|ico|css|js|mp4|mp3|zip|rar)$/i.test(resolved.pathname)) continue;
+        const label = stripHtmlToText(match[2]).slice(0, 110);
+        if (label.length < 3 || label.length > 105) continue;
+        const urlStr = resolved.toString();
+        if (seenLinks.has(urlStr) || urlStr === currentUrl.toString()) continue;
+        seenLinks.add(urlStr);
+        links.push({ label, url: urlStr });
+      }
+
+      const payload = {
+        url: currentUrl.toString(),
+        domain: currentUrl.hostname.replace(/^www\./, ''),
+        title: title || currentUrl.hostname,
+        description,
+        blocks,
+        links,
+        fetchedAt: Date.now(),
+      };
+
+      if (cleanReaderCache.size >= 80) {
+        const firstKey = cleanReaderCache.keys().next().value;
+        if (firstKey) cleanReaderCache.delete(firstKey);
+      }
+      cleanReaderCache.set(cacheKey, { expiresAt: Date.now() + 30 * 60 * 1000, data: payload });
+      res.status(200).json(payload);
+    } catch {
+      res.status(504).json({ error: 'استغرق الاتصال بالموقع وقتاً طويلاً، يرجى المحاولة مجدداً أو فتح النسخة المحفوظة بدون إنترنت.' });
+    }
+  });
+
   liveVoiceWss.on('connection', (ws) => {
     liveVoiceListeners.add(ws);
     ws.send(

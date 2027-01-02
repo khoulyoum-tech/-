@@ -39,6 +39,7 @@ import {
   subscribeToParentTeacherPosts,
 } from '../firebase';
 import { SectionDeveloperExtras } from './SectionDeveloperExtras';
+import { CleanWebReaderHub, EDDIRASA_PRESETS } from './CleanWebReaderHub';
 
 interface AlgeriaEducationViewProps {
   language: Language;
@@ -47,7 +48,7 @@ interface AlgeriaEducationViewProps {
   onOpenAuth: () => void;
 }
 
-type EduMainTab = 'lessons' | 'teacher_program' | 'exams' | 'teachers' | 'parents' | 'edu_chat';
+type EduMainTab = 'lessons' | 'teacher_program' | 'exams' | 'eddirasa' | 'teachers' | 'parents' | 'edu_chat';
 type ExamKindFilter = 'all' | 'fard' | 'ikhtibar' | 'annal';
 
 interface EduChatMsg {
@@ -539,11 +540,12 @@ export const AlgeriaEducationView: React.FC<AlgeriaEducationViewProps> = ({
           </button>
         </div>
 
-        {/* 6 Main Section Tabs */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        {/* 7 Main Section Tabs */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
           {(
             [
               { id: 'lessons', label: 'دروس التلميذ', sub: '1AP → 3AS', icon: BookOpen },
+              { id: 'eddirasa', label: 'موقع الدراسة الجزائري', sub: 'بدون إعلانات وأوفلاين', icon: Award },
               { id: 'teacher_program', label: 'مذكرات وتدرجات الأستاذ', sub: 'التدرج السنوي والوثائق', icon: FileText },
               { id: 'exams', label: 'امتحانات نموذجية', sub: 'نص · فكري · لغوي · وضعية', icon: ClipboardCheck },
               { id: 'teachers', label: 'ركن الأساتذة', sub: 'توجيهات ورصد نقاط', icon: UserCheck },
@@ -575,6 +577,18 @@ export const AlgeriaEducationView: React.FC<AlgeriaEducationViewProps> = ({
           })}
         </div>
       </section>
+
+      {/* Embedded Ad-Free Offline Eddirasa Reader */}
+      {mainTab === 'eddirasa' && (
+        <CleanWebReaderHub
+          siteId="eddirasa"
+          title="موقع الدراسة الجزائري (eddirasa.com) — مدمج بدون إعلانات"
+          subtitle="جميع دروس وفروض واختبارات وحوليات الأطوار الثلاثة (ابتدائي، متوسط BEM، ثانوي BAC) تُحفظ تلقائياً في جهازك للتصفح بدون إنترنت وبلا أي إعلانات."
+          accentColor="#059669"
+          presets={EDDIRASA_PRESETS}
+          autoLoadFirst
+        />
+      )}
 
       {/* Shared Level / Year / Subject / Term Selector for Lessons, Teacher Index & Exams */}
       {(mainTab === 'lessons' || mainTab === 'teacher_program' || mainTab === 'exams') && (

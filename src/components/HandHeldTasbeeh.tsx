@@ -802,47 +802,71 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
           aria-hidden="true"
         >
           <defs>
-            {/* Skin subsurface gradients */}
-            <linearGradient id="ht-palm" x1="0%" y1="0%" x2="100%" y2="100%">
+            {/* Photorealistic multi-stop skin subsurface gradients */}
+            <linearGradient id="ht-palm" x1="12%" y1="4%" x2="96%" y2="96%">
               <stop offset="0%" stopColor={skin.base} />
-              <stop offset="52%" stopColor={skin.mid} />
+              <stop offset="32%" stopColor={skin.mid} />
+              <stop offset="72%" stopColor={skin.shadow} />
               <stop offset="100%" stopColor={skin.deep} />
             </linearGradient>
-            <linearGradient id="ht-finger" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={skin.base} />
-              <stop offset="58%" stopColor={skin.mid} />
-              <stop offset="100%" stopColor={skin.shadow} />
+            <radialGradient id="ht-palm-subsurface" cx="46%" cy="42%" r="60%">
+              <stop offset="0%" stopColor="#FFE8D6" stopOpacity="0.28" />
+              <stop offset="48%" stopColor={skin.mid} stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#B44D36" stopOpacity="0.16" />
+            </radialGradient>
+            <linearGradient id="ht-finger" x1="8%" y1="0%" x2="92%" y2="100%">
+              <stop offset="0%" stopColor="#FFF5EC" stopOpacity="0.24" />
+              <stop offset="18%" stopColor={skin.base} />
+              <stop offset="56%" stopColor={skin.mid} />
+              <stop offset="88%" stopColor={skin.shadow} />
+              <stop offset="100%" stopColor={skin.deep} />
             </linearGradient>
-            <linearGradient id="ht-thumb" x1="20%" y1="0%" x2="90%" y2="100%">
+            <linearGradient id="ht-thumb" x1="18%" y1="0%" x2="88%" y2="100%">
               <stop offset="0%" stopColor={skin.base} />
-              <stop offset="48%" stopColor={skin.mid} />
-              <stop offset="100%" stopColor={skin.shadow} />
+              <stop offset="42%" stopColor={skin.mid} />
+              <stop offset="78%" stopColor={skin.shadow} />
+              <stop offset="100%" stopColor={skin.deep} />
             </linearGradient>
+            <radialGradient id="ht-thumb-volume" cx="34%" cy="32%" r="66%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.32" />
+              <stop offset="50%" stopColor={skin.base} stopOpacity="0.08" />
+              <stop offset="100%" stopColor={skin.deep} stopOpacity="0.28" />
+            </radialGradient>
             <linearGradient id="ht-nail" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.85" />
-              <stop offset="45%" stopColor={skin.nail} />
-              <stop offset="100%" stopColor={skin.mid} stopOpacity="0.6" />
+              <stop offset="0%" stopColor="#FFF9F5" stopOpacity="0.96" />
+              <stop offset="30%" stopColor="#F5D3C8" stopOpacity="0.92" />
+              <stop offset="68%" stopColor={skin.nail} stopOpacity="0.92" />
+              <stop offset="100%" stopColor={skin.mid} stopOpacity="0.72" />
             </linearGradient>
+            {/* Subtle natural skin micro-grain filter for velvety lifelike shading */}
+            <filter id="ht-skin-grain" x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="11" result="noise" />
+              <feColorMatrix type="saturate" values="0" in="noise" result="mono" />
+              <feComponentTransfer in="mono" result="softNoise">
+                <feFuncA type="linear" slope="0.065" />
+              </feComponentTransfer>
+              <feBlend in="SourceGraphic" in2="softNoise" mode="overlay" />
+            </filter>
             <radialGradient id="ht-bead" cx="33%" cy="28%" r="72%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-              <stop offset="24%" stopColor={activePreset.beadHighlight} />
-              <stop offset="62%" stopColor={activePreset.beadMid} />
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+              <stop offset="22%" stopColor={activePreset.beadHighlight} />
+              <stop offset="60%" stopColor={activePreset.beadMid} />
               <stop offset="100%" stopColor={activePreset.beadShadow} />
             </radialGradient>
             <radialGradient id="ht-bead-active" cx="32%" cy="26%" r="74%">
               <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="26%" stopColor={activePreset.beadHighlight} />
-              <stop offset="60%" stopColor={activePreset.beadMid} />
+              <stop offset="24%" stopColor={activePreset.beadHighlight} />
+              <stop offset="58%" stopColor={activePreset.beadMid} />
               <stop offset="100%" stopColor={activePreset.beadShadow} />
             </radialGradient>
             <filter id="ht-soft-shadow" x="-30%" y="-30%" width="160%" height="160%">
-              <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#000000" floodOpacity="0.45" />
+              <feDropShadow dx="0" dy="7" stdDeviation="6.5" floodColor="#000000" floodOpacity="0.48" />
             </filter>
             <filter id="ht-bead-shadow" x="-40%" y="-40%" width="180%" height="180%">
-              <feDropShadow dx="-2" dy="4" stdDeviation="3.2" floodColor="#000000" floodOpacity="0.52" />
+              <feDropShadow dx="-2.5" dy="4.5" stdDeviation="3.4" floodColor="#000000" floodOpacity="0.56" />
             </filter>
             <filter id="ht-active-glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor={activePreset.metalColor} floodOpacity="0.65" />
+              <feDropShadow dx="0" dy="0" stdDeviation="6.5" floodColor={activePreset.metalColor} floodOpacity="0.68" />
             </filter>
           </defs>
 
@@ -872,35 +896,60 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
               strokeDasharray="4 4"
               opacity="0.7"
             />
-            {/* Main cupped palm mass */}
+            {/* Main cupped palm mass with subsurface warmth */}
             <path
               d="M174 282 C156 244 160 198 184 176 C214 152 268 158 292 184 C316 210 326 268 314 326 L214 326 C198 312 182 298 174 282 Z"
               fill="url(#ht-palm)"
+            />
+            <path
+              d="M174 282 C156 244 160 198 184 176 C214 152 268 158 292 184 C316 210 326 268 314 326 L214 326 C198 312 182 298 174 282 Z"
+              fill="url(#ht-palm-subsurface)"
+              filter="url(#ht-skin-grain)"
             />
             {/* Soft dorsal/lateral rim highlight for realistic 3D hand volume */}
             <path
               d="M276 186 C300 212 312 262 302 314"
               fill="none"
+              stroke="#FFF8F0"
+              strokeWidth="6"
+              strokeOpacity="0.22"
+              strokeLinecap="round"
+            />
+            {/* Subtle warm inner wrist tendon contours */}
+            <path d="M244 330 C240 356 238 384 242 408" fill="none" stroke={skin.crease} strokeWidth="2.4" strokeOpacity="0.22" strokeLinecap="round" />
+            <path d="M270 330 C268 358 266 386 270 408" fill="none" stroke={skin.crease} strokeWidth="2.0" strokeOpacity="0.18" strokeLinecap="round" />
+            {/* Realistic anatomical palm creases (life line, head line, heart line) */}
+            <path
+              d="M210 232 C236 248 258 272 264 304"
+              fill="none"
+              stroke={skin.crease}
+              strokeWidth="2.4"
+              strokeOpacity="0.48"
+              strokeLinecap="round"
+            />
+            <path
+              d="M212 232 C236 248 258 272 264 304"
+              fill="none"
               stroke="#FFFFFF"
-              strokeWidth="5"
+              strokeWidth="1"
               strokeOpacity="0.16"
               strokeLinecap="round"
+              transform="translate(1.5, -1.5)"
             />
-            {/* Soft palm crease lines */}
             <path
-              d="M214 236 C238 250 258 272 262 298"
+              d="M230 206 C256 218 278 242 288 268"
               fill="none"
               stroke={skin.crease}
-              strokeWidth="2.2"
-              strokeOpacity="0.45"
+              strokeWidth="1.7"
+              strokeOpacity="0.38"
               strokeLinecap="round"
             />
             <path
-              d="M232 208 C258 220 278 244 286 268"
+              d="M214 268 C230 278 242 292 246 310"
               fill="none"
               stroke={skin.crease}
-              strokeWidth="1.6"
-              strokeOpacity="0.35"
+              strokeWidth="1.2"
+              strokeOpacity="0.26"
               strokeLinecap="round"
             />
 
@@ -910,27 +959,35 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
               fill={skin.shadow}
               stroke={skin.deep}
               strokeWidth="1"
-              strokeOpacity="0.4"
+              strokeOpacity="0.45"
             />
+            {/* Ambient occlusion shadow between pinky and ring */}
+            <path d="M168 292 C182 290 198 294 210 300" fill="none" stroke="#2D150C" strokeWidth="3.2" strokeOpacity="0.22" strokeLinecap="round" />
             {/* Curled Ring finger */}
             <path
               d="M164 252 C142 252 134 270 144 286 C154 300 184 304 210 292 C222 286 220 262 202 256 Z"
               fill="url(#ht-finger)"
               stroke={skin.deep}
               strokeWidth="1"
-              strokeOpacity="0.35"
+              strokeOpacity="0.38"
             />
+            <ellipse cx="162" cy="264" rx="14" ry="4" fill="#FFF7EF" opacity="0.2" transform="rotate(-8 162 264)" />
+            {/* Ambient occlusion shadow between ring and middle */}
+            <path d="M158 256 C176 254 196 258 210 266" fill="none" stroke="#2D150C" strokeWidth="3.6" strokeOpacity="0.22" strokeLinecap="round" />
             {/* Curled Middle finger cradling the mid-beads */}
             <path
               d="M158 214 C132 212 122 232 134 250 C146 266 184 270 212 256 C226 248 224 222 202 216 Z"
               fill="url(#ht-finger)"
               stroke={skin.deep}
               strokeWidth="1"
-              strokeOpacity="0.35"
+              strokeOpacity="0.38"
             />
+            <ellipse cx="158" cy="226" rx="18" ry="4.8" fill="#FFF7EF" opacity="0.22" transform="rotate(-6 158 226)" />
             {/* Knuckle joint creases on back fingers */}
-            <path d="M168 232 C172 240 172 246 168 252" fill="none" stroke={skin.crease} strokeWidth="1.6" strokeOpacity="0.5" strokeLinecap="round" />
-            <path d="M172 268 C176 274 176 280 172 286" fill="none" stroke={skin.crease} strokeWidth="1.6" strokeOpacity="0.5" strokeLinecap="round" />
+            <path d="M168 232 C172 240 172 246 168 252" fill="none" stroke={skin.crease} strokeWidth="1.7" strokeOpacity="0.52" strokeLinecap="round" />
+            <path d="M172 268 C176 274 176 280 172 286" fill="none" stroke={skin.crease} strokeWidth="1.7" strokeOpacity="0.52" strokeLinecap="round" />
+            <path d="M192 228 C196 238 195 246 190 252" fill="none" stroke={skin.crease} strokeWidth="1.3" strokeOpacity="0.38" strokeLinecap="round" />
+            <path d="M194 264 C198 272 197 280 192 286" fill="none" stroke={skin.crease} strokeWidth="1.3" strokeOpacity="0.38" strokeLinecap="round" />
           </g>
 
           {/* LAYER 2: Articulated Index Finger (cradling & backing the active bead from the left/rear) */}
@@ -947,27 +1004,52 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
               d="M248 164 C226 146 196 144 174 150 C150 156 138 172 142 188 C146 202 164 206 186 202 C206 198 228 194 250 198 Z"
               fill="url(#ht-finger)"
             />
+            {/* Soft top cylindrical highlight along index phalanges */}
+            <path d="M236 164 C214 151 190 149 168 155" fill="none" stroke="#FFF9F3" strokeWidth="4.5" strokeOpacity="0.28" strokeLinecap="round" />
             {/* Index tip cushion shadow where bead presses */}
-            <ellipse cx="176" cy="178" rx="18" ry="15" fill={skin.deep} opacity="0.24" />
-            {/* Index subtle fingertip nail edge */}
+            <ellipse cx="176" cy="178" rx="18" ry="15" fill={skin.deep} opacity="0.28" />
+            {/* Realistic index fingernail with crescent lunula & specular sheen */}
             <path
-              d="M148 164 C153 160 162 161 166 168 C164 176 156 179 149 175 C145 172 145 167 148 164 Z"
+              d="M147 163 C153 158.5 163 160 167 168 C165 177 156 180 148 175.5 C144 172 144 166.5 147 163 Z"
               fill="url(#ht-nail)"
-              opacity="0.72"
+              stroke={skin.deep}
+              strokeWidth="0.6"
+              strokeOpacity="0.32"
             />
+            <path d="M158 164 C161 166 162 170 160 173" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeOpacity="0.48" strokeLinecap="round" />
+            <path d="M149 166 C153 162 159 163 162 166" fill="none" stroke="#FFFFFF" strokeWidth="1.2" strokeOpacity="0.82" strokeLinecap="round" />
             {/* Index middle knuckle lines */}
-            <path d="M196 154 C200 162 200 172 197 179" fill="none" stroke={skin.crease} strokeWidth="1.5" strokeOpacity="0.45" strokeLinecap="round" />
-            <path d="M222 158 C225 168 225 178 221 186" fill="none" stroke={skin.crease} strokeWidth="1.5" strokeOpacity="0.4" strokeLinecap="round" />
+            <path d="M196 153 C200 162 200 172 197 180" fill="none" stroke={skin.crease} strokeWidth="1.6" strokeOpacity="0.48" strokeLinecap="round" />
+            <path d="M201 154 C205 162 204 171 201 178" fill="none" stroke="#FFFFFF" strokeWidth="0.9" strokeOpacity="0.18" strokeLinecap="round" />
+            <path d="M222 157 C225 168 225 178 221 187" fill="none" stroke={skin.crease} strokeWidth="1.5" strokeOpacity="0.42" strokeLinecap="round" />
           </g>
 
-          {/* LAYER 3: Braided Misbaha Cord curving over the index finger & hanging below the palm */}
+          {/* LAYER 3: Braided Silk Misbaha Cord curving over the index finger & hanging below the palm */}
+          <path
+            d="M114 28 C126 78 144 114 166 142 C180 160 190 192 186 232 C182 276 158 326 126 376 C106 408 92 426 84 446"
+            fill="none"
+            stroke="#000000"
+            strokeWidth="5.4"
+            strokeLinecap="round"
+            opacity="0.25"
+            transform="translate(1.5, 2)"
+          />
           <path
             d="M114 28 C126 78 144 114 166 142 C180 160 190 192 186 232 C182 276 158 326 126 376 C106 408 92 426 84 446"
             fill="none"
             stroke={activePreset.cordColor}
-            strokeWidth="4.2"
+            strokeWidth="4.4"
             strokeLinecap="round"
-            opacity="0.9"
+            opacity="0.95"
+          />
+          <path
+            d="M114 28 C126 78 144 114 166 142 C180 160 190 192 186 232 C182 276 158 326 126 376 C106 408 92 426 84 446"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="1.1"
+            strokeDasharray="3 5"
+            strokeLinecap="round"
+            opacity="0.32"
           />
           {/* Subtle upper return strand of the full loop */}
           <path
@@ -977,7 +1059,7 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
             strokeWidth="2.8"
             strokeDasharray="4 3"
             strokeLinecap="round"
-            opacity="0.52"
+            opacity="0.54"
           />
 
           {/* Hanging metallic Imam/Tassel tip near bottom-left */}
@@ -1130,11 +1212,18 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
             }}
             filter="url(#ht-soft-shadow)"
           >
-            {/* Thumb base (thenar muscle & proximal phalanx) */}
+            {/* Thumb base (thenar muscle & proximal phalanx) with photorealistic radial volume */}
             <path
               d="M286 292 C264 300 236 286 220 264 C206 244 202 226 212 206 C224 196 248 202 266 220 C282 238 294 268 286 292 Z"
               fill="url(#ht-thumb)"
             />
+            <path
+              d="M286 292 C264 300 236 286 220 264 C206 244 202 226 212 206 C224 196 248 202 266 220 C282 238 294 268 286 292 Z"
+              fill="url(#ht-thumb-volume)"
+              filter="url(#ht-skin-grain)"
+            />
+            {/* Dorsal warm rim light along thumb shaft */}
+            <path d="M262 224 C275 242 282 264 278 282" fill="none" stroke="#FFF9F3" strokeWidth="4.2" strokeOpacity="0.22" strokeLinecap="round" />
             {/* Articulated Distal Thumb Pad & Nail Segment (pivots further at IP joint!) */}
             <g
               style={{
@@ -1147,28 +1236,54 @@ export const HandHeldTasbeeh: React.FC<HandHeldTasbeehProps> = ({
                 d="M228 220 C208 214 192 202 184 188 C176 172 184 156 200 158 C218 160 234 176 242 198 C246 210 240 222 228 220 Z"
                 fill="url(#ht-thumb)"
               />
-              {/* Soft skin crease at IP thumb joint */}
               <path
-                d="M212 198 C220 190 230 190 236 196"
+                d="M228 220 C208 214 192 202 184 188 C176 172 184 156 200 158 C218 160 234 176 242 198 C246 210 240 222 228 220 Z"
+                fill="url(#ht-thumb-volume)"
+              />
+              {/* Fine double skin creases at IP thumb joint */}
+              <path
+                d="M210 198 C218 189 230 189 237 195"
                 fill="none"
                 stroke={skin.crease}
-                strokeWidth="1.8"
-                strokeOpacity="0.5"
+                strokeWidth="1.9"
+                strokeOpacity="0.54"
                 strokeLinecap="round"
               />
-              {/* Realistic glossy thumbnail catching ambient light */}
               <path
-                d="M189 166 C195 160 207 161 212 170 C210 180 200 184 191 178 C186 174 186 169 189 166 Z"
-                fill="url(#ht-nail)"
+                d="M214 203 C221 196 230 196 236 201"
+                fill="none"
+                stroke={skin.crease}
+                strokeWidth="1.1"
+                strokeOpacity="0.34"
+                strokeLinecap="round"
               />
+              {/* Photorealistic glossy curved thumbnail with lunula crescent & soft cuticle */}
               <path
-                d="M193 167 C197 164 204 165 207 169"
+                d="M188.5 166 C194.5 159.5 207.5 160.5 213 170 C210.5 181 199.5 185 190.5 178.5 C185.5 174 185.5 169 188.5 166 Z"
+                fill="url(#ht-nail)"
+                stroke={skin.deep}
+                strokeWidth="0.65"
+                strokeOpacity="0.36"
+              />
+              {/* Pale crescent lunula at nail base */}
+              <path
+                d="M203 166 C206.5 168 208 173 205.5 176.5"
                 fill="none"
                 stroke="#FFFFFF"
-                strokeWidth="1.4"
-                strokeOpacity="0.7"
+                strokeWidth="2.8"
+                strokeOpacity="0.52"
                 strokeLinecap="round"
               />
+              {/* Crisp curved specular window reflection across nail */}
+              <path
+                d="M192.5 167 C196.5 163.5 204 164.5 207.5 169"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="1.6"
+                strokeOpacity="0.88"
+                strokeLinecap="round"
+              />
+              <circle cx="192" cy="173" r="1.2" fill="#FFFFFF" opacity="0.55" />
             </g>
           </g>
         </svg>
