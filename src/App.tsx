@@ -203,6 +203,7 @@ import { AlarmView } from './components/AlarmView';
 import { AdhkarWeeklyChart } from './components/AdhkarWeeklyChart';
 import { AdhkarStreakCard } from './components/AdhkarStreakCard';
 import { OfflineBanner, PWAInstallButton } from './components/PWAStatusAndInstall';
+import { LiveDeveloperVoiceOverlay } from './components/LiveDeveloperVoiceOverlay';
 import {
   AdhanScreenView,
   GLOBAL_LIVE_BG_EVENT,
@@ -215,6 +216,14 @@ import { CharityOrphansView } from './components/CharityOrphansView';
 import { SallatAlKhayrView } from './components/SallatAlKhayrView';
 import { HomePortalView } from './components/HomePortalView';
 import { AppLauncherModal, PortalRoute } from './components/AppLauncherModal';
+import { EarthquakeTrackerView } from './components/EarthquakeTrackerView';
+import { VideoCompressorView } from './components/VideoCompressorView';
+import {
+  AlgeriaEducationMegaHub,
+  LiveEncyclopediaArticlesPanel,
+  Scholars100DirectoryPanel,
+  YoutubeDocumentaryMegaHub,
+} from './components/LiveKnowledgeHub';
 import { VoiceRoleSelector } from './components/VoiceRoleSelector';
 import { ZakatCalculatorView } from './components/ZakatCalculatorView';
 import { InheritanceCalculatorView } from './components/InheritanceCalculatorView';
@@ -3345,15 +3354,15 @@ export default function App() {
           borderBottom: '1px solid var(--border-subtle)',
         }}
       >
-        <div className={`${containerMaxWidth} mx-auto w-full max-w-full px-1.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-3 min-w-0 overflow-x-clip`}>
-          {/* Zone 1: Grid Launcher Trigger + Single-line Brand Title + Home */}
-          <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0">
+        <div className={`${containerMaxWidth} mx-auto w-full max-w-full px-2 sm:px-6 h-14 sm:h-16 flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden`}>
+          {/* Zone 1: Grid Launcher Trigger + Single-line Brand Title + Back/Home (Never overlaps Zone 3) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {!(activeTab === 'adhkar' && adhkarSubTab === 'home') && (
               <button
                 type="button"
                 onClick={() => setLauncherOpen(true)}
                 aria-label={language === 'ar' ? 'فتح القائمة الشاملة' : 'Open App Launcher'}
-                className="min-h-[34px] min-w-[34px] sm:min-h-[42px] sm:min-w-[42px] rounded-xl flex items-center justify-center shrink-0 transition-transform active:scale-95"
+                className="h-[34px] w-[34px] sm:h-[40px] sm:w-[40px] rounded-xl flex items-center justify-center shrink-0 transition-transform active:scale-95"
                 style={{
                   backgroundColor: 'var(--bg-surface-alt)',
                   color: 'var(--accent-primary)',
@@ -3364,68 +3373,66 @@ export default function App() {
               </button>
             )}
 
-            <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1 sm:flex-initial">
+            <button
+              type="button"
+              onClick={() => {
+                setNavHistory([]);
+                setActiveTab('adhkar');
+                setAdhkarSubTab('home');
+              }}
+              className={`${activeTab === 'adhkar' && adhkarSubTab === 'home' ? 'flex' : 'hidden sm:flex'} text-sm sm:text-xl font-arabic-serif font-bold tracking-tight whitespace-nowrap min-w-0 truncate items-center gap-1.5 sm:gap-2 relative shrink-0`}
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <span className="relative inline-flex shrink-0">
+                <MosqueBrandCrest className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+                {hasPendingAppUpdate && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white animate-ping"
+                  />
+                )}
+              </span>
+              <span className="truncate max-w-[115px] sm:max-w-none">{t.brand}</span>
+            </button>
+
+            {hasPendingAppUpdate && (
               <button
                 type="button"
-                onClick={() => {
-                  setNavHistory([]);
-                  setActiveTab('adhkar');
-                  setAdhkarSubTab('home');
+                onClick={() => openToolSection('app_updates')}
+                title={language === 'ar' ? 'انقر للدخول إلى قسم التحديثات وتحديث التطبيق' : 'Open App Updates'}
+                className="hidden lg:inline-flex max-w-[205px] h-7 px-2 rounded-full items-center gap-1 overflow-hidden border shadow-xs cursor-pointer shrink min-w-0"
+                style={{
+                  backgroundColor: 'var(--gold-soft)',
+                  borderColor: 'var(--accent-gold)',
+                  color: 'var(--accent-gold)',
                 }}
-                className="text-sm sm:text-xl font-arabic-serif font-bold tracking-tight whitespace-nowrap min-w-0 truncate flex items-center gap-1 sm:gap-2 relative"
-                style={{ color: 'var(--text-primary)' }}
               >
-                <span className="relative inline-flex shrink-0">
-                  <MosqueBrandCrest className="w-4 h-4 sm:w-6 sm:h-6 shrink-0" />
-                  {hasPendingAppUpdate && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white animate-ping"
-                    />
-                  )}
-                </span>
-                <span className="truncate">{t.brand}</span>
-              </button>
-
-              {hasPendingAppUpdate && (
-                <button
-                  type="button"
-                  onClick={() => openToolSection('app_updates')}
-                  title={language === 'ar' ? 'انقر للدخول إلى قسم التحديثات وتحديث التطبيق' : 'Open App Updates'}
-                  className="hidden sm:inline-flex max-w-[205px] h-7 px-2 rounded-full items-center gap-1 overflow-hidden border shadow-xs cursor-pointer shrink min-w-0"
-                  style={{
-                    backgroundColor: 'var(--gold-soft)',
-                    borderColor: 'var(--accent-gold)',
-                    color: 'var(--accent-gold)',
-                  }}
-                >
-                  <RefreshCw className="w-3 h-3 shrink-0 animate-spin" style={{ animationDuration: '3.2s' }} />
-                  <span dir="ltr" className="block w-0 flex-1 min-w-0 overflow-hidden whitespace-nowrap text-[10px] font-extrabold">
-                    <span
-                      className="inline-flex w-max items-center gap-4 animate-ticker-rtl"
-                      style={{
-                        animationDuration: '12s',
-                        animationPlayState: tickerSettings.allBarsPaused ? 'paused' : 'running',
-                      }}
-                    >
-                      <span dir="rtl">
-                        {language === 'ar'
-                          ? `تحديث جديد v${effectiveAppUpdate.version || APP_BUILD_VERSION} — اضغط للتحديث`
-                          : `Update v${effectiveAppUpdate.version || APP_BUILD_VERSION}`}
-                      </span>
-                      <span dir="rtl">
-                        {language === 'ar'
-                          ? `تحديث جديد v${effectiveAppUpdate.version || APP_BUILD_VERSION} — اضغط للتحديث`
-                          : `Update v${effectiveAppUpdate.version || APP_BUILD_VERSION}`}
-                      </span>
+                <RefreshCw className="w-3 h-3 shrink-0 animate-spin" style={{ animationDuration: '3.2s' }} />
+                <span dir="ltr" className="block w-0 flex-1 min-w-0 overflow-hidden whitespace-nowrap text-[10px] font-extrabold">
+                  <span
+                    className="inline-flex w-max items-center gap-4 animate-ticker-rtl"
+                    style={{
+                      animationDuration: '12s',
+                      animationPlayState: tickerSettings.allBarsPaused ? 'paused' : 'running',
+                    }}
+                  >
+                    <span dir="rtl">
+                      {language === 'ar'
+                        ? `تحديث جديد v${effectiveAppUpdate.version || APP_BUILD_VERSION} — اضغط للتحديث`
+                        : `Update v${effectiveAppUpdate.version || APP_BUILD_VERSION}`}
+                    </span>
+                    <span dir="rtl">
+                      {language === 'ar'
+                        ? `تحديث جديد v${effectiveAppUpdate.version || APP_BUILD_VERSION} — اضغط للتحديث`
+                        : `Update v${effectiveAppUpdate.version || APP_BUILD_VERSION}`}
                     </span>
                   </span>
-                </button>
-              )}
-            </div>
+                </span>
+              </button>
+            )}
 
             {!(activeTab === 'adhkar' && adhkarSubTab === 'home') && (
-              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() =>
@@ -3435,7 +3442,7 @@ export default function App() {
                     })
                   }
                   aria-label={language === 'ar' ? 'رجوع للصفحة السابقة' : 'Back'}
-                  className="min-h-[34px] sm:min-h-[38px] px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-0.5 sm:gap-1 whitespace-nowrap shrink-0 transition-transform active:scale-95"
+                  className="h-[34px] sm:h-[38px] px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-0.5 sm:gap-1 whitespace-nowrap shrink-0 transition-transform active:scale-95"
                   style={{
                     backgroundColor: 'var(--bg-surface-alt)',
                     color: 'var(--text-primary)',
@@ -3447,7 +3454,7 @@ export default function App() {
                   ) : (
                     <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color: 'var(--accent-primary)' }} />
                   )}
-                  <span className="font-arabic-serif">
+                  <span className="font-arabic-serif hidden xs:inline sm:inline">
                     {language === 'ar' ? 'رجوع' : language === 'fr' ? 'Retour' : 'Back'}
                   </span>
                 </button>
@@ -3461,7 +3468,7 @@ export default function App() {
                     scrollToViewportTop();
                   }}
                   aria-label={t.nav.home}
-                  className="min-h-[34px] min-w-[34px] sm:min-h-[38px] px-1.5 sm:px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-95"
+                  className="h-[34px] w-[34px] sm:h-[38px] sm:w-auto sm:px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-95"
                   style={{
                     backgroundColor: 'var(--accent-soft)',
                     color: 'var(--accent-primary)',
@@ -3475,8 +3482,8 @@ export default function App() {
             )}
           </div>
 
-          {/* Zone 2: Clean Single-line Nav Links (5 items max) */}
-          <nav className="hidden md:flex items-center gap-4 lg:gap-6" aria-label="Main navigation">
+          {/* Zone 2: Clean Single-line Nav Links (Desktop) */}
+          <nav className="hidden lg:flex items-center gap-4 shrink-0" aria-label="Main navigation">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -3501,8 +3508,8 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Member Auth + Basket Shortcut + Settings & Themes */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* Zone 3: Scrollable non-overlapping action buttons on mobile (safe flex-nowrap without RTL justify-end overflow collision) */}
+          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-x-auto no-scrollbar py-1 px-0.5 lg:justify-end">
             {basketTotalCount > 0 && (
               <button
                 type="button"
@@ -3511,7 +3518,7 @@ export default function App() {
                   setAdhkarSubTab('charity');
                 }}
                 aria-label="Charity Basket"
-                className="min-h-[34px] sm:min-h-[42px] px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
+                className="h-[34px] sm:h-[40px] px-2 sm:px-3 rounded-xl text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
                 style={{
                   backgroundColor: 'var(--gold-soft)',
                   color: 'var(--accent-gold)',
@@ -3523,7 +3530,6 @@ export default function App() {
               </button>
             )}
 
-            {/* Top Notification Popups Show/Hide Toggle */}
             <button
               type="button"
               onClick={() =>
@@ -3542,7 +3548,7 @@ export default function App() {
                     : 'Show top notifications'
               }
               aria-label="Toggle top notifications visibility"
-              className="min-h-[34px] min-w-[34px] sm:min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 shrink-0 transition-colors cursor-pointer"
+              className="h-[34px] w-[34px] sm:h-[40px] sm:w-[40px] rounded-xl text-xs font-bold flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               style={{
                 backgroundColor:
                   reminderSettings.topNotificationsVisible !== false
@@ -3565,7 +3571,8 @@ export default function App() {
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="min-h-[34px] sm:min-h-[42px] px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              aria-label={language === 'ar' ? 'الحساب' : 'Account'}
+              className="h-[34px] w-[34px] sm:h-[40px] sm:w-auto sm:px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               style={{
                 backgroundColor: effectiveMemberUser ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
                 color: effectiveMemberUser ? 'var(--accent-primary)' : 'var(--text-primary)',
@@ -3585,13 +3592,12 @@ export default function App() {
               </span>
             </button>
 
-            {/* Unified Free AI Assistant Hub shortcut */}
             <button
               type="button"
               onClick={() => setAiHubOpen(true)}
               aria-label={language === 'ar' ? 'بوابة الذكاء الاصطناعي' : 'AI Hub'}
               title={language === 'ar' ? 'بوابة الذكاء الاصطناعي الشاملة' : 'Unified AI Assistant Hub'}
-              className="min-h-[34px] sm:min-h-[42px] px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
+              className="h-[34px] w-[34px] sm:h-[40px] sm:w-auto sm:px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
               style={{
                 backgroundColor: 'var(--gold-soft)',
                 color: 'var(--accent-gold)',
@@ -3599,30 +3605,17 @@ export default function App() {
               }}
             >
               <Bot className="w-4 h-4" />
-              <span className="hidden lg:inline">
+              <span className="hidden xl:inline">
                 {language === 'ar' ? 'الذكاء الاصطناعي' : language === 'fr' ? 'IA' : 'AI Hub'}
               </span>
             </button>
 
-            {/* Fullscreen / Windowed display toggle (Web + Native Android ZadDisplayBridge) */}
             <button
               type="button"
               onClick={toggleAppFullscreen}
               aria-label={isAppFullscreen ? 'وضع النافذة العادية' : 'ملء الشاشة'}
-              title={
-                isAppFullscreen
-                  ? language === 'ar'
-                    ? 'الخروج من ملء الشاشة'
-                    : language === 'fr'
-                      ? 'Mode fenêtré'
-                      : 'Windowed mode'
-                  : language === 'ar'
-                    ? 'تفعيل ملء الشاشة'
-                    : language === 'fr'
-                      ? 'Plein écran'
-                      : 'Fullscreen'
-              }
-              className="min-h-[34px] sm:min-h-[42px] px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
+              title={isAppFullscreen ? 'الخروج من ملء الشاشة' : 'تفعيل ملء الشاشة'}
+              className="h-[34px] w-[34px] sm:h-[40px] sm:w-auto sm:px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
               style={{
                 backgroundColor: isAppFullscreen ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
                 color: isAppFullscreen ? 'var(--accent-primary)' : 'var(--text-primary)',
@@ -3630,24 +3623,17 @@ export default function App() {
               }}
             >
               {isAppFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              <span className="hidden md:inline">
-                {isAppFullscreen
-                  ? language === 'ar'
-                    ? 'نافذة'
-                    : 'Window'
-                  : language === 'ar'
-                    ? 'ملء الشاشة'
-                    : 'Full'}
+              <span className="hidden xl:inline">
+                {isAppFullscreen ? 'نافذة' : 'ملء الشاشة'}
               </span>
             </button>
 
-            {/* Quick Top Shortcuts: Games & Sheikhs beside Settings */}
             <button
               type="button"
               onClick={() => openToolSection('games')}
               aria-label={language === 'ar' ? 'الألعاب' : 'Games'}
               title={language === 'ar' ? 'الألعاب التفاعلية' : 'Games'}
-              className="min-h-[34px] min-w-[34px] sm:min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
+              className="h-[34px] w-[34px] sm:h-[40px] sm:w-[40px] rounded-xl text-xs font-bold flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
               style={{
                 backgroundColor: activeTab === 'tool' && activeToolId === 'games' ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
                 color: 'var(--accent-primary)',
@@ -3656,12 +3642,13 @@ export default function App() {
             >
               <Gamepad2 className="w-4 h-4" />
             </button>
+
             <button
               type="button"
               onClick={() => openToolSection('shaarawi_lessons')}
               aria-label={language === 'ar' ? 'المشايخ والعلماء' : 'Sheikhs & Scholars'}
               title={language === 'ar' ? 'دروس المشايخ والعلماء' : 'Sheikhs & Scholars'}
-              className="min-h-[34px] min-w-[34px] sm:min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
+              className="h-[34px] w-[34px] sm:h-[40px] sm:w-[40px] rounded-xl text-xs font-bold flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
               style={{
                 backgroundColor: activeTab === 'tool' && activeToolId === 'shaarawi_lessons' ? 'var(--accent-soft)' : 'var(--bg-surface-alt)',
                 color: 'var(--accent-gold)',
@@ -3671,12 +3658,11 @@ export default function App() {
               <GraduationCap className="w-4 h-4" />
             </button>
 
-            {/* Strictly ONE Settings shortcut across the entire app */}
             <button
               type="button"
               onClick={() => setThemeDrawerOpen(true)}
               aria-label={t.actions.themes}
-              className="min-h-[34px] sm:min-h-[42px] px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
+              className="h-[34px] w-[34px] sm:h-[40px] sm:w-auto sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]"
               style={{
                 backgroundColor: 'var(--accent-primary)',
                 color: 'var(--accent-contrast)',
@@ -3692,6 +3678,7 @@ export default function App() {
       {/* Main Content */}
       <main className={`flex-1 w-full max-w-[100vw] min-w-0 overflow-x-clip ${containerMaxWidth} mx-auto px-2.5 sm:px-6 py-4 sm:py-7 space-y-6`}>
         <OfflineBanner language={language} />
+        <LiveDeveloperVoiceOverlay />
 
         {/* Developer Voice Broadcast / Live Note Banner */}
         {(() => {
@@ -5155,7 +5142,15 @@ export default function App() {
                 onOpenLiveRoom={() => openToolSection('live_room')}
               />
             )}
-            {activeToolId === 'pro_encyclopedia' && <ProEncyclopediaView language={language} />}
+            {activeToolId === 'pro_encyclopedia' && (
+              <div className="space-y-5">
+                <LiveEncyclopediaArticlesPanel
+                  defaultTopic="علم النفس المعرفي"
+                  heading="موسوعة العلوم وعلم النفس الحية (أكثر من مليون مقال)"
+                />
+                <ProEncyclopediaView language={language} />
+              </div>
+            )}
             {activeToolId === 'calligraphy_studio' && <CalligraphyStudioView language={language} />}
             {activeToolId === 'fasting_tracker' && <FastingTrackerView language={language} />}
             {activeToolId === 'study_focus' && <StudyFocusView language={language} />}
@@ -5170,13 +5165,22 @@ export default function App() {
             )}
             {activeToolId === 'habit_builder' && <HabitBuilderView language={language} />}
             {activeToolId === 'science_unit_converter' && <ScienceUnitConverterView language={language} />}
+            {activeToolId === 'be_a_poet' && (
+              <BeAPoetStudio
+                language={language}
+                initialQuery={
+                  initialGameLink.toolId === 'be_a_poet' || initialGameLink.toolId === 'arabic_poetry'
+                    ? initialGameLink.query
+                    : undefined
+                }
+              />
+            )}
             {activeToolId === 'arabic_poetry' && (
               <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {[
-                    { id: 'poet' as const, label: language === 'ar' ? 'كن شاعراً' : 'Be a Poet' },
-                    { id: 'writings' as const, label: language === 'ar' ? 'مشاركة الكتابات' : 'Writings' },
-                    { id: 'diwan' as const, label: language === 'ar' ? 'ديوان الشعر والأدب' : 'Anthology' },
+                    { id: 'diwan' as const, label: language === 'ar' ? 'الموسوعة الشعرية ودواوين العرب' : 'Poetry Anthology' },
+                    { id: 'writings' as const, label: language === 'ar' ? 'مشاركة الكتابات والقصائد' : 'Community Writings' },
                   ].map((tab) => (
                     <button
                       key={tab.id}
@@ -5184,30 +5188,30 @@ export default function App() {
                       onClick={() => setPoetryHubTab(tab.id)}
                       className="min-h-[42px] px-2.5 py-2 rounded-2xl text-xs sm:text-sm font-bold border transition-all"
                       style={{
-                        backgroundColor: poetryHubTab === tab.id ? 'var(--accent-primary)' : 'var(--bg-surface)',
-                        color: poetryHubTab === tab.id ? 'var(--accent-contrast)' : 'var(--text-primary)',
-                        borderColor: poetryHubTab === tab.id ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                        backgroundColor: (poetryHubTab === 'poet' ? 'diwan' : poetryHubTab) === tab.id ? 'var(--accent-primary)' : 'var(--bg-surface)',
+                        color: (poetryHubTab === 'poet' ? 'diwan' : poetryHubTab) === tab.id ? 'var(--accent-contrast)' : 'var(--text-primary)',
+                        borderColor: (poetryHubTab === 'poet' ? 'diwan' : poetryHubTab) === tab.id ? 'var(--accent-primary)' : 'var(--border-subtle)',
                       }}
                     >
                       {tab.label}
                     </button>
                   ))}
                 </div>
-                {poetryHubTab === 'poet' && (
-                  <BeAPoetStudio
-                    language={language}
-                    initialQuery={
-                      initialGameLink.toolId === 'arabic_poetry' ? initialGameLink.query : undefined
-                    }
-                  />
-                )}
-                {poetryHubTab === 'writings' && (
+                {poetryHubTab === 'writings' ? (
                   <CommunityWritingsView
                     language={language}
                     defaultAuthor={effectiveMemberUser?.displayName || undefined}
                   />
+                ) : (
+                  <div className="space-y-5">
+                    <LiveEncyclopediaArticlesPanel
+                      defaultTopic="الأدب العربي والشعر"
+                      heading="البحث الحي في آلاف المقالات الأدبية والعلمية والتاريخية"
+                      quickTopics={['الأدب العربي', 'البلاغة العربية', 'تاريخ الأندلس', 'النقد الأدبي', 'الشعر الجاهلي', 'الشعر العباسي', 'علم العروض', 'الفكر الإسلامي']}
+                    />
+                    <ArabicLiteratureView language={language} />
+                  </div>
                 )}
-                {poetryHubTab === 'diwan' && <ArabicLiteratureView language={language} />}
               </div>
             )}
             {activeToolId === 'public_services' && <PublicServicesHubView language={language} />}
@@ -5218,19 +5222,32 @@ export default function App() {
             {activeToolId === 'algeria_salary' && <AlgerianSalaryCalculatorView language={language} />}
             {activeToolId === 'scientific_calculator' && <AdvancedCalculatorView language={language} />}
             {activeToolId === 'smart_utilities' && <SmartUtilitiesView language={language} />}
+            {activeToolId === 'earthquakes' && <EarthquakeTrackerView />}
+            {activeToolId === 'video_compressor' && <VideoCompressorView />}
             {activeToolId === 'shaarawi_lessons' && (
-              <FatwasAndBookletsView language={language} mode="booklets" initialScholar="al_shaarawi" />
+              <div className="space-y-5">
+                <Scholars100DirectoryPanel />
+                <FatwasAndBookletsView language={language} mode="booklets" initialScholar="al_shaarawi" />
+              </div>
             )}
             {activeToolId === 'religious_series' && <ReligiousSeriesView language={language} />}
-            {activeToolId === 'documentaries' && <DocumentaryFilmsView language={language} />}
+            {activeToolId === 'documentaries' && (
+              <div className="space-y-5">
+                <YoutubeDocumentaryMegaHub />
+                <DocumentaryFilmsView language={language} />
+              </div>
+            )}
             {activeToolId === 'language_academy' && <LanguageAcademyView language={language} />}
             {activeToolId === 'algeria_education' && (
-              <AlgeriaEducationView
-                language={language}
-                firebaseUser={firebaseMember}
-                accessRole={accessRole}
-                onOpenAuth={() => setAuthModalOpen(true)}
-              />
+              <div className="space-y-5">
+                <AlgeriaEducationMegaHub />
+                <AlgeriaEducationView
+                  language={language}
+                  firebaseUser={firebaseMember}
+                  accessRole={accessRole}
+                  onOpenAuth={() => setAuthModalOpen(true)}
+                />
+              </div>
             )}
             {activeToolId === 'office_suite' && <OfficeSuiteView language={language} />}
             {activeToolId === 'editor_corner' && (
@@ -5299,8 +5316,16 @@ export default function App() {
         </div>
       </main>
 
-      {/* Ornate Decorated Gift & Dedication Plaque (Hidden inside Mushaf view so full-page reading is uninterrupted) */}
-      {activeTab !== 'quran' && (() => {
+      {/* Ornate Decorated Gift & Dedication Plaque (Hidden inside Mushaf and immersive full-screen tools so content is never obstructed) */}
+      {activeTab !== 'quran' &&
+        !(
+          activeTab === 'tool' &&
+          (activeToolId === 'sky_map' ||
+            activeToolId === 'earthquakes' ||
+            activeToolId === 'video_compressor' ||
+            activeToolId === 'tv_live')
+        ) &&
+        (() => {
         const plaqueWidthClass =
           dedicationConfig.cardWidth === 'compact'
             ? 'max-w-2xl'

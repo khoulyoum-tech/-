@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -40,6 +40,7 @@ const DISCIPLINE_LABELS: Record<'all' | ThinkerDiscipline, Record<Language, stri
 };
 
 export const ThinkersView: React.FC<ThinkersViewProps> = ({ language }) => {
+  const detailCardRef = useRef<HTMLElement | null>(null);
   const [originFilter, setOriginFilter] = useState<'all' | ThinkerOriginGroup>('all');
   const [disciplineFilter, setDisciplineFilter] = useState<'all' | ThinkerDiscipline>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,6 +102,9 @@ export const ThinkersView: React.FC<ThinkersViewProps> = ({ language }) => {
       setStudyNote('');
     }
     setNoteSavedFlash(false);
+    window.setTimeout(() => {
+      detailCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
   };
 
   const handleSaveStudyNote = (nextNote: string) => {
@@ -358,7 +362,10 @@ export const ThinkersView: React.FC<ThinkersViewProps> = ({ language }) => {
         </aside>
 
         {/* Thinker Detailed Reader */}
-        <article className="lg:col-span-7 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-7 shadow-[var(--shadow-card)] space-y-5">
+        <article
+          ref={detailCardRef}
+          className="lg:col-span-7 scroll-mt-20 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-7 shadow-[var(--shadow-card)] space-y-5"
+        >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold">

@@ -44,6 +44,10 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
+  DeveloperVoiceBroadcastDeck,
+  PermissionsManagerCard,
+} from './DeveloperVoiceBroadcastDeck';
+import {
   ArabicFontFamily,
   DEFAULT_REMINDER_SETTINGS,
   DEFAULT_TICKER_SETTINGS,
@@ -1708,6 +1712,22 @@ export const DeveloperPlatformView: React.FC<DeveloperPlatformViewProps> = ({
             </form>
             )}
           </div>
+
+          {/* LIVE Developer-to-All-Users Real-Time Voice Broadcast Deck + Permissions Manager */}
+          {(isFounder || devPerms.canBroadcastNotice) && (
+            <DeveloperVoiceBroadcastDeck
+              authUser={user}
+              onPublishAnnouncement={async (title, message) => {
+                if (!user) return;
+                await createBroadcast(user, {
+                  title,
+                  message,
+                  kind: 'live_meeting',
+                });
+              }}
+            />
+          )}
+          <PermissionsManagerCard />
 
           {/* Direct Talk-to-All-Subscribers + Direct URL Content Publisher + Global UI Controls */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 min-w-0">

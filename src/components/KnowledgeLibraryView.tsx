@@ -688,9 +688,18 @@ export const KnowledgeLibraryView: React.FC<KnowledgeLibraryViewProps> = ({
 
   const activeTabMeta = tabs.find((tab) => tab.id === subTab) ?? tabs[0];
 
+  const isLibraryCoreTab =
+    subTab === 'books' ||
+    subTab === 'stories' ||
+    subTab === 'siyar' ||
+    subTab === 'sahabah' ||
+    subTab === 'history' ||
+    subTab === 'benefits';
+
   return (
     <section className="space-y-4">
-      {/* Dedicated Library Bar + Library Theme Strip + Sections Switcher */}
+      {/* Dedicated Library Bar + Library Theme Strip + Sections Switcher (Hidden on standalone non-book sections) */}
+      {isLibraryCoreTab && (
       <div
         className="rounded-2xl p-3.5 sm:p-4 space-y-3 overflow-x-clip w-full max-w-full"
         style={{
@@ -914,6 +923,7 @@ export const KnowledgeLibraryView: React.FC<KnowledgeLibraryViewProps> = ({
           canManageVisibility={accessRole === 'developer' || accessRole === 'super_admin'}
         />
       </div>
+      )}
 
       {/* 11 Strictly Library Sections */}
       {subTab === 'fatwas' && <FatwasAndBookletsView language={language} mode="fatwas" />}

@@ -7457,7 +7457,178 @@ async function startServer(): Promise<void> {
   const chessWss = new WebSocketServer({ noServer: true });
   const gamesWss = new WebSocketServer({ noServer: true });
   const liveRoomWss = new WebSocketServer({ noServer: true });
+  const liveVoiceWss = new WebSocketServer({ noServer: true });
   const wsMeta = new WeakMap<WebSocket, { roomCode: string | null; color: PieceColor | null }>();
+
+  const DEVELOPER_VOICE_EMAIL = 'khoulyoum@gmail.com';
+  let firebaseWebApiKey = '';
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { apiKey?: string };
+      firebaseWebApiKey = String(cfg.apiKey || '').trim();
+    }
+  } catch {
+    firebaseWebApiKey = '';
+  }
+
+  const verifyDeveloperIdToken = async (idToken: string): Promise<{ ok: boolean; email: string }> => {
+    if (!idToken || typeof idToken !== 'string' || !firebaseWebApiKey) {
+      return { ok: false, email: '' };
+    }
+    try {
+      const resp = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseWebApiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        }
+      );
+      if (!resp.ok) return { ok: false, email: '' };
+      const data = (await resp.json()) as { users?: Array<{ email?: string; emailVerified?: boolean }> };
+      const u = data.users?.[0];
+      const email = String(u?.email || '').toLowerCase().trim();
+      return { ok: email === DEVELOPER_VOICE_EMAIL, email };
+    } catch {
+      return { ok: false, email: '' };
+    }
+  };
+
+  const liveVoiceListeners = new Set<WebSocket>();
+  const liveVoiceState: {
+    isLive: boolean;
+    title: string;
+    speakerName: string;
+    startedAt: number | null;
+    speakerWs: WebSocket | null;
+  } = {
+    isLive: false,
+    title: '',
+    speakerName: 'المطور',
+    startedAt: null,
+    speakerWs: null,
+  };
+
+  const broadcastLiveVoiceStatus = () => {
+    const payload = JSON.stringify({
+      type: 'status',
+      isLive: liveVoiceState.isLive,
+      title: liveVoiceState.title,
+      speakerName: liveVoiceState.speakerName,
+      startedAt: liveVoiceState.startedAt,
+      listenerCount: liveVoiceListeners.size,
+    });
+    for (const client of liveVoiceListeners) {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(payload);
+      }
+    }
+    if (liveVoiceState.speakerWs && liveVoiceState.speakerWs.readyState === WebSocket.OPEN) {
+      liveVoiceState.speakerWs.send(payload);
+    }
+  };
+
+  app.get('/api/live-voice/status', (_req, res) => {
+    res.status(200).json({
+      isLive: liveVoiceState.isLive,
+      title: liveVoiceState.title,
+      speakerName: liveVoiceState.speakerName,
+      startedAt: liveVoiceState.startedAt,
+      listenerCount: liveVoiceListeners.size,
+    });
+  });
+
+  liveVoiceWss.on('connection', (ws) => {
+    liveVoiceListeners.add(ws);
+    ws.send(
+      JSON.stringify({
+        type: 'status',
+        isLive: liveVoiceState.isLive,
+        title: liveVoiceState.title,
+        speakerName: liveVoiceState.speakerName,
+        startedAt: liveVoiceState.startedAt,
+        listenerCount: liveVoiceListeners.size,
+      })
+    );
+    broadcastLiveVoiceStatus();
+
+    ws.on('message', async (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString()) as {
+          type?: string;
+          idToken?: string;
+          title?: string;
+          speakerName?: string;
+          pcmBase64?: string;
+          rate?: number;
+        };
+        if (msg.type === 'ping') {
+          ws.send(JSON.stringify({ type: 'pong' }));
+          return;
+        }
+        if (msg.type === 'join_listener') {
+          liveVoiceListeners.add(ws);
+          broadcastLiveVoiceStatus();
+          return;
+        }
+        if (msg.type === 'start_broadcast') {
+          const verified = await verifyDeveloperIdToken(String(msg.idToken || ''));
+          if (!verified.ok) {
+            ws.send(JSON.stringify({ type: 'error', error: 'صلاحية البث المباشر للجميع محصورة بحساب المطور المؤسس الموثق فقط.' }));
+            return;
+          }
+          liveVoiceListeners.delete(ws);
+          liveVoiceState.isLive = true;
+          liveVoiceState.speakerWs = ws;
+          liveVoiceState.title = String(msg.title || 'بث صوتي مباشر من المطور').slice(0, 120);
+          liveVoiceState.speakerName = String(msg.speakerName || 'المطور المؤسس').slice(0, 60);
+          liveVoiceState.startedAt = Date.now();
+          ws.send(
+            JSON.stringify({
+              type: 'broadcast_started',
+              listenerCount: liveVoiceListeners.size,
+            })
+          );
+          broadcastLiveVoiceStatus();
+          return;
+        }
+        if (msg.type === 'audio_pcm' && liveVoiceState.speakerWs === ws && typeof msg.pcmBase64 === 'string' && msg.pcmBase64.length <= 64000) {
+          const outbound = JSON.stringify({
+            type: 'audio_pcm',
+            rate: Number(msg.rate) || 16000,
+            pcmBase64: msg.pcmBase64,
+          });
+          for (const client of liveVoiceListeners) {
+            if (client.readyState === WebSocket.OPEN) {
+              client.send(outbound);
+            }
+          }
+          return;
+        }
+        if (msg.type === 'stop_broadcast' && liveVoiceState.speakerWs === ws) {
+          liveVoiceState.isLive = false;
+          liveVoiceState.speakerWs = null;
+          liveVoiceState.title = '';
+          liveVoiceState.startedAt = null;
+          broadcastLiveVoiceStatus();
+        }
+      } catch {
+        // ignore invalid frames
+      }
+    });
+
+    ws.on('close', () => {
+      liveVoiceListeners.delete(ws);
+      if (liveVoiceState.speakerWs === ws) {
+        liveVoiceState.isLive = false;
+        liveVoiceState.speakerWs = null;
+        liveVoiceState.title = '';
+        liveVoiceState.startedAt = null;
+      }
+      broadcastLiveVoiceStatus();
+    });
+  });
 
   interface LiveRoomPeerMeta {
     roomId: string;
@@ -7935,6 +8106,12 @@ async function startServer(): Promise<void> {
     if (urlPath === '/ws/live-room') {
       liveRoomWss.handleUpgrade(request, socket, head, (ws) => {
         liveRoomWss.emit('connection', ws, request);
+      });
+      return;
+    }
+    if (urlPath === '/ws/live-voice') {
+      liveVoiceWss.handleUpgrade(request, socket, head, (ws) => {
+        liveVoiceWss.emit('connection', ws, request);
       });
       return;
     }

@@ -280,20 +280,17 @@ export const YouTubeEmbedPlayer: React.FC<YouTubeEmbedPlayerProps> = ({
 
     if (embedMode === 'resolved') {
       if (activeResolvedVideoId) {
-        return `https://www.youtube.com/embed/${activeResolvedVideoId}?${commonParams}`;
+        return `https://www.youtube-nocookie.com/embed/${activeResolvedVideoId}?${commonParams}`;
       }
       if (resolvedPlaylistId) {
-        return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(resolvedPlaylistId)}&${commonParams}`;
+        return `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(resolvedPlaylistId)}&${commonParams}`;
       }
       return '';
     }
 
     if (sanitizedDirectEmbed) {
       const sep = sanitizedDirectEmbed.includes('?') ? '&' : '?';
-      let base = sanitizedDirectEmbed;
-      if (embedMode === 'nocookie') {
-        base = base.replace('https://www.youtube.com/', 'https://www.youtube-nocookie.com/');
-      }
+      const base = sanitizedDirectEmbed.replace('https://www.youtube.com/', 'https://www.youtube-nocookie.com/');
       if (base.includes('playsinline=')) {
         return base;
       }
@@ -301,9 +298,7 @@ export const YouTubeEmbedPlayer: React.FC<YouTubeEmbedPlayerProps> = ({
     }
 
     if (videoId && videoId.trim()) {
-      const host =
-        embedMode === 'nocookie' ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
-      return `${host}/embed/${videoId.trim()}?${commonParams}`;
+      return `https://www.youtube-nocookie.com/embed/${videoId.trim()}?${commonParams}`;
     }
 
     return '';

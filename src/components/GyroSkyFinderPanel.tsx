@@ -4,11 +4,14 @@ import {
   Compass,
   Crosshair,
   Globe2,
+  Home,
   Lock,
   Maximize2,
+  Menu,
   Minimize2,
   Navigation,
   RefreshCw,
+  Search,
   Sparkles,
   Telescope,
   Unlock,
@@ -374,8 +377,24 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
   const [stabilityMode, setStabilityMode] = useState<StabilityMode>('ultra');
   const [showLabels, setShowLabels] = useState(true);
   const [showLines, setShowLines] = useState(true);
-  const [isFullscreenMode, setIsFullscreenMode] = useState(false);
+  const [showEcliptic, setShowEcliptic] = useState(true);
+  const [localNightRed, setLocalNightRed] = useState(Boolean(nightVisionRed));
+  const [isFullscreenMode, setIsFullscreenMode] = useState(true);
   const [zoomedBody, setZoomedBody] = useState<GyroSkyBody | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogTab, setCatalogTab] = useState<'solar' | 'stars' | 'constellations' | 'messier' | 'meteors'>('solar');
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [liveClock, setLiveClock] = useState(() =>
+    new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setLiveClock(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const viewLockedRef = useRef(viewLocked);
   viewLockedRef.current = viewLocked;
@@ -603,7 +622,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       // Sky gradient shifts naturally with altitude
       const zenithRatio = Math.max(0, Math.min(1, cAlt / 75));
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      if (nightVisionRed) {
+      if (localNightRed || nightVisionRed) {
         bg.addColorStop(0, '#0c0202');
         bg.addColorStop(1, '#2b0909');
       } else {
@@ -698,13 +717,39 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
         }
       }
 
+      // Dotted golden Ecliptic line (Star Chart style)
+      if (showEcliptic) {
+        ctx.save();
+        ctx.strokeStyle = localNightRed || nightVisionRed ? 'rgba(248,113,113,0.55)' : 'rgba(245, 185, 66, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([12, 7]);
+        ctx.beginPath();
+        let started = false;
+        for (let az = 0; az <= 360; az += 4) {
+          const eclAlt = 34 + 23.4 * Math.sin(((az - 110) * Math.PI) / 180);
+          const p = project(az, eclAlt, w, h, cAz, cAlt);
+          if (!p) {
+            started = false;
+            continue;
+          }
+          if (!started) {
+            ctx.moveTo(p.x, p.y);
+            started = true;
+          } else {
+            ctx.lineTo(p.x, p.y);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Twinkling deep background stars
       for (const s of deepStars) {
         const p = project(s.az, s.alt, w, h, cAz, cAlt);
         if (!p || p.y > horizonY) continue;
         const tw = 0.42 + 0.58 * Math.sin(t * 2.1 + s.phase);
         ctx.globalAlpha = 0.28 + tw * 0.68;
-        ctx.fillStyle = nightVisionRed ? '#fca5a5' : s.color;
+        ctx.fillStyle = localNightRed || nightVisionRed ? '#fca5a5' : s.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, s.r, 0, Math.PI * 2);
         ctx.fill();
@@ -796,7 +841,7 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
       cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [bodies, constellationPairs, deepStars, isFr, nightVisionRed, showLabels, showLines]);
+  }, [bodies, constellationPairs, deepStars, isFr, localNightRed, nightVisionRed, showEcliptic, showLabels, showLines]);
 
   const handleCanvasTap = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -976,108 +1021,283 @@ export const GyroSkyFinderPanel: React.FC<GyroSkyFinderPanelProps> = ({
           )}
         </div>
 
-        {/* Crisp Non-Overlapping Corner Telemetry Pills */}
-        <div className="pointer-events-none absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2 text-[10.5px] font-bold text-white">
-          <span className="max-w-[48%] px-2.5 py-1 rounded-full bg-black/55 border border-white/15 flex items-center gap-1 truncate backdrop-blur-xs">
+        {/* Crisp Non-Overlapping Corner Telemetry Pills (Star Chart Infinite HUD) */}
+        <div className="pointer-events-none absolute top-3 inset-x-3 flex items-center justify-between gap-2 text-[11px] font-bold text-white">
+          <span className="max-w-[54%] px-2.5 py-1 rounded-full bg-black/60 border border-white/15 flex items-center gap-1 truncate backdrop-blur-xs">
             <Compass className="w-3.5 h-3.5 text-sky-300 shrink-0" />
             <span className="truncate">
-              {azToCardinalAr(headingAz)} {formatDigits(headingAz)}°
+              {azToCardinalAr(headingAz)} {formatDigits(headingAz)}° · {formatDigits(pitchAlt)}°
             </span>
           </span>
-          <span className="max-w-[48%] px-2.5 py-1 rounded-full bg-black/55 border border-white/15 tabular-nums truncate backdrop-blur-xs">
-            {formatDigits(pitchAlt)}° · {cityLabel}
+          <span className="px-3 py-1 rounded-full bg-black/65 border border-white/15 tabular-nums font-mono text-sm tracking-wider backdrop-blur-xs">
+            {liveClock}
           </span>
         </div>
 
-        {/* Tiny Floating Re-center Button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setViewLocked(false);
-            targetAzRef.current = 180;
-            targetAltRef.current = 32;
-          }}
-          className="absolute bottom-2.5 left-2.5 p-2 rounded-full bg-black/60 border border-white/20 text-white cursor-pointer"
-          title="إعادة التوجيه للجنوب"
+        {/* Bottom-left Selected Celestial Body Caption (Star Chart style) */}
+        <div className="absolute bottom-3 left-3 max-w-[60%] bg-black/65 backdrop-blur-sm border border-white/15 rounded-2xl px-3 py-2 text-white">
+          <div className="text-sm font-extrabold truncate text-amber-200">
+            {lockedBody ? (isFr ? lockedBody.nameFr : lockedBody.nameAr) : cityLabel}
+          </div>
+          <div className="text-[10.5px] text-sky-200/90 truncate">
+            {lockedBody
+              ? `${lockedBody.kind === 'planet' ? 'كوكب' : lockedBody.kind === 'moon' ? 'قمر طبيعي' : lockedBody.kind === 'sun' ? 'نجم مركزي' : lockedBody.kind === 'galaxy' ? 'مجرة' : lockedBody.kind === 'nebula' ? 'سديم' : lockedBody.kind === 'cluster' ? 'عنقود نجمي' : 'نجم'} · انقر للتقريب`
+              : `${formatDigits(lat.toFixed(2))}°N · ${formatDigits(lng.toFixed(2))}°E`}
+          </div>
+          {lockedBody && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoomedBody(lockedBody);
+              }}
+              className="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Telescope className="w-3 h-3" />
+              <span>تقريب عن كثب</span>
+            </button>
+          )}
+        </div>
+
+        {/* Iconic 3 Floating Circular Action Buttons Bottom-Right (Home / Search / Menu) */}
+        <div className="absolute bottom-3 right-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setViewLocked(false);
+              targetAzRef.current = 180;
+              targetAltRef.current = 32;
+            }}
+            aria-label="إعادة التوجيه"
+            title="إعادة التوجيه للسماء"
+            className="w-11 h-11 rounded-full bg-black/75 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer"
+          >
+            <Home className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCatalogOpen(true);
+            }}
+            aria-label="البحث الفلكي"
+            title="البحث في الأجرام السماوية"
+            className="w-11 h-11 rounded-full bg-black/75 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSettingsOpen(true);
+            }}
+            aria-label="إعدادات السماء"
+            title="إعدادات خريطة السماء"
+            className="w-11 h-11 rounded-full bg-black/75 hover:bg-sky-500/40 border-2 border-white/80 text-white flex items-center justify-center shadow-lg cursor-pointer"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Star Chart Style Celestial Search & Catalog Modal */}
+      {catalogOpen && (
+        <div
+          className="fixed inset-0 z-[9996] bg-black/88 backdrop-blur-md flex flex-col p-3 sm:p-5 text-white"
+          dir="rtl"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-        </button>
-      </div>
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+            <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <Search className="w-5 h-5 text-sky-300" />
+              <span>البحث الفلكي والموسوعة السماوية</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => setCatalogOpen(false)}
+              className="w-9 h-9 rounded-full border border-white/60 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <input
+            type="text"
+            value={catalogQuery}
+            onChange={(e) => setCatalogQuery(e.target.value)}
+            placeholder="ابحث عن كوكب، نجم، مجرة، سديم أو زخة شهب..."
+            className="my-3 w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm outline-none"
+          />
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar shrink-0">
+            {(
+              [
+                { id: 'solar', label: 'المجموعة الشمسية' },
+                { id: 'stars', label: 'النجوم اللامعة' },
+                { id: 'constellations', label: 'الأبراج والكوكبات' },
+                { id: 'messier', label: 'أجرام عميقة (M)' },
+                { id: 'meteors', label: 'زخات الشهب' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setCatalogTab(tab.id)}
+                className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer border"
+                style={{
+                  backgroundColor: catalogTab === tab.id ? '#0ea5e9' : 'rgba(255,255,255,0.08)',
+                  color: catalogTab === tab.id ? '#04121f' : '#ffffff',
+                  borderColor: catalogTab === tab.id ? '#38bdf8' : 'rgba(255,255,255,0.12)',
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-      {/* Status caption kept BELOW canvas so it never covers stars */}
-      <div className="flex items-center justify-between gap-2 text-[11px] text-sky-200/90 px-1">
-        <span>
-          {viewLocked
-            ? 'المنظور مثبّت — انقر على أي نجم أو كوكب لتقريبه عن كثب.'
-            : gyroStatus === 'active'
-              ? 'الجيرسكوب مثبّت بمرشح مضاد للاهتزاز — انقر على أي جرم لتقريبه.'
-              : gyroStatus === 'denied'
-                ? 'تم رفض إذن الحساس — يمكنك السحب باللمس لتوجيه السماء.'
-                : gyroStatus === 'unsupported'
-                  ? 'الجهاز لا يدعم الجيرسكوب — استخدم السحب باللمس.'
-                  : 'انقر على أي نجم أو كوكب لتقريبه وعرض بعده وسرعة دورانه.'}
-        </span>
-      </div>
+          <div className="flex-1 overflow-y-auto divide-y divide-white/10 pr-1">
+            {catalogTab === 'meteors' ? (
+              [
+                { name: 'زخة الرباعيات (Quadrantids)', date: '1 - 5 يناير', rate: '120 شهاباً/ساعة' },
+                { name: 'زخة القيثاريات (Lyrids)', date: '16 - 25 أبريل', rate: '18 شهاباً/ساعة' },
+                { name: 'زخة إيتا الدلويات (Eta Aquariids)', date: '19 أبريل - 28 مايو', rate: '50 شهاباً/ساعة' },
+                { name: 'زخة البرشاويات (Perseids)', date: '17 يوليو - 24 أغسطس', rate: '100 شهاباً/ساعة' },
+                { name: 'زخة التنينيات (Draconids)', date: '6 - 10 أكتوبر', rate: '10 شهب/ساعة' },
+                { name: 'زخة الجباريات (Orionids)', date: '2 أكتوبر - 7 نوفمبر', rate: '20 شهاباً/ساعة' },
+                { name: 'زخة الأسديات (Leonids)', date: '6 - 30 نوفمبر', rate: '15 شهاباً/ساعة' },
+                { name: 'زخة التوأميات (Geminids)', date: '4 - 17 ديسمبر', rate: '150 شهاباً/ساعة' },
+              ]
+                .filter((m) => !catalogQuery.trim() || m.name.includes(catalogQuery))
+                .map((m) => (
+                  <div key={m.name} className="py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-extrabold text-amber-200">{m.name}</div>
+                      <div className="text-xs text-sky-300">{m.date} · {m.rate}</div>
+                    </div>
+                    <Sparkles className="w-5 h-5 text-amber-300 shrink-0" />
+                  </div>
+                ))
+            ) : catalogTab === 'constellations' ? (
+              constellationPairs
+                .filter((c) => !catalogQuery.trim() || c.nameAr.includes(catalogQuery))
+                .map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      const star = bodies.find((b) => b.constellationId === c.id);
+                      if (star) {
+                        targetAzRef.current = star.azDeg;
+                        targetAltRef.current = Math.max(0, Math.min(82, star.altDeg));
+                        setViewLocked(false);
+                      }
+                      setCatalogOpen(false);
+                    }}
+                    className="w-full text-right py-3 px-1 hover:bg-white/10 flex items-center justify-between gap-3 cursor-pointer"
+                  >
+                    <div>
+                      <div className="text-sm font-extrabold text-white">{c.nameAr}</div>
+                      <div className="text-[11px] text-sky-300">{formatDigits(c.pairs.length)} وصلة نجمية</div>
+                    </div>
+                    <Compass className="w-4 h-4 text-sky-300 shrink-0" />
+                  </button>
+                ))
+            ) : (
+              bodies
+                .filter((b) => {
+                  const q = catalogQuery.trim().toLowerCase();
+                  if (q && !b.nameAr.toLowerCase().includes(q) && !b.nameFr.toLowerCase().includes(q)) return false;
+                  if (catalogTab === 'solar') return b.kind === 'sun' || b.kind === 'moon' || b.kind === 'planet';
+                  if (catalogTab === 'messier') return b.kind === 'cluster' || b.kind === 'nebula' || b.kind === 'galaxy';
+                  return b.kind === 'star';
+                })
+                .map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      targetAzRef.current = b.azDeg;
+                      targetAltRef.current = Math.max(-10, Math.min(85, b.altDeg));
+                      setViewLocked(false);
+                      setCatalogOpen(false);
+                      setZoomedBody(b);
+                    }}
+                    className="w-full text-right py-3 px-1 hover:bg-white/10 flex items-center justify-between gap-3 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className="w-8 h-8 rounded-full shrink-0 border border-white/30"
+                        style={{
+                          background: `radial-gradient(circle at 35% 35%, #fff 0%, ${b.color} 55%, #0f172a 100%)`,
+                          boxShadow: `0 0 12px ${b.color}66`,
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-sm font-extrabold text-white truncate">{b.nameAr}</div>
+                        <div className="text-[11px] text-sky-300 truncate">
+                          القدر {formatDigits(b.mag.toFixed(1))} · ارتفاع {formatDigits(Math.round(b.altDeg))}° · سمت {formatDigits(Math.round(b.azDeg))}°
+                        </div>
+                      </div>
+                    </div>
+                    <Telescope className="w-4 h-4 text-amber-300 shrink-0" />
+                  </button>
+                ))
+            )}
+          </div>
+        </div>
+      )}
 
-      {/* Locked Celestial Body Info Card with Close-Up Zoom Button */}
-      <div className="rounded-2xl border border-sky-400/25 bg-slate-900/80 p-3.5 text-sm space-y-2">
-        {lockedBody ? (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="font-extrabold text-amber-300 text-base truncate">
-                  {isFr ? lockedBody.nameFr : lockedBody.nameAr}
-                </h3>
-                <span className="text-[11px] font-bold text-sky-300">
-                  السمت {formatDigits(Math.round(lockedBody.azDeg))}° · الارتفاع{' '}
-                  {formatDigits(Math.round(lockedBody.altDeg))}°
-                </span>
-              </div>
+      {/* Star Chart Style Sky Settings Drawer */}
+      {settingsOpen && (
+        <div
+          className="fixed inset-0 z-[9996] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 text-white"
+          dir="rtl"
+          onClick={() => setSettingsOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-[#070f21] border border-white/20 overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/15">
+              <h3 className="font-extrabold text-base">إعدادات خريطة السماء</h3>
               <button
                 type="button"
-                onClick={() => setZoomedBody(lockedBody)}
-                className="shrink-0 min-h-[38px] px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setSettingsOpen(false)}
+                className="w-8 h-8 rounded-full border border-white/50 flex items-center justify-center cursor-pointer"
               >
-                <Telescope className="w-4 h-4" />
-                <span>تقريب عن كثب</span>
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-200 leading-relaxed">
-              {isFr ? lockedBody.arabicLoreFr : lockedBody.arabicLoreAr}
-            </p>
-          </>
-        ) : (
-          <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
-            <span className="flex items-center gap-1.5">
-              <Globe2 className="w-4 h-4 text-sky-400 shrink-0" />
-              <span>
-                موقعك: {cityLabel} ({formatDigits(lat.toFixed(2))}°N · {formatDigits(lng.toFixed(2))}°E)
-              </span>
-            </span>
-            <span className="text-amber-300 font-bold shrink-0">انقر أي نجم للتقريب</span>
+            <div className="p-4 space-y-2.5 text-sm">
+              <label className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 cursor-pointer">
+                <span>وضع الرؤية الليلية (أحمر)</span>
+                <input type="checkbox" checked={localNightRed} onChange={(e) => setLocalNightRed(e.target.checked)} className="w-4 h-4 accent-rose-500" />
+              </label>
+              <label className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 cursor-pointer">
+                <span>خط دائرة البروج الذهبي</span>
+                <input type="checkbox" checked={showEcliptic} onChange={(e) => setShowEcliptic(e.target.checked)} className="w-4 h-4 accent-amber-400" />
+              </label>
+              <label className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 cursor-pointer">
+                <span>خطوط ورسومات الأبراج</span>
+                <input type="checkbox" checked={showLines} onChange={(e) => setShowLines(e.target.checked)} className="w-4 h-4 accent-sky-400" />
+              </label>
+              <label className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/5 cursor-pointer">
+                <span>أسماء النجوم والكواكب</span>
+                <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} className="w-4 h-4 accent-sky-400" />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  onBack();
+                }}
+                className="w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold cursor-pointer"
+              >
+                الخروج من خريطة السماء
+              </button>
+            </div>
           </div>
-        )}
-      </div>
-
-      {/* Quick Select Notable Stars & Planets Strip */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-        {bodies.slice(0, 18).map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            onClick={() => {
-              targetAzRef.current = b.azDeg;
-              targetAltRef.current = Math.max(-10, Math.min(85, b.altDeg));
-              setZoomedBody(b);
-            }}
-            className="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-sky-500/20 border border-white/10 text-[11px] font-bold text-slate-100 flex items-center gap-1.5 cursor-pointer"
-          >
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
-            <span>{b.nameAr}</span>
-          </button>
-        ))}
-      </div>
+        </div>
+      )}
 
       {zoomedBody && (
         <CelestialCloseUpModal

@@ -114,7 +114,7 @@ export const NewsAndPapersView: React.FC<{ language: Language; defaultAuthor?: s
   defaultAuthor,
 }) => {
   const [viewMode, setViewMode] = useState<'breaking' | 'papers' | 'poet' | 'writings'>('papers');
-  const [regionFilter, setRegionFilter] = useState<'all' | 'algeria' | 'arab' | 'world' | 'europe' | 'americas' | 'economy_tech'>('all');
+  const [regionFilter, setRegionFilter] = useState<'all' | 'algeria' | 'arab' | 'magazines' | 'world' | 'europe' | 'americas' | 'economy_tech'>('all');
   const [query, setQuery] = useState('');
   const [headlines, setHeadlines] = useState<NewsHeadlineDto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -161,6 +161,7 @@ export const NewsAndPapersView: React.FC<{ language: Language; defaultAuthor?: s
   const filteredPapers = useMemo(() => {
     const q = query.trim().toLowerCase();
     return NEWSPAPERS_CATALOG.filter((p) => {
+      if (regionFilter === 'magazines' && !p.id.startsWith('mg-')) return false;
       if (regionFilter === 'algeria' && p.region !== 'algeria') return false;
       if (regionFilter === 'arab' && p.region !== 'arab') return false;
       if (regionFilter === 'world' && p.region !== 'world') return false;
@@ -304,6 +305,7 @@ export const NewsAndPapersView: React.FC<{ language: Language; defaultAuthor?: s
                 { id: 'all', label: 'الكل' },
                 { id: 'algeria', label: 'الجزائر' },
                 { id: 'arab', label: 'العالم العربي' },
+                { id: 'magazines', label: 'المجلات العربية والعالمية' },
                 { id: 'world', label: 'الجرائد العالمية' },
                 { id: 'europe', label: 'أوروبا وفرنسا' },
                 { id: 'americas', label: 'أمريكا وآسيا' },

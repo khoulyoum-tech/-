@@ -1015,17 +1015,79 @@ export const QuranView: React.FC<QuranViewProps> = ({
     };
   }, [suiteTab, inlineTranslationId, pageAyahs]);
 
-  // Load ALL 400+ world reciters immediately so Mushaf reader & Audio tab share the full catalog
+  // Load ALL 400+ world reciters immediately (backend API + direct CORS mp3quran.net v3 fallback for standalone APK + localStorage cache)
   useEffect(() => {
     if (worldReciters.length > 0 || worldLoading) return;
     setWorldLoading(true);
-    fetch('/api/quran/reciters')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { reciters?: WorldReciterDto[] } | null) => {
-        if (Array.isArray(data?.reciters)) setWorldReciters(data.reciters);
-      })
-      .catch(() => undefined)
-      .finally(() => setWorldLoading(false));
+    const cacheKey = 'maalem_world_reciters_v3';
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as WorldReciterDto[];
+        if (Array.isArray(parsed) && parsed.length > 50) {
+          setWorldReciters(parsed);
+        }
+      }
+    } catch {
+      // ignore cache errors
+    }
+    const loadDirectMp3Quran = async (): Promise<WorldReciterDto[]> => {
+      const resp = await fetch('https://www.mp3quran.net/api/v3/reciters?language=ar');
+      if (!resp.ok) return [];
+      const json = (await resp.json()) as {
+        reciters?: Array<{
+          id: number;
+          name: string;
+          moshaf?: Array<{ id: number; name: string; server: string; surah_total?: number }>;
+        }>;
+      };
+      const flat: WorldReciterDto[] = [];
+      for (const r of json.reciters || []) {
+        for (const m of r.moshaf || []) {
+          if (!m.server) continue;
+          flat.push({
+            id: `${r.id}_${m.id}`,
+            name: r.name,
+            moshafName: m.name,
+            riwayahKey: m.name,
+            serverUrl: m.server.replace(/\/?$/, '/'),
+            surahTotal: m.surah_total || 114,
+          });
+        }
+      }
+      return flat;
+    };
+    (async () => {
+      try {
+        let list: WorldReciterDto[] = [];
+        try {
+          const r = await fetch('/api/quran/reciters');
+          if (r.ok) {
+            const data = (await r.json()) as { reciters?: WorldReciterDto[] };
+            if (Array.isArray(data?.reciters) && data.reciters.length > 20) {
+              list = data.reciters;
+            }
+          }
+        } catch {
+          // standalone APK has no local backend
+        }
+        if (list.length < 50) {
+          list = await loadDirectMp3Quran();
+        }
+        if (list.length > 0) {
+          setWorldReciters(list);
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify(list));
+          } catch {
+            // ignore storage quota
+          }
+        }
+      } catch {
+        // ignore network failure
+      } finally {
+        setWorldLoading(false);
+      }
+    })();
   }, [worldReciters.length, worldLoading]);
 
   // Smoothly scroll the currently playing ayah into view inside the Mushaf as recitation advances
@@ -2684,25 +2746,65 @@ export const QuranView: React.FC<QuranViewProps> = ({
                   </button>
 
                   <select
-                    aria-label="اختيار المقرئ"
+                    aria-label="اختيار المقرئ بجميع الروايات"
                     value={activeReciter.id}
                     onChange={(e) => {
-                      const next = QURAN_RECITERS.find((r) => r.id === e.target.value);
+                      const val = e.target.value;
+                      if (val.startsWith('world:')) {
+                        const worldObj = worldReciters.find((w) => `world:${w.id}` === val);
+                        if (worldObj) {
+                          const surahPad = String(currentSurahMeta.number).padStart(3, '0');
+                          const url = `${worldObj.serverUrl.replace(/\/?$/, '/')}${surahPad}.mp3`;
+                          setPlayingSurahUrl(url);
+                          if (surahAudioRef.current) surahAudioRef.current.pause();
+                          const au = new Audio(url);
+                          surahAudioRef.current = au;
+                          au.play().catch(() => undefined);
+                          showToast(`تشغيل سورة ${currentSurahMeta.nameAr} — ${worldObj.name} (${worldObj.moshafName})`);
+                        }
+                        return;
+                      }
+                      const next = QURAN_RECITERS.find((r) => r.id === val);
                       if (next) setQuranAudioReciter(next.id);
                     }}
-                    className="min-h-[34px] px-2.5 rounded-xl text-xs font-bold border max-w-[240px] cursor-pointer"
+                    className="min-h-[34px] px-2.5 rounded-xl text-xs font-bold border max-w-[230px] cursor-pointer"
                     style={{
                       backgroundColor: 'var(--bg-surface-alt)',
                       borderColor: 'var(--border-subtle)',
                       color: 'var(--text-primary)',
                     }}
                   >
-                    {QURAN_RECITERS.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name.ar} ({r.riwayah === 'warsh' ? 'ورش' : r.riwayah === 'qalun' ? 'قالون' : 'حفص'})
-                      </option>
-                    ))}
+                    <optgroup label="القراء المعتمدون (آية بآية مع التحديد)">
+                      {QURAN_RECITERS.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name.ar} ({r.riwayah === 'warsh' ? 'ورش' : r.riwayah === 'qalun' ? 'قالون' : 'حفص'})
+                        </option>
+                      ))}
+                    </optgroup>
+                    {worldReciters.length > 0 && (
+                      <optgroup label={`مكتبة القراء العالمية (${formatDigits(worldReciters.length)} تلاوة ورواية)`}>
+                        {worldReciters.map((w) => (
+                          <option key={`world:${w.id}`} value={`world:${w.id}`}>
+                            {w.name} — {w.moshafName}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => setSuiteTab('audio')}
+                    className="min-h-[34px] px-2.5 rounded-xl text-[11px] font-bold border cursor-pointer shrink-0"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--accent-primary)',
+                      color: 'var(--accent-primary)',
+                    }}
+                  >
+                    {worldReciters.length > 0
+                      ? `كل القراء (${formatDigits(worldReciters.length)})`
+                      : 'تصفح القراء'}
+                  </button>
 
                   <select
                     aria-label="سرعة التلاوة"
@@ -3212,15 +3314,43 @@ export const QuranView: React.FC<QuranViewProps> = ({
               <div className="text-xs font-bold opacity-75">القارئ للتلاوة آية بآية</div>
               <select
                 value={audioState.reciterId}
-                onChange={(e) => setQuranAudioReciter(e.target.value)}
-                className="min-h-[38px] px-3 rounded-xl border text-xs font-bold"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val.startsWith('world:')) {
+                    const worldObj = worldReciters.find((w) => `world:${w.id}` === val);
+                    if (worldObj) {
+                      const surahPad = String(currentSurahMeta.number).padStart(3, '0');
+                      const url = `${worldObj.serverUrl.replace(/\/?$/, '/')}${surahPad}.mp3`;
+                      setPlayingSurahUrl(url);
+                      if (surahAudioRef.current) surahAudioRef.current.pause();
+                      const au = new Audio(url);
+                      surahAudioRef.current = au;
+                      au.play().catch(() => undefined);
+                      showToast(`تشغيل سورة ${currentSurahMeta.nameAr} — ${worldObj.name}`);
+                    }
+                    return;
+                  }
+                  setQuranAudioReciter(val);
+                }}
+                className="min-h-[38px] px-3 rounded-xl border text-xs font-bold max-w-[280px]"
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
               >
-                {QURAN_RECITERS.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name.ar}
-                  </option>
-                ))}
+                <optgroup label="القراء المعتمدون (آية بآية)">
+                  {QURAN_RECITERS.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name.ar} ({r.riwayah === 'warsh' ? 'ورش' : r.riwayah === 'qalun' ? 'قالون' : 'حفص'})
+                    </option>
+                  ))}
+                </optgroup>
+                {worldReciters.length > 0 && (
+                  <optgroup label={`مكتبة القراء العالمية (${formatDigits(worldReciters.length)} تلاوة)`}>
+                    {worldReciters.map((w) => (
+                      <option key={`world:${w.id}`} value={`world:${w.id}`}>
+                        {w.name} — {w.moshafName}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </div>
             <div className="flex flex-wrap items-center gap-2">

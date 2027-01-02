@@ -17,6 +17,7 @@ import { ISLAMIC_AGENDA_EVENTS } from '../data/kidsAgendaCharity';
 import { formatDigits } from '../data/adhkar';
 import { formatTebessaDates } from '../i18n/translations';
 import { HijriConverterView } from './HijriConverterView';
+import { OnThisDayLivePanel } from './OnThisDayLivePanel';
 
 interface IslamicAgendaViewProps {
   language: Language;
@@ -785,6 +786,8 @@ export const IslamicAgendaView: React.FC<IslamicAgendaViewProps> = ({ language }
           </form>
         </div>
       )}
+
+      <OnThisDayLivePanel />
     </section>
   );
 };

@@ -61,7 +61,10 @@ export type BottomNavActionId =
   | 'ramadan'
   | 'algeria_salary'
   | 'scientific_calculator'
-  | 'smart_utilities';
+  | 'smart_utilities'
+  | 'earthquakes'
+  | 'video_compressor'
+  | 'be_a_poet';
 
 export interface BottomNavItemConfig {
   id: string;
@@ -153,7 +156,10 @@ export const BOTTOM_NAV_ADDABLE_CATALOG: Omit<BottomNavItemConfig, 'id'>[] = [
   { action: 'science_unit_converter', label: { ar: 'محوّل الوحدات والمقاييس', fr: 'Convertisseur Universel', en: 'Unit Converter' }, iconId: 'scale', bgColor: '#0369A1', fgColor: '#FFFFFF' },
   { action: 'scientific_calculator', label: { ar: 'الآلة الحاسبة المتطورة', fr: 'Calculatrice Scientifique', en: 'Scientific Calculator' }, iconId: 'calculator', bgColor: '#065F46', fgColor: '#FDE68A' },
   { action: 'smart_utilities', label: { ar: 'حقيبة الأدوات الذكية', fr: 'Outils Intelligents', en: 'Smart Utilities' }, iconId: 'wand', bgColor: '#0F766E', fgColor: '#FFFFFF' },
+  { action: 'earthquakes', label: { ar: 'راصد الزلازل المباشر', fr: 'Séismes en Direct', en: 'Live Earthquakes' }, iconId: 'globe', bgColor: '#DC2626', fgColor: '#FFFFFF' },
+  { action: 'video_compressor', label: { ar: 'ضاغط الفيديو والصوت', fr: 'Compresseur Vidéo', en: 'Video Compressor' }, iconId: 'tv', bgColor: '#EA580C', fgColor: '#FFFFFF' },
   { action: 'arabic_poetry', label: { ar: 'الموسوعة الشعرية والأدباء العرب', fr: 'Poésie & Écrivains Arabes', en: 'Arabic Poetry & Writers' }, iconId: 'feather', bgColor: '#78350F', fgColor: '#FDE68A' },
+  { action: 'be_a_poet', label: { ar: 'كن شاعراً (أوزن وعروض)', fr: 'Soyez Poète (Prosodie)', en: 'Be a Poet Studio' }, iconId: 'feather', bgColor: '#92400E', fgColor: '#FEF08A' },
   { action: 'religious_series', label: { ar: 'المسلسلات الدينية الهادفة', fr: 'Séries Religieuses', en: 'Religious Series' }, iconId: 'tv', bgColor: '#7C2D12', fgColor: '#FDE68A' },
   { action: 'documentaries', label: { ar: 'الأفلام الوثائقية', fr: 'Documentaires', en: 'Documentaries' }, iconId: 'tv', bgColor: '#1E3A8A', fgColor: '#FDE047' },
   { action: 'language_academy', label: { ar: 'أكاديمية اللغات والحركات', fr: 'Académie des Langues', en: 'Language Academy' }, iconId: 'graduation_cap', bgColor: '#1D4ED8', fgColor: '#FFFFFF' },

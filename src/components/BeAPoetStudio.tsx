@@ -674,8 +674,8 @@ export const BeAPoetStudio: React.FC<{ language: Language; initialQuery?: string
 
           {/* Inputs */}
           {weighMode === 'verse' ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
+            <div className="space-y-3 w-full min-w-0 overflow-hidden">
+              <div className="flex items-center gap-2 w-full min-w-0">
                 <input
                   ref={sadrRef}
                   type="text"
@@ -683,17 +683,17 @@ export const BeAPoetStudio: React.FC<{ language: Language; initialQuery?: string
                   onFocus={() => setActiveInputTarget('sadr')}
                   onChange={(e) => setSadr(e.target.value)}
                   placeholder="أدخل الصدر (الشطر الأول)"
-                  className="flex-1 min-h-[48px] px-4 rounded-xl bg-white text-neutral-900 font-arabic-serif text-lg outline-none border-2 border-[#C88A2E]/60 focus:border-[#C88A2E]"
+                  className="flex-1 min-w-0 w-full box-border min-h-[48px] px-3 sm:px-4 rounded-xl bg-white text-neutral-900 font-arabic-serif text-base sm:text-lg outline-none border-2 border-[#C88A2E]/60 focus:border-[#C88A2E]"
                 />
                 <button
                   type="button"
                   onClick={() => setSadr('')}
-                  className="min-h-[48px] px-3.5 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-extrabold cursor-pointer shrink-0"
+                  className="min-h-[48px] px-3 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-extrabold cursor-pointer shrink-0"
                 >
                   مسح
                 </button>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full min-w-0">
                 <input
                   ref={ajuzRef}
                   type="text"
@@ -701,12 +701,12 @@ export const BeAPoetStudio: React.FC<{ language: Language; initialQuery?: string
                   onFocus={() => setActiveInputTarget('ajuz')}
                   onChange={(e) => setAjuz(e.target.value)}
                   placeholder="أدخل العجز (الشطر الثاني)"
-                  className="flex-1 min-h-[48px] px-4 rounded-xl bg-white text-neutral-900 font-arabic-serif text-lg outline-none border-2 border-[#C88A2E]/60 focus:border-[#C88A2E]"
+                  className="flex-1 min-w-0 w-full box-border min-h-[48px] px-3 sm:px-4 rounded-xl bg-white text-neutral-900 font-arabic-serif text-base sm:text-lg outline-none border-2 border-[#C88A2E]/60 focus:border-[#C88A2E]"
                 />
                 <button
                   type="button"
                   onClick={() => setAjuz('')}
-                  className="min-h-[48px] px-3.5 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-extrabold cursor-pointer shrink-0"
+                  className="min-h-[48px] px-3 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-extrabold cursor-pointer shrink-0"
                 >
                   مسح
                 </button>
@@ -719,7 +719,7 @@ export const BeAPoetStudio: React.FC<{ language: Language; initialQuery?: string
               onChange={(e) => setFullPoemInput(e.target.value)}
               rows={5}
               placeholder="أدخل القصيدة (كل بيت في سطر أو افصل الشطرين بـ **)"
-              className="w-full p-4 rounded-2xl bg-white text-neutral-900 font-arabic-serif text-lg leading-loose outline-none border-2 border-[#C88A2E]"
+              className="w-full min-w-0 box-border p-3 sm:p-4 rounded-2xl bg-white text-neutral-900 font-arabic-serif text-base sm:text-lg leading-loose outline-none border-2 border-[#C88A2E]"
             />
           )}
 

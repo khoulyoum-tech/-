@@ -484,13 +484,68 @@ export const AlgeriaEducationView: React.FC<AlgeriaEducationViewProps> = ({
           </div>
         </div>
 
+        {/* Explicit Split: 1. Student Section (قسم التلميذ) | 2. Teacher Corner (ركن الأستاذ) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setMainTab('lessons')}
+            className="rounded-2xl p-3.5 text-start border transition cursor-pointer flex items-center justify-between gap-3"
+            style={{
+              backgroundColor:
+                mainTab === 'lessons' || mainTab === 'exams'
+                  ? 'rgba(16, 185, 129, 0.14)'
+                  : 'var(--bg-surface)',
+              borderColor:
+                mainTab === 'lessons' || mainTab === 'exams'
+                  ? '#10B981'
+                  : 'var(--border-subtle)',
+            }}
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)]">
+                1. قسم التلميذ (دروس، ملخصات وامتحانات نموذجية)
+              </div>
+              <div className="text-[11px] text-[var(--text-muted)]">
+                السند والنص · البناء الفكري · البناء اللغوي · الوضعية الإدماجية
+              </div>
+            </div>
+            <GraduationCap className="w-6 h-6 text-emerald-600 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMainTab('teacher_program')}
+            className="rounded-2xl p-3.5 text-start border transition cursor-pointer flex items-center justify-between gap-3"
+            style={{
+              backgroundColor:
+                mainTab === 'teacher_program' || mainTab === 'teachers'
+                  ? 'rgba(217, 119, 6, 0.14)'
+                  : 'var(--bg-surface)',
+              borderColor:
+                mainTab === 'teacher_program' || mainTab === 'teachers'
+                  ? '#D97706'
+                  : 'var(--border-subtle)',
+            }}
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)]">
+                2. ركن الأستاذ (مذكرات بيداغوجية وتدرجات سنوية)
+              </div>
+              <div className="text-[11px] text-[var(--text-muted)]">
+                المذكرات · التدرجات السنوية · التوزيع الفصلي · وثائق المعلم
+              </div>
+            </div>
+            <FileText className="w-6 h-6 text-amber-600 shrink-0" />
+          </button>
+        </div>
+
         {/* 6 Main Section Tabs */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           {(
             [
-              { id: 'lessons', label: 'الدروس الكاملة', sub: '1AP → 3AS', icon: BookOpen },
-              { id: 'teacher_program', label: 'فهرس الأستاذ', sub: 'التدرج السنوي للمادة', icon: FileText },
-              { id: 'exams', label: 'فروض وحوليات', sub: 'مع الحل النموذجي', icon: ClipboardCheck },
+              { id: 'lessons', label: 'دروس التلميذ', sub: '1AP → 3AS', icon: BookOpen },
+              { id: 'teacher_program', label: 'مذكرات وتدرجات الأستاذ', sub: 'التدرج السنوي والوثائق', icon: FileText },
+              { id: 'exams', label: 'امتحانات نموذجية', sub: 'نص · فكري · لغوي · وضعية', icon: ClipboardCheck },
               { id: 'teachers', label: 'ركن الأساتذة', sub: 'توجيهات ورصد نقاط', icon: UserCheck },
               { id: 'parents', label: 'ركن الأولياء', sub: 'كشوف واستفسارات', icon: Users },
               { id: 'edu_chat', label: 'الدردشة التعليمية', sub: `${formatDigits(eduChatMsgs.length)} رسالة مستقلة`, icon: MessageCircle },

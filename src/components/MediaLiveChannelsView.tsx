@@ -39,6 +39,7 @@ import { bindLockScreenMediaSession, clearLockScreenMediaSession } from '../util
 import { ONLINE_CONTENT_SYNC_EVENT, getOnlineLinksByCategory } from '../utils/onlineContentManager';
 import { filterCleanHeadlines, isBlockedIsraeliChannel } from '../utils/contentFilters';
 import { YouTubeEmbedPlayer } from './YouTubeEmbedPlayer';
+import { RadioBrowserLivePanel } from './RadioBrowserLivePanel';
 
 type CountryRegionGroup =
   | 'all'
@@ -3422,6 +3423,8 @@ export const MediaLiveChannelsView: React.FC<MediaLiveChannelsViewProps> = ({
               })}
             </div>
           )}
+
+          <RadioBrowserLivePanel />
         </div>
       )}
     </div>

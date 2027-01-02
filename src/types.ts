@@ -94,7 +94,10 @@ export type StandaloneToolId =
   | 'ramadan'
   | 'algeria_salary'
   | 'scientific_calculator'
-  | 'smart_utilities';
+  | 'smart_utilities'
+  | 'earthquakes'
+  | 'video_compressor'
+  | 'be_a_poet';
 
 export type TasbeehSubTab = 'misbaha' | 'race';
 export type QuranPaperTheme =

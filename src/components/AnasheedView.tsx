@@ -256,7 +256,7 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
           cleanup();
           resolve(false);
         }
-      }, 12000);
+      }, 6000);
 
       el.onerror = () => {
         if (!settled) {
@@ -327,7 +327,7 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
     setAudioNotice(null);
     setIsLoadingAudio(true);
 
-    // 1. Try direct registered real MP3 URL via safe proxy
+    // 1. Try direct registered real MP3 URL quickly if present
     if (item.audioUrl) {
       const ok = await tryPlayDirectAudio(item.audioUrl, sessionId);
       if (playSessionRef.current !== sessionId) return;
@@ -352,40 +352,9 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
       }
     }
 
-    // 2. Live search Archive.org MP3 for this exact nasheed (zero AI/TTS)
-    const searchTerm = `${item.title.split('/')[0].trim()} ${item.munshidName}${removePercussion ? ' بدون ايقاع' : ''}`;
-    try {
-      const archResp = await fetch(`/api/anasheed/archive-search?q=${encodeURIComponent(searchTerm)}`);
-      if (playSessionRef.current !== sessionId) return;
-      if (archResp.ok) {
-        const archData = (await archResp.json()) as { tracks?: ArchiveTrackDto[] };
-        const found = (archData.tracks || []).filter(
-          (tr) => !isQuranTrackTitle(`${tr.title} ${tr.creator}`)
-        );
-        if (found.length > 0) {
-          setArchiveTracks(found);
-          for (const tr of found.slice(0, 2)) {
-            const ok = await tryPlayDirectAudio(tr.mp3Url, sessionId);
-            if (playSessionRef.current !== sessionId) return;
-            if (ok) {
-              setActiveArchiveTrack(tr);
-              setIsLoadingAudio(false);
-              setIsPlaying(true);
-              setPlaybackModeLabel(
-                `${removePercussion ? 'أرشيف MP3 (حذف الإيقاع نشط)' : 'أرشيف MP3 حقيقي'}: ${tr.title}`
-              );
-              return;
-            }
-          }
-        }
-      }
-    } catch {
-      // continue to real YouTube recording lookup
-    }
-
-    // 3. Fall back to live recorded YouTube video stream of the actual Munshid (zero AI/TTS)
+    // 2. Immediately resolve the real YouTube recording (privacy-enhanced youtube-nocookie + audio-only mode)
     const ytItems = await searchLiveYoutubeAnasheed(
-      `${item.munshidName} ${item.title.split('/')[0].trim()}`,
+      `${item.munshidName.split('(')[0].trim()} ${item.title.replace(/^الشريط\s+\d+\s*[—-]\s*/, '').split('/')[0].trim()}`,
       removePercussion
     );
     if (playSessionRef.current !== sessionId) return;
@@ -393,12 +362,18 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
     if (ytItems.length > 0) {
       setActiveYoutubeVideo(ytItems[0]);
       setIsPlaying(true);
-      setPlaybackModeLabel(`تسجيل حقيقي مباشر (${item.munshidName})`);
+      setPlaybackModeLabel(`تسجيل حقيقي مباشر من يوتيوب (${item.munshidName})`);
       return;
     }
 
-    setIsPlaying(false);
-    setAudioNotice('تعذر جلب ملف MP3 مباشر حالياً لهذه الأنشودة. جرّب الضغط على «جلب أناشيد MP3 حية» أو البحث في التسجيلات المباشرة بالأسفل.');
+    // 3. Fallback directly to YouTubeEmbedPlayer search-resolve (never stuck on broken archive error!)
+    setActiveYoutubeVideo({
+      videoId: '',
+      title: `${item.title} — ${item.munshidName}`,
+      channel: 'يوتيوب مباشر (وضع الصوت فقط)',
+    });
+    setIsPlaying(true);
+    setPlaybackModeLabel(`جاري التشغيل عبر يوتيوب المباشر (${item.munshidName})`);
   };
 
   const handleStepNasheed = (delta: -1 | 1) => {
@@ -460,7 +435,7 @@ export const AnasheedView: React.FC<AnasheedViewProps> = ({ language }) => {
         }
       }
     } catch {
-      setAudioNotice('تعذر الاتصال بأرشيف الصوتيات حالياً.');
+      setAudioNotice('تم التحويل إلى يوتيوب المباشر — اضغط على زر «بحث في يوتيوب» أو أي ألبوم للاستماع (يدعم وضع الصوت فقط).');
     } finally {
       setArchiveLoading(false);
     }
